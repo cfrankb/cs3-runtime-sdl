@@ -7,7 +7,7 @@ import datetime
 import zlib
 import shutil
 from pathlib import Path
-
+from os.path import join
 
 BLOCK = 1024 * 1024
 
@@ -33,16 +33,16 @@ TAB = " " * 4
 def is_excluded(f: str):
     excluded_basename = [
         "main.cpp",
-        "menuitem.*",
+        #"menuitem.*",
         "assetman*",
         "recorder.*",
-        "menu.*",
+        #"menu.*",
         "parseargs.*",
         "runtime.*",
         "steam_helper.*",
         "engine_hw.*",
-        "engine.*",
-        "menumanager.*",
+        #"engine.*",
+        #"menumanager.*",
         "tileset_tex.*",
         "font8x8.h"
     ]
@@ -101,6 +101,7 @@ def sync_data(sync_list):
         "data/pixels/layer[0-9].png",
         "data/pixels/layer[0-9].json", 
         "data/pixels/sfx.png",
+        "data/bosses/bosses.ini",
     ]
     copy_list(patterns=patterns_pixels, dest=DEST_PIXELS, prefix=None)
 
@@ -109,6 +110,7 @@ def sync_data(sync_list):
         "data/bosses/data/*.json",
     ]
     copy_list(patterns=patterns_bosses, dest=DEST_BOSSES, prefix='data/bosses/')
+    os.utime(join(DEST_BASE, "mapedit.qrc"))
 
 def sync_map(sync_list):
     sync_list.append(["tests/in/levels2.mapz", "data/levels.mapz", True])

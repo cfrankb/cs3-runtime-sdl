@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-11-29 |
-| Git HEAD | 82cc758 |
+| Git HEAD | 6c5b716 |
 | Files tracked | 122 |
 | Covered by cs3-tests | 70 |
 | Verified items | 83 / 122 |
@@ -37,10 +37,10 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `110aeb828bcb3c8c` — covered by t_engine
-- [x] `src/engine.h` `67d26f77f160df92` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `3b463643436f511e`
-- [ ] `src/engine_hw.h` `4abd084676655661`
-- [x] `src/engine_sw.cpp` `8871fa2435862bfc` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine.h` `89e6cf1cc93cb940` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `0865d7cc7008cde1`
+- [ ] `src/engine_hw.h` `3e74d5a57bad506b`
+- [x] `src/engine_sw.cpp` `b43f90af180f26aa` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `7781dc80c8f31f72` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
@@ -51,7 +51,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
 - [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `19fed794d202fc36` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `438189f88b16dd2e` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.h` `af4c3e36a56b49f1` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `11ce9fbe213dd030` — covered by t_fx
 - [x] `src/gamesfx.h` `298d207f0a87577a` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats

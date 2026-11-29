@@ -82,6 +82,12 @@ private:
     void preloadAssets();
     int drawTitlePix(int offsetY) override;
 
+    enum
+    {
+        MUSIC_VOLUME_STEPS = 1 + (ISound::MAX_VOLUME / 10),
+        MUSIC_VOLUME_MAX = ISound::MAX_VOLUME,
+    };
+
     inline void drawTile(const Tile *tile, const int x, const int y,
                          const SDL_FlipMode flip = SDL_FLIP_NONE)
     {

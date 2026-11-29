@@ -63,10 +63,10 @@ public:
 #ifdef USE_QFILE
 protected slots:
 #else
-// non-Qt build: without a label these members silently inherit the
-// preceding `public:`. Explicit here — and the divergence from the Qt
-// branch (protected slots) is load-bearing: engine.cpp calls these
-// from outside the class. See gamemixin.audit.md USE_QFILE finding.
+    // non-Qt build: without a label these members silently inherit the
+    // preceding `public:`. Explicit here — and the divergence from the Qt
+    // branch (protected slots) is load-bearing: engine.cpp calls these
+    // from outside the class. See gamemixin.audit.md USE_QFILE finding.
 public:
 #endif
     virtual void mainLoop();
@@ -75,6 +75,7 @@ public:
     virtual void load() = 0;
     void setQuiet(bool state);
 
+public:
     enum
     {
         MAX_NAME_LENGTH = 16

@@ -32,7 +32,7 @@
 
 // SDL stays quarantined in the present seam; the Qt host (cs3-map-edit)
 // vendors this file without SDL in its include path.
-#if __has_include(<SDL3/SDL.h>)
+#if !defined(SDL_NOT_WANTED) && __has_include(<SDL3/SDL.h>)
 #include <SDL3/SDL.h>
 #define ENGINE_SW_SDL 1
 #endif
@@ -48,6 +48,7 @@ EngineSW::EngineSW(CGameMixin &ctx)
       m_healthBar(ctx.m_healthBar),
       m_helptext(ctx.m_helptext),
       m_hiscores(ctx.m_hiscores),
+      m_layerTiles(ctx.m_layerTiles),
       m_musicMuted(ctx.m_musicMuted),
       m_paused(ctx.m_paused),
       m_prompt(ctx.m_prompt),
@@ -659,50 +660,77 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
     const int halfOffset = TILE_SIZE / 2;
     const int tileSize = TILE_SIZE;
 
-    bitmap.fill(BLACK);
-    int py = oy ? -halfOffset : 0;
-    for (int y = 0; y < rows + oy; ++y)
+    // foreground layer tiles deferred to after actors (old static viewport)
+    struct overlay_t
     {
-        bool firstY = oy && y == 0;
-        bool lastY = oy && y == rows;
-        int px = ox ? -halfOffset : 0;
-        for (int x = 0; x < cols + ox; ++x)
+        CFrame *tile;
+        int x;
+        int y;
+        rect_t rect;
+        bool clipped;
+    };
+    std::vector<overlay_t> overlays;
+
+    bitmap.fill(BLACK);
+    const int layerCount = (int)map->layerCount();
+    for (int i = layerCount - 1; i >= 0; --i)
+    {
+        const CLayer *layer = map->getLayer(i);
+        if (!layer)
+            continue;
+        const bool mainLayer = layer->baseID() == 0;
+        int py = oy ? -halfOffset : 0;
+        for (int y = 0; y < rows + oy; ++y)
         {
-            if (x + mx >= map->width())
-                break;
-            if (y + my >= map->height())
-                break;
-            bool firstX = ox && x == 0;
-            bool lastX = ox && x == cols;
-            uint16_t tileID = map->at(x + mx, y + my);
-            ColorMask colorMask = COLOR_NOCHANGE;
-            std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
-            CFrame *tile = tile2Frame(tileID, colorMask, colorMap);
-            if (tile)
+            bool firstY = oy && y == 0;
+            bool lastY = oy && y == rows;
+            int px = ox ? -halfOffset : 0;
+            for (int x = 0; x < cols + ox; ++x)
             {
-                if (firstX || firstY || lastX || lastY)
+                if (x + mx >= layer->width())
+                    break;
+                if (y + my >= layer->height())
+                    break;
+                bool firstX = ox && x == 0;
+                bool lastX = ox && x == cols;
+                const uint16_t tileID = layer->at(x + mx, y + my);
+                ColorMask colorMask = COLOR_NOCHANGE;
+                std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
+                CFrame *tile = nullptr;
+                bool foreground = false;
+                if (mainLayer)
                 {
-                    rect_t rect{
+                    tile = tile2Frame(tileID, colorMask, colorMap);
+                }
+                else if (tileID)
+                {
+                    const uint16_t refID = m_ctx.m_animator->getLayerTile(tileID);
+                    tile = (*m_layerTiles)[refID];
+                    foreground = tile && getLayerTileDef(refID).tileType == LayerTileType::Foreground;
+                }
+                if (tile)
+                {
+                    const bool clipped = firstX || firstY || lastX || lastY;
+                    const rect_t rect{
                         .x = !firstX ? 0 : halfOffset,
                         .y = !firstY ? 0 : halfOffset,
                         .width = !(firstX || lastX) ? tileSize : halfOffset,
                         .height = !(firstY || lastY) ? tileSize : halfOffset,
                     };
-                    drawTile(bitmap,
-                             !firstX ? px : 0,
-                             !firstY ? py : 0,
-                             *tile, rect, colorMask, colorMap);
+                    const int dx = !firstX ? px : 0;
+                    const int dy = !firstY ? py : 0;
+                    if (clipped)
+                        drawTile(bitmap, dx, dy, *tile, rect, colorMask, colorMap);
+                    else
+                        drawTile(bitmap, px, py, *tile, true, colorMask, colorMap);
+                    if (foreground)
+                        overlays.push_back(overlay_t{tile, dx, dy, rect, clipped});
                 }
-                else
-                {
-                    drawTile(bitmap, px, py, *tile, false, colorMask, colorMap);
-                }
+                px += TILE_SIZE;
             }
-            px += TILE_SIZE;
+            py += TILE_SIZE;
         }
-        py += TILE_SIZE;
     }
-
     /////////////////////////////////////////////////////////////////////////////
     // overlay special case monsters and sfx
 
@@ -750,6 +778,14 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
     }
 
     drawFx(bitmap, true, fxLeft, fxTop);
+
+    for (const auto &o : overlays)
+    {
+        if (o.clipped)
+            drawTile(bitmap, o.x, o.y, *o.tile, o.rect);
+        else
+            drawTile(bitmap, o.x, o.y, *o.tile, true);
+    }
 
     // draw Bosses
     drawBossses(bitmap, m_cx, m_cy, maxCols * CBoss::BOSS_GRANULAR_FACTOR, maxRows * CBoss::BOSS_GRANULAR_FACTOR);

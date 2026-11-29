@@ -171,6 +171,7 @@ protected:
     int &m_healthBar;
     std::vector<std::string> &m_helptext;
     hiscore_t (&m_hiscores)[MAX_SCORES];
+    std::unique_ptr<CFrameSet> &m_layerTiles;
     int &m_musicMuted;
     bool &m_paused;
     Prompt &m_prompt;
