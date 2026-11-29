@@ -76,18 +76,15 @@ public:
     using CRuntime::centerCamera;
     using CRuntime::clearKeyStates;
     using CRuntime::enableHiScore;
-    using CRuntime::flashScreen;
     using CRuntime::gatherSprites;
     using CRuntime::handleFunctionKeys;
     using CRuntime::handleFunctionKeys_Game;
     using CRuntime::handleFunctionKeys_General;
     using CRuntime::handleInputString;
     using CRuntime::handlePrompts;
-    using CRuntime::plotLine;
     using CRuntime::read;
     using CRuntime::setSkill;
     using CRuntime::startCountdown;
-    using CRuntime::tile2Frame;
     using CRuntime::whichButton;
     using CRuntime::write;
 
@@ -423,7 +420,7 @@ bool test_gamemixin_primitives()
 
     // plotLine endpoints
     bmp.fill(BLACK);
-    rt.plotLine(bmp, 0, 0, 10, 5, WHITE);
+    rt.sw().plotLine(bmp, 0, 0, 10, 5, WHITE);
     if (px(bmp, 0, 0) != WHITE || px(bmp, 10, 5) != WHITE || px(bmp, 0, 5) != BLACK)
         return fail("plotLine");
 
@@ -439,7 +436,7 @@ bool test_gamemixin_primitives()
     uint32_t *rgba = bmp.getRGB().data();
     rgba[64] = 0x12340000u;
     rgba[65] = 0x00123456u;
-    rt.flashScreen(bmp);
+    rt.sw().flashScreen(bmp);
     if (px(bmp, 0, 1) != 0x12ffffffu || px(bmp, 1, 1) != 0x00ffffffu ||
         px(bmp, 2, 2) != BLACK)
         return fail("flashScreen");
@@ -463,7 +460,7 @@ bool test_gamemixin_frames_routing()
     {
         ColorMask mask = COLOR_NOCHANGE;
         std::unordered_map<uint32_t, uint32_t> *map = nullptr;
-        CFrame *f = rt.tile2Frame(tileID, mask, map);
+        CFrame *f = rt.sw().tile2Frame(tileID, mask, map);
         if (mask != COLOR_NOCHANGE || map != nullptr)
             return static_cast<CFrame *>(nullptr); // plain tiles must not tint
         return f;
@@ -525,20 +522,20 @@ bool test_gamemixin_frames_routing()
     {
         ColorMask mask = COLOR_NOCHANGE;
         std::unordered_map<uint32_t, uint32_t> *map = nullptr;
-        rt.tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
         if (mask != COLOR_ALL_WHITE)
             return fail("hurt flash mask");
         game.stats().set(S_PLAYER_HURT, CGame::HurtInv);
-        rt.tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
         if (mask != COLOR_INVERTED)
             return fail("hurt inv mask");
         game.stats().set(S_PLAYER_HURT, CGame::HurtFaz);
-        rt.tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
         if (mask != COLOR_FADE)
             return fail("hurt faz mask");
         // freeze wins over hurt
         game.stats().set(S_FREEZE_TIMER, 1);
-        rt.tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
         if (mask != COLOR_GRAYSCALE || map != nullptr)
             return fail("freeze mask");
         game.resetStats(); // now clears S_PLAYER_HURT / S_BOAT too
@@ -549,17 +546,17 @@ bool test_gamemixin_frames_routing()
     {
         ColorMask mask = COLOR_NOCHANGE;
         std::unordered_map<uint32_t, uint32_t> *map = nullptr;
-        rt.tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
         if (map != &rt.colormaps_().sugarRush)
             return fail("sugar rush map");
         game.resetStats();
         game.stats().set(S_GOD_MODE_TIMER, 1);
-        rt.tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
         if (map != &rt.colormaps_().godMode)
             return fail("god mode map");
         game.resetStats();
         game.stats().set(S_RAGE_TIMER, 1);
-        rt.tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
         if (map != &rt.colormaps_().rage)
             return fail("rage map");
         game.resetStats();
