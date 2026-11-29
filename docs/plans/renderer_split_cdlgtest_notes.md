@@ -1,0 +1,99 @@
+# CDlgTest → EngineSW migration — change notes for `cs3-map-edit`
+
+Status: **implementation notes, pre-execution**. Companion to
+`docs/plans/renderer_split_plan.md` (Step 6); rulings D27/D28/D29 and the
+Step 3 stub allowance live there. Target repo:
+`/home/cfrankb/toolkit/qt/cs3-map-edit` (qmake project `src/mapedit.pro`,
+engine sources vendored under `src/runtime/`). All facts below verified
+against that checkout 2026-11-28.
+
+## Prerequisites (engine repo, Steps 1–5 merged)
+
+- `EngineSW : Engine` exists (`engine_sw.{h,cpp}`) with SDL-free entries
+  `renderScene(CFrame &)` and `renderLevelIntro(CFrame &)`.
+- `CGameMixin::sceneRenderer()` (transition helper H3) lazily owns the
+  `EngineSW`; the mixin `draw*` forwarders exist and still work (old
+  editor keeps compiling until it re-vendors).
+- Transition helper H1 is in: `Engine` has **no ctor** and
+  `virtualKeyboard()` is lazily built in `engine.cpp`. Consequence for
+  this repo: only `engine.h` (header-only base surface: inline
+  `resize`/`updateEngineState`/`setTicks`/`presentFrame`) plus
+  `engine_sw.cpp` need to be added to the vendor tree. `engine.cpp`,
+  `menu.*`, `summary.cpp` are **not** required — `EngineSW` uses
+  `CGameMixin::gatherSprites`, never `Engine::gatherSprites` (HW-only).
+
+## 1. Re-vendor (`src/runtime/`)
+
+Add: `engine.h`, `engine_sw.h`, `engine_sw.cpp`.
+Refresh: `gamemixin.h` (new `#include "engine.h"`), `gamemixin.cpp`,
+plus whatever drifted since the last vendor sync.
+
+Include-closure check (done 2026-11-28): every header `engine.h` pulls
+is already vendored — `shared/interfaces/ISound.h`, `color.h`,
+`animator.{h,cpp}`, `colormap.{h,cpp}`, `rect.h`, `summary.h`, and
+`shared/Frame.{h,cpp}`/`FrameSet.{h,cpp}` for `CFrame`. No action.
+
+Gate: `engine.h` and `engine_sw.*` must compile with **no SDL include**.
+If Step 3 drift ever drags SDL in, split/forward-declare on the engine
+side — never vendor SDL here.
+
+## 2. `src/mapedit.pro`
+
+- `SOURCES += runtime/engine_sw.cpp`
+- `HEADERS += runtime/engine.h runtime/engine_sw.h`
+  (explicit list, keep the file's no-wildcard style).
+
+## 3. `src/dlgtest.h`
+
+No additions. `public CGameMixin` stays (game loop, asset framesets,
+`m_joyState`/`AIM_*` input, zoom duties are the mixin's permanent job).
+The earlier draft `std::unique_ptr<EngineSW> m_scene;` is **superseded**
+by the mixin's `sceneRenderer()` — do not add the member.
+
+## 4. `src/dlgtest.cpp`
+
+Verified draw surface (2026-11-28): `paintEvent()` (L95) is the **only**
+draw consumer — `drawLevelIntro(bitmap)` (L105, modes CHUTE/TIMEOUT/
+LEVEL_INTRO/RESTART/GAMEOVER) and `drawScreen(bitmap)` (L108, MODE_PLAY);
+every other `CGame::mode` case is an explicit no-op. That is exactly the
+surface the engine-side stub allowance covers, so no editor code may
+start consuming menus/title/scores/keyboard in this migration.
+
+Changes:
+
+- `paintEvent()`:
+  - `drawLevelIntro(bitmap)` → `sceneRenderer().renderLevelIntro(bitmap)`
+  - `drawScreen(bitmap)` → `sceneRenderer().renderScene(bitmap)`
+  - `CFrame bitmap(getWidth(), getHeight())`, the `QImage`
+    `Format_RGBX8888` wrap (L126) and the zoom/paint code stay as-is.
+- Delete the commented `//m_cameraMode = CAMERA_MODE_DYNAMIC;` (L45) —
+  static mode is gone (D27). Expected visible effect: the preview runs
+  the dynamic camera (accepted by D27; the STATIC default previously
+  applied even in the editor).
+- `init()` (L40: `setZoom(true); CGameMixin::init(mapfile, level);`),
+  the `TICK_RATE` `QTimer`→`mainLoop()` wiring, `changeZoom`/`setZoom`,
+  `preloadAssets()` and all asset-member feeding: **untouched**.
+  `sceneRenderer()` self-constructs on first `paintEvent` — nothing to
+  init.
+
+## 5. Link-time expectations
+
+If the qmake link demands `Engine::` symbols, that is a Step 3/H1 slip
+(a non-inline base member referenced from the SW path) — fix on the
+engine side (inline it in `engine.h`), do **not** vendor `engine.cpp`.
+
+## 6. Ship order and verification
+
+1. Engine repo Steps 1–5 land first; this repo keeps building against
+   the old vendored tree (forwarders keep both call paths identical).
+2. Re-vendor + apply §1–§4 as one editor commit.
+3. A/B gate: same test level, capture the `paintEvent` `QImage` before
+   and after migration → pixel-identical (only accepted delta: the D27
+   camera switch, visible only if the pre-migration tree predates
+   engine Step 1).
+4. After this ships, the engine repo performs Step 6.8 (delete the
+   `CGameMixin::draw*` forwarders). Follow-up grep in this repo:
+   `drawScreen(` / `drawLevelIntro(` must return no hits outside
+   `sceneRenderer().render*` call sites.
+
+Suggested commit name: `feat(dlgtest): render via EngineSW sceneRenderer (renderer split Step 6)`.

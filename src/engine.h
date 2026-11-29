@@ -41,7 +41,6 @@ struct EngineState
     int m_musicMuted = 0;
     int m_currentEvent = 0;
     int m_playerFrameOffset = 0;
-    int m_cameraMode = 0;
     int m_cx = 0;
     int m_cy = 0;
     int m_countdown = 0;
@@ -127,7 +126,6 @@ protected:
         MENU_ITEM_RESOLUTION,
         MENU_ITEM_FULLSCREEN,
         MENU_ITEM_RETURN_MAIN,
-        MENU_ITEM_CAMERA,
         MENU_ITEM_RETURN_TO_GAME,
         MENU_ITEM_SELECT_USER,
         MENU_ITEM_MAINMENU_BAR,
@@ -180,8 +178,6 @@ protected:
         PLAYER_IDLE_BASE = 0x28,
         ANIMZ_INSECT1_FRAMES = 8,
         INSECT1_MAX_OFFSET = 7,
-        CAMERA_MODE_STATIC = 0,
-        CAMERA_MODE_DYNAMIC = 1,
         FAZ_INV_BITSHIFT = 1,
         INDEX_PLAYER_DEAD = 4,
         HEALTHBAR_CLASSIC = 0,

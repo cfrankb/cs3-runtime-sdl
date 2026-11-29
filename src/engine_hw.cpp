@@ -340,14 +340,7 @@ void EngineHW::drawScreen()
     const CGame &game = *m_game;
 
     // draw viewport
-    if (m_state.m_cameraMode == CAMERA_MODE_DYNAMIC)
-    {
-        drawViewPortDynamic();
-    }
-    else if (m_state.m_cameraMode == CAMERA_MODE_STATIC)
-    {
-        drawViewPortStatic();
-    }
+    drawViewPortDynamic();
 
     const int flash = game.statsConst().at(S_FLASH);
     if (flash)
@@ -697,69 +690,6 @@ const Tile *EngineHW::getMainLayerTile(const uint16_t tileID)
         }
     }
     return tile;
-}
-
-void EngineHW::drawViewPortStatic()
-{
-    const CMap *map = &m_game->getMap();
-    const CGame &game = *m_game;
-
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map->height());
-    const int cols = std::min(maxCols, map->width());
-
-    const int lmx = std::max(0, game.playerConst().x() - cols / 2);
-    const int lmy = std::max(0, game.playerConst().y() - rows / 2);
-    const int mx = std::min(lmx, map->width() > cols ? map->width() - cols : 0);
-    const int my = std::min(lmy, map->height() > rows ? map->height() - rows : 0);
-
-    const int layerCount = (int)map->layerCount();
-    std::vector<overlay_t> overlays;
-    for (int i = layerCount - 1; i >= 0; --i)
-    {
-        const CLayer *layer = map->getLayer(i);
-        if (!layer)
-            continue;
-        for (int y = 0; y < rows; ++y)
-        {
-            for (int x = 0; x < cols; ++x)
-            {
-                if (x + mx >= layer->width())
-                    break;
-                if (y + my >= layer->height())
-                    break;
-                const uint16_t tileID = layer->at(x + mx, y + my);
-                drawViewPortInner(overlays, layer, tileID, x + mx, y + my);
-            }
-        }
-    }
-
-    // fx back layer: drawn before actors, same origin as the sprite pass
-    drawFx(false, mx * TILE_SIZE, my * TILE_SIZE);
-
-    std::vector<sprite_t> sprites;
-    gatherSprites(sprites, {.mx = mx, .ox = 0, .my = my, .oy = 0});
-
-    // ColorMask colorMask = COLOR_NOCHANGE;
-    for (const auto &sprite : sprites)
-    {
-        // special case animations
-        const int x = sprite.x - mx;
-        const int y = sprite.y - my;
-        const Tile *tile = calcSpecialFrame(sprite);
-        drawTile(tile, x * TILE_SIZE, y * TILE_SIZE); //, colorMask, nullptr);
-    }
-
-    // fx front layer: where classic sfx draw today
-    drawFx(true, mx * TILE_SIZE, my * TILE_SIZE);
-
-    // draw Bosses
-    drawBossses(
-        mx * CBoss::BOSS_GRANULAR_FACTOR,
-        my * CBoss::BOSS_GRANULAR_FACTOR,
-        maxCols * CBoss::BOSS_GRANULAR_FACTOR,
-        maxRows * CBoss::BOSS_GRANULAR_FACTOR);
 }
 
 const Tile *EngineHW::calcSpecialFrame(const sprite_t &sprite)

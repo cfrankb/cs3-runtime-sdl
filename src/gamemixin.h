@@ -121,8 +121,6 @@ protected:
         PLAYER_IDLE_BASE = 0x28,
         ANIMZ_INSECT1_FRAMES = 8,
         INSECT1_MAX_OFFSET = 7,
-        CAMERA_MODE_STATIC = 0,
-        CAMERA_MODE_DYNAMIC = 1,
         FAZ_INV_BITSHIFT = 1,
         INDEX_PLAYER_DEAD = 4,
         HEALTHBAR_CLASSIC = 0,
@@ -286,7 +284,6 @@ protected:
     int m_gameMenuCooldown = 0;
     int m_cx = 0;
     int m_cy = 0;
-    int m_cameraMode = CAMERA_MODE_STATIC;
     int m_healthBar = HEALTHBAR_CLASSIC;
     int m_currentEvent = 0;
     int m_eventCountdown = 0;
@@ -305,7 +302,6 @@ protected:
     void fazeScreen(CFrame &bitmap, const int bitShift);
     void flashScreen(CFrame &bitmap);
     void drawViewPortDynamic(CFrame &bitmap);
-    void drawViewPortStatic(CFrame &bitmap);
     // extended fx layer blit (docs/spec/gamespec/extended-fx.md); front/back
     // pass around the sprite loop, origin = world px at screen 0
     void drawFx(CFrame &bitmap, const bool front, const int viewLeft, const int viewTop);
@@ -351,7 +347,6 @@ protected:
     void centerCamera();
     void moveCamera();
     int cameraSpeed() const;
-    void setCameraMode(const int mode);
     void gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context);
     void beginLevelIntro(CGame::GameMode mode);
     void clearVisualStates();

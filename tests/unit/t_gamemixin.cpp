@@ -85,7 +85,6 @@ public:
     using CRuntime::drawTimeout;
     using CRuntime::drawUI;
     using CRuntime::drawViewPortDynamic;
-    using CRuntime::drawViewPortStatic;
     using CRuntime::enableHiScore;
     using CRuntime::fazeScreen;
     using CRuntime::flashScreen;
@@ -97,7 +96,6 @@ public:
     using CRuntime::handlePrompts;
     using CRuntime::plotLine;
     using CRuntime::read;
-    using CRuntime::setCameraMode;
     using CRuntime::setSkill;
     using CRuntime::startCountdown;
     using CRuntime::tile2Frame;
@@ -105,8 +103,6 @@ public:
     using CRuntime::write;
 
     // constants used by the fixture and assertions
-    using CRuntime::CAMERA_MODE_DYNAMIC;
-    using CRuntime::CAMERA_MODE_STATIC;
     using CRuntime::CARET_SPEED;
     using CGameMixin::FONT_SIZE; // CRuntime shadows FONT_SIZE privately
     using CRuntime::HEALTHBAR_CLASSIC;
@@ -178,7 +174,6 @@ public:
     int &healthRef_() { return m_healthRef; }
     int &countdown_() { return m_countdown; }
     int &healthBar_() { return m_healthBar; }
-    int &cameraMode_() { return m_cameraMode; }
     bool &recordScore_() { return m_recordScore; }
     bool &hiscoreEnabled_() { return m_hiscoreEnabled; }
     int &scoreRank_() { return m_scoreRank; }
@@ -687,15 +682,16 @@ bool test_gamemixin_viewports()
 
     CFrame bmp(64, 64);
 
-    // static camera at map origin
-    rt.setCameraMode(TestRuntime::CAMERA_MODE_STATIC);
-    rt.drawViewPortStatic(bmp);
+    // dynamic camera at map origin
+    rt.camX() = 0;
+    rt.camY() = 0;
+    rt.drawViewPortDynamic(bmp);
     if (px(bmp, 8, 8) != solidColor(TILES_BRICKS, 1))
-        return fail("static viewport origin tile");
+        return fail("viewport origin tile");
     if (px(bmp, 24, 24) != solidColor(TILES_BRICKS_2, 1))
-        return fail("static viewport second tile");
+        return fail("viewport second tile");
     if (px(bmp, 48, 48) != BLACK)
-        return fail("static viewport blank tile");
+        return fail("viewport blank tile");
 
     // centerCamera follows the player, clamped to map bounds
     rt.centerCamera();
@@ -706,9 +702,9 @@ bool test_gamemixin_viewports()
     rt.centerCamera(); // mx = min(9-2, 10-4) = 6
     if (rt.camX() != 12 || rt.camY() != 12)
         return fail("centerCamera clamp");
-    rt.drawViewPortStatic(bmp);
+    rt.drawViewPortDynamic(bmp); // cam (12,12) from centerCamera
     if (px(bmp, 0, 0) != solidColor(TILES_BRICKS_3, 1))
-        return fail("static viewport scrolled");
+        return fail("viewport scrolled");
 
     // monster on a special tile routes through calcSpecialFrame
     game.player().setPos(Pos{0, 0});
@@ -722,16 +718,15 @@ bool test_gamemixin_viewports()
     {
         const auto info = rt.animator_()->getSpecialInfo(TILES_ZOMBIE);
         const int idx = (int)monsters[0].getAim() * info.frames + info.base + info.offset;
-        rt.drawViewPortStatic(bmp);
+        rt.drawViewPortDynamic(bmp);
         if (px(bmp, 32, 32) != solidColor(idx, 2))
-            return fail("static viewport monster frame");
+            return fail("viewport monster frame");
     }
     monsters.clear();
     game.rebuildMonsterGrid();
 
     // dynamic camera: even and odd sub-tile offsets
     game.player().setPos(Pos{9, 9}); // keeps map(6,6) content in view
-    rt.setCameraMode(TestRuntime::CAMERA_MODE_DYNAMIC);
     rt.camX() = 12;
     rt.camY() = 12;
     rt.drawViewPortDynamic(bmp);
@@ -762,7 +757,6 @@ bool test_gamemixin_viewports()
     map.getMainLayer()->set(9, 9, TILES_BLANK);
     rt.camX() = 12;
     rt.camY() = 12;
-    rt.setCameraMode(TestRuntime::CAMERA_MODE_STATIC);
 
     // drawScroll: left/mid/right uisheet parts along the bottom
     bmp.fill(BLACK);
@@ -1295,13 +1289,6 @@ bool test_gamemixin_input()
     if (game.skill() != 2)
         return fail("setSkill");
     rt.setSkill(skillBefore);
-    rt.setCameraMode(2); // unknown mode falls back to static
-    if (rt.cameraMode_() != TestRuntime::CAMERA_MODE_STATIC)
-        return fail("setCameraMode fallback");
-    rt.setCameraMode(TestRuntime::CAMERA_MODE_DYNAMIC);
-    if (rt.cameraMode_() != TestRuntime::CAMERA_MODE_DYNAMIC)
-        return fail("setCameraMode dynamic");
-    rt.setCameraMode(TestRuntime::CAMERA_MODE_STATIC);
     const int expectedSpeed = std::max(game.playerSpeed() - 1, 1);
     if (rt.cameraSpeed() != expectedSpeed)
         return fail("cameraSpeed"); // stopRecorder is private and starts stopped: untested
@@ -1743,29 +1730,29 @@ bool test_gamemixin_fx_draw()
     CFrame bmp(64, 64);
     bool ok = true;
 
-    // static camera at origin: 48x48 frame anchored centered on spawn px
-    rt.setCameraMode(TestRuntime::CAMERA_MODE_STATIC);
+    // camera at origin: 48x48 frame anchored centered on spawn px
+    rt.camX() = 0;
+    rt.camY() = 0;
     game.spawnFxPx(fxId, 32, 32);
-    rt.drawViewPortStatic(bmp);
+    rt.drawViewPortDynamic(bmp);
     if (px(bmp, 8, 8) != frameColor || px(bmp, 55, 55) != frameColor ||
         px(bmp, 7, 7) != BLACK || px(bmp, 56, 56) != BLACK)
-        ok = fail("fx static bbox centered");
+        ok = fail("fx origin bbox centered");
     game.getFx().clear();
 
     // off-view spawn paints zero pixels
     if (ok)
     {
         game.spawnFxPx(fxId, 300, 300);
-        rt.drawViewPortStatic(bmp);
+        rt.drawViewPortDynamic(bmp);
         if (nonBlack(bmp, 0, 0, 64, 64) != 0)
-            ok = fail("fx static off-view paints");
+            ok = fail("fx off-view paints");
         game.getFx().clear();
     }
 
     // dynamic even parity (cam 12: mx=my=6, ox=oy=0): view origin (96,96)
     if (ok)
     {
-        rt.setCameraMode(TestRuntime::CAMERA_MODE_DYNAMIC);
         rt.camX() = 12;
         rt.camY() = 12;
         game.spawnFxPx(fxId, 128, 128); // screen center (32,32)

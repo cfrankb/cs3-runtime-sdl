@@ -139,7 +139,11 @@ exploration plan. This plan only builds the seam and relocates code.
 ## Steps (each lands green: `cmake -B build && cmake --build build` +
 `ctest --test-dir build`)
 
-### Step 1 — Delete the static viewport (D27)
+### Step 1 — Delete the static viewport (D27) — **landed 2026-11-28**
+
+Spec/compliance follow-up: `docs/spec/gamespec/extended-fx.md` R1/§fx
+origin still describes the static passes ("four scene passes"); needs a
+D27 edit + compliance hash refresh by the maintainer flow.
 
 - `drawViewPortStatic` in `gamemixin.cpp` and `engine_hw.cpp`;
   `centerCamera()` and its call sites (verify dynamic path does not use

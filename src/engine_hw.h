@@ -65,7 +65,6 @@ protected:
     void drawSugarMeter(const int bx);
     void drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled);
 
-    void drawViewPortStatic();
     void drawViewPortDynamic();
     void drawFx(const bool front, const int viewLeft, const int viewTop);
     void drawBossses(const int mx, const int my, const int sx, const int sy);

@@ -509,10 +509,7 @@ void CGameMixin::drawScreen(CFrame &bitmap)
     const CGame &game = *m_game;
 
     // draw viewport
-    if (m_cameraMode == CAMERA_MODE_DYNAMIC)
-        drawViewPortDynamic(bitmap);
-    else if (m_cameraMode == CAMERA_MODE_STATIC)
-        drawViewPortStatic(bitmap);
+    drawViewPortDynamic(bitmap);
 
     const int flash = game.statsConst().at(S_FLASH);
     if (flash)
@@ -933,105 +930,6 @@ void CGameMixin::drawViewPortDynamic(CFrame &bitmap)
 
     // draw Bosses
     drawBossses(bitmap, m_cx, m_cy, maxCols * CBoss::BOSS_GRANULAR_FACTOR, maxRows * CBoss::BOSS_GRANULAR_FACTOR);
-}
-
-void CGameMixin::drawViewPortStatic(CFrame &bitmap)
-{
-    const CMap *map = &m_game->getMap();
-    const CGame &game = *m_game;
-
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map->height());
-    const int cols = std::min(maxCols, map->width());
-
-    const int lmx = std::max(0, game.playerConst().x() - cols / 2);
-    const int lmy = std::max(0, game.playerConst().y() - rows / 2);
-    const int mx = std::min(lmx, map->width() > cols ? map->width() - cols : 0);
-    const int my = std::min(lmy, map->height() > rows ? map->height() - rows : 0);
-    bitmap.fill(BLACK);
-
-    struct overlay_t
-    {
-        const CFrame *tile;
-        const int x;
-        const int y;
-    };
-
-    const int layerCount = (int)map->layerCount();
-    std::vector<overlay_t> overlays;
-    for (int i = layerCount - 1; i >= 0; --i)
-    {
-        const CLayer *layer = map->getLayer(i);
-        if (!layer)
-            continue;
-        for (int y = 0; y < rows; ++y)
-        {
-            for (int x = 0; x < cols; ++x)
-            {
-                const uint16_t tileID = layer->at(x + mx, y + my);
-                ColorMask inverted = COLOR_NOCHANGE;
-                std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
-                CFrame *tile = nullptr;
-                if (layer->baseID() == 0)
-                {
-                    tile = tile2Frame(tileID, inverted, colorMap);
-                }
-                else if (tileID)
-                {
-                    const uint16_t refID = m_animator->getLayerTile(tileID);
-                    tile = (*m_layerTiles)[refID];
-                    const layerdata_t &data = getLayerTileDef(refID);
-                    if (tile != nullptr && data.tileType == LayerTileType::Foreground)
-                    {
-                        const int px = x * TILE_SIZE;
-                        const int py = y * TILE_SIZE;
-                        overlays.emplace_back(overlay_t{tile, px, py});
-                    }
-                }
-                if (tile)
-                {
-                    if (colorMap != nullptr || inverted)
-                    {
-                        drawTile(bitmap, x * TILE_SIZE, y * TILE_SIZE, *tile, true, inverted, colorMap);
-                    }
-                    else
-                    {
-                        drawTile(bitmap, x * TILE_SIZE, y * TILE_SIZE, *tile, true);
-                    }
-                }
-            }
-        }
-    }
-
-    // fx back layer: before actors, player-centered clamped origin (spec R2)
-    drawFx(bitmap, false, mx * TILE_SIZE, my * TILE_SIZE);
-
-    std::vector<sprite_t> sprites;
-    gatherSprites(sprites, {.mx = mx, .ox = 0, .my = my, .oy = 0});
-    for (const auto &sprite : sprites)
-    {
-        // special case animations
-        const int x = sprite.x - mx;
-        const int y = sprite.y - my;
-        CFrame *tile = calcSpecialFrame(sprite);
-        if (tile == nullptr)
-            continue; // BUG-C8: bad animz/tile index; skip like base tiles
-        drawTile(bitmap, x * TILE_SIZE, y * TILE_SIZE, *tile, true);
-    }
-
-    // fx front layer: where classic sfx draw today, before fg overlays
-    drawFx(bitmap, true, mx * TILE_SIZE, my * TILE_SIZE);
-
-    for (const auto &overlay : overlays)
-        drawTile(bitmap, overlay.x, overlay.y, *overlay.tile, true);
-
-    // draw Bosses
-    drawBossses(bitmap,
-                mx * CBoss::BOSS_GRANULAR_FACTOR,
-                my * CBoss::BOSS_GRANULAR_FACTOR,
-                maxCols * CBoss::BOSS_GRANULAR_FACTOR,
-                maxRows * CBoss::BOSS_GRANULAR_FACTOR);
 }
 
 void CGameMixin::drawBossses(CFrame &bitmap, const int mx, const int my, const int sx, const int sy)
@@ -2211,11 +2109,6 @@ void CGameMixin::plotLine(CFrame &bitmap, int x0, int y0, const int x1, const in
 int CGameMixin::cameraSpeed() const
 {
     return std::max(m_game->playerSpeed() - 1, 1);
-}
-
-void CGameMixin::setCameraMode(const int mode)
-{
-    m_cameraMode = mode & 1;
 }
 
 void CGameMixin::drawEventText(CFrame &bitmap)

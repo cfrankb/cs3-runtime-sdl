@@ -172,7 +172,6 @@ void CRuntime::paint()
         m_musicMuted,
         m_currentEvent,
         m_playerFrameOffset,
-        m_cameraMode,
         m_cx,
         m_cy,
         m_countdown,
@@ -1941,22 +1940,10 @@ void CRuntime::initOptions()
         toggleFullscreen();
     }
 
-    if (m_config["viewport"] == "static")
+    if (!m_config["viewport"].empty() && !m_quiet)
     {
-        m_cameraMode = CAMERA_MODE_STATIC;
-        if (!m_quiet)
-            LOGI("using viewport static");
-    }
-    else if (m_config["viewport"] == "dynamic")
-    {
-        m_cameraMode = CAMERA_MODE_DYNAMIC;
-        if (!m_quiet)
-            LOGI("using viewport dynamic");
-    }
-    else
-    {
-        if (!m_quiet)
-            LOGI("using viewport default");
+        // D27: static viewport removed; option kept as a graceful no-op.
+        LOGW("config 'viewport=%s' is obsolete (dynamic camera only)", m_config["viewport"].c_str());
     }
 
     if (m_config["healthbar"] == "hearts")
@@ -2570,8 +2557,6 @@ CMenu &CRuntime::initOptionMenu()
         .setRole(MENU_ITEM_MUSIC_VOLUME);
     menu.addItem(CMenuItem("SOUND VOLUME: %d%%", 0, 10, &m_sndVolume, 0, 10))
         .setRole(MENU_ITEM_SND_VOLUME);
-    menu.addItem(CMenuItem("VIEWPORT: %s", {"STATIC", "DYNAMIC"}, &m_cameraMode))
-        .setRole(MENU_ITEM_CAMERA);
 #if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
     char tmp[16];
     std::vector<std::string> resolutions;
