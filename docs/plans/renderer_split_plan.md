@@ -259,6 +259,31 @@ Implementation notes / deltas:
   allowance, Step 3). Software mode reuses the mixin's `sceneRenderer()`
   instance per H3.
 
+**Step 4 LANDED 2026-11-28** (build clean, 112/112 `ctest`, headless
+`SDL_VIDEODRIVER=dummy` smoke runs of both backends).
+Implementation notes:
+- The config key is read from `CRuntime::m_config` (ini `[config]`
+  section: `renderer software`) — the established key→map mechanism;
+  no `CGameConfig` field or `parseArgs` flag was added (the plan's
+  earlier sketch predated locating the real config path). Unknown
+  values warn and fall back to hardware.
+- `runtime.h`: `std::unique_ptr<EngineHW> m_engine` became
+  `std::unique_ptr<EngineHW> m_engineHW` + `Engine *m_engine` raw
+  non-owning view (all 21 `m_engine->` call sites already used only
+  `Engine`-declared members, verified by the type change compiling).
+- Software branch: `sceneRenderer()` (H3 instance) +
+  `setSDLRenderer(m_app.renderer)` + `resize()` + `SDL_SetRenderVSync(…,0)`
+  (full-frame texture present would be vsync-throttled). The legacy
+  `renderBitmap`/`m_bitmap` blit path in `CRuntime::draw` stays dead in
+  both modes (`EngineSW::presentFrame()` owns the SW upload).
+- `~CRuntime` destruction order: `m_engineHW.reset()` then
+  `m_scene->setSDLRenderer(nullptr)` (releases the SW present texture)
+  before renderer/window/SDL_Quit; `m_scene` outlives the body as a
+  base member, so it must be defused explicitly.
+- Debug-menu SW/HW toggle **skipped** — mid-run backend swap needs a
+  full engine re-init (HW owns renderer-bound textures); not "cheap".
+  Process-level selection via ini is the shipped UX.
+
 ### Step 5 — Interface hygiene pass over `EngineHW`
 
 - Satisfy the interface strictly (no public surface `CRuntime` uses that

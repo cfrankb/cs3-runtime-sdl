@@ -64,6 +64,7 @@
 #include "states.h"
 #include "boss.h"
 #include "engine_hw.h"
+#include "engine_sw.h"
 #include "menumanager.h"
 #include "scopeguard.h"
 
@@ -107,7 +108,10 @@ CRuntime::~CRuntime()
     m_gameControllers.clear();
     // engine owns renderer-bound TileSet textures; members destruct after this
     // body, so destroy them before the renderer/window/SDL_Quit below
-    m_engine.reset();
+    m_engineHW.reset();
+    if (m_scene)
+        m_scene->setSDLRenderer(nullptr); // releases the SW present texture before SDL teardown
+    m_engine = nullptr;
     if (m_app.window)
     {
         if (!m_quiet)
@@ -3224,8 +3228,31 @@ bool CRuntime::isValidSavegame(const std::string &filepath)
 
 void CRuntime::initEngine()
 {
-    // initialize engine
-    m_engine = std::make_unique<EngineHW>(m_app.renderer, m_app.window, m_assetFiles, m_animator, m_menus.get(), this, getWidth(), getHeight());
+    // Renderer selection (renderer split Step 4): [config] renderer=software
+    // drives the game scene with the SDL-free EngineSW backend (presented
+    // via the shared renderer); anything else keeps the hardware backend.
+    const std::string renderer = m_config.count("renderer") ? m_config["renderer"] : "hardware";
+    if (renderer == "software")
+    {
+        // The mixin's lazy sceneRenderer() is the SW backend; the frame
+        // loop points at the same instance the draw* forwarders use (H3).
+        EngineSW &sw = sceneRenderer();
+        sw.setSDLRenderer(m_app.renderer);
+        sw.resize(getWidth(), getHeight());
+        // present uploads a whole-frame texture each frame; vsync would
+        // throttle the loop
+        SDL_SetRenderVSync(m_app.renderer, 0);
+        m_engine = &sw;
+        if (!m_quiet)
+            LOGI("engine backend: software (SDL present vsync=off)");
+    }
+    else
+    {
+        if (renderer != "hardware")
+            LOGW("unknown renderer '%s'; using hardware", renderer.c_str());
+        m_engineHW = std::make_unique<EngineHW>(m_app.renderer, m_app.window, m_assetFiles, m_animator, m_menus.get(), this, getWidth(), getHeight());
+        m_engine = m_engineHW.get();
+    }
 }
 
 void CRuntime::initLevelSummary()

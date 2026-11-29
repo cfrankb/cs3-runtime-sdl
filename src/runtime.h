@@ -262,7 +262,8 @@ private:
     bool loadAppIcon();
     void addGamePadOptions(CMenu &menu);
     void updateScroller();
-    std::unique_ptr<EngineHW> m_engine;
+    std::unique_ptr<EngineHW> m_engineHW; // hardware backend (owns renderer-bound textures)
+    Engine *m_engine = nullptr;           // non-owning view: active backend (m_engineHW or the mixin's m_scene)
     void inputArbitration(int mode);
 
 #ifdef __EMSCRIPTEN__

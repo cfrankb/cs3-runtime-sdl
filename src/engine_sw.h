@@ -92,6 +92,7 @@ public:
     void drawHealthBar(CFrame &bitmap, const bool isPlayerHurt);
     void drawGameStatus(CFrame &bitmap, const visualCues_t &visualcues);
     void drawScroll(CFrame &bitmap);
+    void drawScores(CFrame &bitmap);
     void drawEventText(CFrame &bitmap);
     void drawUI(CFrame &bitmap, CGameUI &ui);
     void drawHelpScreen(CFrame &bitmap);
@@ -107,10 +108,13 @@ protected:
     CGame *&m_game;
     int &m_healthBar;
     std::vector<std::string> &m_helptext;
+    hiscore_t (&m_hiscores)[MAX_SCORES];
     int &m_musicMuted;
     bool &m_paused;
     Prompt &m_prompt;
+    bool &m_recordScore;
     std::unique_ptr<CRecorder> &m_recorder;
+    int &m_scoreRank;
     std::unique_ptr<CFrameSet> &m_sheet0;
     std::unique_ptr<CFrameSet> &m_sheet1;
     std::unique_ptr<CFrameSet> &m_sheet2;

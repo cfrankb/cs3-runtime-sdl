@@ -826,74 +826,7 @@ int CGameMixin::rankUserScore()
 
 void CGameMixin::drawScores(CFrame &bitmap)
 {
-    int scaleX = 2;
-    int scaleY = 2;
-    if (getWidth() > 450)
-    {
-        scaleX = 4;
-    }
-    else if (getWidth() > 350)
-    {
-        scaleX = 3;
-    }
-    if (getHeight() >= 450)
-    {
-        scaleY = 3;
-    }
-    if (getHeight() >= 350)
-    {
-        scaleY = 3;
-    }
-    else if (getHeight() >= 300)
-    {
-        scaleY = 2;
-    }
-
-    bitmap.fill(BLACK);
-    char t[50];
-    int y = 1;
-    strncpy(t, "HALL OF HEROES", sizeof(t));
-    int x = (getWidth() - strlen(t) * scaleX * FONT_SIZE) / 2;
-    drawFont(bitmap, x, y * FONT_SIZE, t, WHITE, BLACK, scaleX, scaleY);
-    y += scaleX;
-    strncpy(t, std::string(strlen(t), '=').c_str(), sizeof(t) - 1);
-    x = (getWidth() - strlen(t) * scaleX * FONT_SIZE) / 2;
-    drawFont(bitmap, x, y * FONT_SIZE, t, WHITE, BLACK, scaleX, scaleY);
-    y += scaleX;
-
-    for (int i = 0; i < static_cast<int>(MAX_SCORES); ++i)
-    {
-        Color color = i & INTERLINES ? LIGHTGRAY : DARKGRAY;
-        if (m_recordScore && m_scoreRank == i)
-        {
-            color = YELLOW;
-        }
-        else if (m_scoreRank == i)
-        {
-            color = CYAN;
-        }
-        bool showCaret = (color == YELLOW) && (m_ticks & CARET_SPEED);
-        snprintf(t, sizeof(t), " %.8d %.2d %.16s%c",
-                 m_hiscores[i].score,
-                 m_hiscores[i].level,
-                 m_hiscores[i].name,
-                 showCaret ? CHARS_CARET : '\0');
-        drawFont(bitmap, 1, y * FONT_SIZE, t, color, BLACK, scaleX / 2, scaleY / 2);
-        y += scaleX / 2;
-    }
-
-    y += scaleX / 2;
-    if (m_scoreRank == INVALID)
-    {
-        strncpy(t, " SORRY, YOU DIDN'T QUALIFY.", sizeof(t));
-        drawFont(bitmap, 0, y * FONT_SIZE, t, YELLOW, BLACK, scaleX / 2, scaleY / 2);
-    }
-    else if (m_recordScore)
-    {
-        strncpy(t, "PLEASE TYPE YOUR NAME AND PRESS ENTER.", sizeof(t));
-        x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
-        drawFont(bitmap, x, y++ * FONT_SIZE, t, YELLOW, BLACK, scaleX / 2, scaleY / 2);
-    }
+    sceneRenderer().drawScores(bitmap);
 }
 
 void CGameMixin::drawHelpScreen(CFrame &bitmap)

@@ -47,10 +47,13 @@ EngineSW::EngineSW(CGameMixin &ctx)
       m_game(ctx.m_game),
       m_healthBar(ctx.m_healthBar),
       m_helptext(ctx.m_helptext),
+      m_hiscores(ctx.m_hiscores),
       m_musicMuted(ctx.m_musicMuted),
       m_paused(ctx.m_paused),
       m_prompt(ctx.m_prompt),
+      m_recordScore(ctx.m_recordScore),
       m_recorder(ctx.m_recorder),
+      m_scoreRank(ctx.m_scoreRank),
       m_sheet0(ctx.m_sheet0),
       m_sheet1(ctx.m_sheet1),
       m_sheet2(ctx.m_sheet2),
@@ -1003,6 +1006,78 @@ void EngineSW::fazeScreen(CFrame &bitmap, const int bitShift)
     const int n = bitmap.width() * bitmap.height();
     for (int i = 0; i < n; ++i)
         px[i] = ((px[i] >> bitShift) & colorFilter) | ALPHA;
+}
+
+void EngineSW::drawScores(CFrame &bitmap)
+{
+    int scaleX = 2;
+    int scaleY = 2;
+    if (getWidth() > 450)
+    {
+        scaleX = 4;
+    }
+    else if (getWidth() > 350)
+    {
+        scaleX = 3;
+    }
+    if (getHeight() >= 450)
+    {
+        scaleY = 3;
+    }
+    if (getHeight() >= 350)
+    {
+        scaleY = 3;
+    }
+    else if (getHeight() >= 300)
+    {
+        scaleY = 2;
+    }
+
+    bitmap.fill(BLACK);
+    char t[50];
+    int y = 1;
+    strncpy(t, "HALL OF HEROES", sizeof(t));
+    int x = (getWidth() - strlen(t) * scaleX * FONT_SIZE) / 2;
+    drawFont(bitmap, x, y * FONT_SIZE, t, WHITE, BLACK, scaleX, scaleY);
+    y += scaleX;
+    strncpy(t, std::string(strlen(t), '=').c_str(), sizeof(t) - 1);
+    x = (getWidth() - strlen(t) * scaleX * FONT_SIZE) / 2;
+    drawFont(bitmap, x, y * FONT_SIZE, t, WHITE, BLACK, scaleX, scaleY);
+    y += scaleX;
+
+    for (int i = 0; i < static_cast<int>(MAX_SCORES); ++i)
+    {
+        Color color = i & INTERLINES ? LIGHTGRAY : DARKGRAY;
+        if (m_recordScore && m_scoreRank == i)
+        {
+            color = YELLOW;
+        }
+        else if (m_scoreRank == i)
+        {
+            color = CYAN;
+        }
+        bool showCaret = (color == YELLOW) && (m_ticks & CARET_SPEED);
+        snprintf(t, sizeof(t), " %.8d %.2d %.16s%c",
+                 m_hiscores[i].score,
+                 m_hiscores[i].level,
+                 m_hiscores[i].name,
+                 showCaret ? CHARS_CARET : '\0');
+        drawFont(bitmap, 1, y * FONT_SIZE, t, color, BLACK, scaleX / 2, scaleY / 2);
+        y += scaleX / 2;
+    }
+
+    y += scaleX / 2;
+    if (m_scoreRank == INVALID)
+    {
+        strncpy(t, " SORRY, YOU DIDN'T QUALIFY.", sizeof(t));
+        drawFont(bitmap, 0, y * FONT_SIZE, t, YELLOW, BLACK, scaleX / 2, scaleY / 2);
+    }
+    else if (m_recordScore)
+    {
+        strncpy(t, "PLEASE TYPE YOUR NAME AND PRESS ENTER.", sizeof(t));
+        x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
+        drawFont(bitmap, x, y++ * FONT_SIZE, t, YELLOW, BLACK, scaleX / 2, scaleY / 2);
+    }
 }
 
 void EngineSW::drawEventText(CFrame &bitmap)
