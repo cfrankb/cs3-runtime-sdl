@@ -94,24 +94,6 @@ public:
     std::vector<std::string> &helptext() { return m_helptext; }
 
 protected:
-    // Scene backend (renderer split Step 7 final form of H3): the host
-    // provides the implementation object — CRuntime injects the active
-    // Engine, CDlgTest injects its own EngineSW. The draw* forwarders
-    // dispatch through the abstract interface with the CFrame target
-    // stashed per call; the mixin names no backend class.
-    void setSceneEngine(Engine *engine)
-    {
-        m_scene = engine;
-    }
-
-    Engine &sceneEngine()
-    {
-        // host contract: setSceneEngine() before any scene draw
-        return *m_scene;
-    }
-
-    Engine *m_scene = nullptr;
-
     // shared constants: single home is EngineConst in engine.h (Step 2)
     using EngineConst::ANIMZ_INSECT1_FRAMES;
     using EngineConst::BUTTON_PRESSED;
@@ -309,41 +291,19 @@ protected:
     bool m_quiet = false;
     std::mutex m_mutex;
 
-    void drawPreScreen(CFrame &bitmap);
-    void drawScreen(CFrame &bitmap);
-    void fazeScreen(CFrame &bitmap, const int bitShift);
+    // drawing helpers that stayed in the mixin (helper membership rule)
     void flashScreen(CFrame &bitmap);
-    void drawViewPortDynamic(CFrame &bitmap);
-    // extended fx layer blit (docs/spec/gamespec/extended-fx.md); front/back
-    // pass around the sprite loop, origin = world px at screen 0
-    void drawFx(CFrame &bitmap, const bool front, const int viewLeft, const int viewTop);
     void tintTelegraphTile(CFrame &bitmap, int tx, int ty, int viewLeft, int viewTop);
-    void drawBossses(CFrame &bitmap, const int mx, const int my, const int sx, const int sy);
-    void drawLevelIntro(CFrame &bitmap);
-    void drawFont(CFrame &frame, int x, int y, const char *text, Color color = WHITE, Color bgcolor = BLACK, const int scaleX = 1, const int scaleY = 1);
-    void drawFont6x6(CFrame &frame, int x, int y, const char *text, const Color color = WHITE, const Color bgcolor = BLACK);
-    void drawRect(CFrame &frame, const rect_t &rect, const Color color = GREEN, bool fill = true);
     void plotLine(CFrame &frame, int x0, int y0, const int x1, const int y1, const Color color);
-    void drawTimeout(CFrame &bitmap);
-    void drawKeys(CFrame &bitmap);
-    void drawSugarMeter(CFrame &bitmap, const int bx);
-    void drawTile(CFrame &bitmap, const int x, const int y, const CFrame &tile, const bool alpha, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr);
-    void drawTile(CFrame &bitmap, const int x, const int y, CFrame &tile, const rect_t &rect, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr, bool flipX = false);
-    void drawTileFaz(CFrame &bitmap, const int x, const int y, CFrame &tile, int fazBitShift = 0, const ColorMask colorMask = COLOR_NOCHANGE);
     CFrame *tile2Frame(const uint16_t tileID, ColorMask &colorMask, std::unordered_map<uint32_t, uint32_t> *&colorMap);
-    void drawHealthBar(CFrame &bitmap, const bool isPlayerHurt);
-    void drawGameStatus(CFrame &bitmap, const visualCues_t &visualcues);
-    void drawScroll(CFrame &bitmap);
     CFrame *calcSpecialFrame(const sprite_t &sprite);
     void nextLevel();
     void restartLevel();
     void restartGame();
     void startCountdown(int f = 1);
     int rankUserScore();
-    void drawScores(CFrame &bitmap);
     bool inputPlayerName();
     bool handleInputString(char *inputDest, const size_t limit);
-    void drawEventText(CFrame &bitmap);
     message_t getEventText(const int baseY);
     void manageCurrentEvent();
     void manageTimer();
@@ -363,7 +323,6 @@ protected:
     void beginLevelIntro(CGame::GameMode mode);
     void clearVisualStates();
     void initUI();
-    void drawUI(CFrame &bitmap, CGameUI &ui);
     int whichButton(CGameUI &ui, int x, int y);
 
     constexpr inline uint32_t
@@ -385,7 +344,6 @@ protected:
 
     virtual void preloadAssets() = 0;
     virtual void sanityTest() = 0;
-    virtual void drawHelpScreen(CFrame &bitmap);
     virtual bool loadScores() = 0;
     virtual bool saveScores() = 0;
     virtual bool read(IFile &sfile, std::string &name);

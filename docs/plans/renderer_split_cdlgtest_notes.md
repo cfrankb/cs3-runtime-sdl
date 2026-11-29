@@ -7,17 +7,19 @@ Step 3 stub allowance live there. Target repo:
 engine sources vendored under `src/runtime/`). All facts below verified
 against that checkout 2026-11-28.
 
-## Prerequisites (engine repo, Steps 1–7 merged)
+## Prerequisites (engine repo, Steps 1–5 + 7 + 8 merged)
 
-- `EngineSW : Engine` exists (`engine_sw.{h,cpp}`); its abstract
-  entry points ingest the host's `CFrame *` through
-  `Engine::setSceneTarget()` and feed it to every scene member
-  (`renderScene`/`renderLevelIntro` are thin stash-and-dispatch
-  helpers if used directly).
-- `CGameMixin` (H3 final form, Step 7) holds a non-owning
-  `Engine *m_scene` set via protected `setSceneEngine(Engine *)`; the
-  mixin `draw*` forwarders stash the bitmap and dispatch through the
-  abstract interface (old editor keeps compiling until it re-vendors).
+- `EngineSW : Engine` exists (`engine_sw.{h,cpp}`); after the **Step 8
+  re-cut** the scene members live only on `EngineSW` (the abstract
+  `Engine` carries just the host-facing menu/screen surface). The host
+  drives the SW scene through the concrete entry points
+  `renderScene(CFrame&)` / `renderLevelIntro(CFrame&)` (stash the
+  bitmap, render into it).
+- `CGameMixin` no longer holds an engine seam: Step 8 deleted the
+  `setSceneEngine()` hook and all `draw*` forwarders. The editor's
+  `paintEvent` must therefore call `m_scene->…` directly **in the same
+  commit** as the re-vendor (old editor keeps compiling against the old
+  vendored tree until then).
 - Transition helper H1 is in: `Engine` has **no ctor** and
   `virtualKeyboard()` is lazily built in `engine.cpp`. Consequence for
   this repo: only `engine.h` (header-only base surface: inline
@@ -67,12 +69,11 @@ start consuming menus/title/scores/keyboard in this migration.
 Changes:
 
 - Constructor (before/inside `init()`):
-  `m_scene = std::make_unique<EngineSW>(*this); setSceneEngine(m_scene.get());`
-  — the mixin's `draw*` forwarders then reach the SW backend through the
-  abstract `Engine` automatically.
-- `paintEvent()`: **unchanged** — `drawLevelIntro(bitmap)` /
-  `drawScreen(bitmap)` keep calling the mixin forwarders, which stash the
-  bitmap and dispatch to `EngineSW`.
+  `m_scene = std::make_unique<EngineSW>(*this);` — Step 8 keeps the
+  mixin engine-free, so `m_scene` is the editor's only scene handle.
+- `paintEvent()`: swap the two draw calls to the concrete backend —
+  `drawLevelIntro(bitmap)` → `m_scene->renderLevelIntro(bitmap)`,
+  `drawScreen(bitmap)` → `m_scene->renderScene(bitmap)` (Step 8).
 - `CFrame bitmap(getWidth(), getHeight())`, the `QImage`
   `Format_RGBX8888` wrap (L126) and the zoom/paint code stay as-is.
 - Delete the commented `//m_cameraMode = CAMERA_MODE_DYNAMIC;` (L45) —
@@ -101,9 +102,8 @@ engine side (inline it in `engine.h`), do **not** vendor `engine.cpp`.
    and after migration → pixel-identical (only accepted delta: the D27
    camera switch, visible only if the pre-migration tree predates
    engine Step 1).
-4. Forwarder retirement (former Step 6.8) is now **optional**: since
-   Step 7 the `CGameMixin::draw*` forwarders dispatch through the
-   abstract `Engine` and name no backend — they are permanent neutral
-   plumbing. This repo's `paintEvent` calls stay valid indefinitely.
+4. Forwarder question is moot: Step 8 deleted the `CGameMixin::draw*`
+   forwarders; `renderScene`/`renderLevelIntro` on the host-owned
+   `EngineSW` are the permanent editor entry points.
 
-Suggested commit name: `feat(dlgtest): host EngineSW scene backend via setSceneEngine (renderer split Step 6)`.
+Suggested commit name: `feat(dlgtest): host EngineSW scene backend via renderScene/renderLevelIntro (renderer split Step 6, Step 8 contract)`.

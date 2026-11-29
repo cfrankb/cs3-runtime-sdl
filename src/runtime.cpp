@@ -111,7 +111,6 @@ CRuntime::~CRuntime()
     m_engineHW.reset();
     if (m_engineSW)
         m_engineSW->setSDLRenderer(nullptr); // releases the SW present texture before SDL teardown
-    setSceneEngine(nullptr);
     m_engine = nullptr;
     if (m_app.window)
     {
@@ -1670,62 +1669,6 @@ void CRuntime::setWorkspace(const char *workspace)
  * @param baseX
  * @param baseY
  */
-void CRuntime::drawMenu(CFrame &bitmap, CMenu &menu, const int baseX, const int baseY)
-{
-    m_menus->setLastMenu(&menu, baseX, baseY);
-    const int scaleX = menu.scaleX();
-    const int scaleY = menu.scaleY();
-    const int paddingY = menu.paddingY();
-    const int spacingY = scaleY * FONT_SIZE + paddingY;
-    for (size_t i = 0; i < menu.size(); ++i)
-    {
-        const CMenuItem &item = menu.at(i);
-        const std::string &text = item.str();
-        const int bx = baseX == -1 ? (getWidth() - text.size() * FONT_SIZE * scaleX) / 2 : baseX;
-        const bool selected = static_cast<int>(i) == menu.index();
-        Color color = selected ? YELLOW : BLUE;
-        if (item.isDisabled())
-        {
-            color = LIGHTGRAY;
-        }
-        int x = bx;
-        const int y = baseY + i * spacingY;
-        if (static_cast<int>(i) == menu.index() && !menu.isCaretDisabled())
-        {
-            // draw red triangle
-            uint8_t tmp[2];
-            tmp[0] = CHARS_TRIGHT;
-            tmp[1] = '\0';
-            drawFont(bitmap, 32, y, (char *)tmp, RED, CLEAR, scaleX, scaleY);
-        }
-        if (item.type() == CMenuItem::ITEM_BAR)
-        {
-            const int scaleX = 1;
-            size_t len = 0;
-            for (size_t j = 0; j < item.size(); ++j)
-                len += item.option(j).size() + (size_t)(j != 0);
-
-            x = (getWidth() - len * FONT_SIZE * scaleX) / 2;
-            for (size_t j = 0; j < item.size(); ++j)
-            {
-                const Color color = selected && (j == (size_t)item.value()) ? YELLOW : BLUE;
-                const std::string option = item.option(j);
-                drawFont(bitmap, x, y, option.c_str(), BLACK, color, scaleX, scaleY);
-                x += (FONT_SIZE + 1) * option.size() * scaleX;
-            }
-            continue;
-        }
-        else if (item.role() == MENU_ITEM_SELECT_USER)
-        {
-            const uint16_t animeOffset = selected ? (m_ticks / 3) & 0x1f : 0;
-            const CFrameSet &users = *m_users;
-            CFrame &frame = *users[PLAYER_TOTAL_FRAMES * item.userData() + PLAYER_DOWN_INDEX + animeOffset];
-            drawTileFaz(bitmap, x, y, frame, 0, selected ? COLOR_NOCHANGE : COLOR_GRAYSCALE);
-            x += 32;
-        }
-        drawFont(bitmap, x, y, text.c_str(), color, CLEAR, scaleX, scaleY);
-    }
-}
 
 void CRuntime::updateScroller()
 {
@@ -3255,7 +3198,6 @@ void CRuntime::initEngine()
         m_engineHW = std::make_unique<EngineHW>(m_app.renderer, m_app.window, m_assetFiles, m_animator, m_menus.get(), this, getWidth(), getHeight());
         m_engine = m_engineHW.get();
     }
-    setSceneEngine(m_engine);
 }
 
 void CRuntime::initLevelSummary()

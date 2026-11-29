@@ -59,7 +59,7 @@ public:
         // the headless host provides its own SW implementation object
         // (renderer split Step 7: hosts inject the scene backend).
         m_sw = std::make_unique<EngineSW>(*this);
-        setSceneEngine(m_sw.get());
+        // pixel oracles call the concrete backend directly (renderer re-cut)
     }
 
     using CRuntime::clearScores;
@@ -75,27 +75,7 @@ public:
     using CRuntime::cameraSpeed;
     using CRuntime::centerCamera;
     using CRuntime::clearKeyStates;
-    using CRuntime::drawBossses;
-    using CRuntime::drawEventText;
-    using CRuntime::drawFont;
-    using CRuntime::drawFont6x6;
-    using CRuntime::drawGameStatus;
-    using CRuntime::drawHealthBar;
-    using CRuntime::drawHelpScreen;
-    using CRuntime::drawKeys;
-    using CRuntime::drawLevelIntro;
-    using CRuntime::drawPreScreen;
-    using CRuntime::drawRect;
-    using CRuntime::drawScroll;
-    using CRuntime::drawScores;
-    using CRuntime::drawScreen;
-    using CRuntime::drawTile;
-    using CRuntime::drawTileFaz;
-    using CRuntime::drawTimeout;
-    using CRuntime::drawUI;
-    using CRuntime::drawViewPortDynamic;
     using CRuntime::enableHiScore;
-    using CRuntime::fazeScreen;
     using CRuntime::flashScreen;
     using CRuntime::gatherSprites;
     using CRuntime::handleFunctionKeys;
@@ -190,7 +170,9 @@ public:
     uint8_t &keyRepeter_(int k) { return m_keyRepeters[k]; }
     visualStates_t &visual_() { return m_visualStates; }
     ColorMaps &colormaps_() { return m_colormaps; }
-    void sugarMeter_(CFrame &bitmap, int bx) { drawSugarMeter(bitmap, bx); }
+    void sugarMeter_(CFrame &bitmap, int bx) { sw().drawSugarMeter(bitmap, bx); }
+
+    EngineSW &sw() { return *m_sw; }
 
     std::unique_ptr<EngineSW> m_sw;
 };
@@ -295,26 +277,26 @@ bool test_gamemixin_primitives()
 
     // 0xff glyph bytes => solid 8x8 block per char
     bmp.fill(BLACK);
-    rt.drawFont(bmp, 0, 0, "A", WHITE);
+    rt.sw().drawFont(bmp, 0, 0, "A", WHITE);
     if (px(bmp, 0, 0) != WHITE || px(bmp, 7, 7) != WHITE ||
         px(bmp, 8, 0) != BLACK || px(bmp, 0, 8) != BLACK)
         return fail("drawFont solid block");
 
     bmp.fill(BLACK);
-    rt.drawFont(bmp, 4, 4, "A", YELLOW, BLACK, 2, 3);
+    rt.sw().drawFont(bmp, 4, 4, "A", YELLOW, BLACK, 2, 3);
     if (px(bmp, 4, 4) != YELLOW || px(bmp, 19, 27) != YELLOW ||
         px(bmp, 20, 4) != BLACK || px(bmp, 4, 28) != BLACK)
         return fail("drawFont scale 2x3");
 
     // custom glyph (>= CHARS_CUSTOM) reads at +CHARS_CUSTOM_BASE offset
     bmp.fill(BLACK);
-    rt.drawFont(bmp, 0, 0, "\x80\xFF", RED);
+    rt.sw().drawFont(bmp, 0, 0, "\x80\xFF", RED);
     if (px(bmp, 0, 0) != RED || px(bmp, 8, 0) != RED)
         return fail("drawFont custom chars");
 
     // drawFont6x6: 6x6 block per char, no scaling
     bmp.fill(BLACK);
-    rt.drawFont6x6(bmp, 1, 1, "AB", CYAN);
+    rt.sw().drawFont6x6(bmp, 1, 1, "AB", CYAN);
     if (px(bmp, 1, 1) != CYAN || px(bmp, 6, 6) != CYAN ||
         px(bmp, 7, 1) != CYAN || px(bmp, 12, 6) != CYAN ||
         px(bmp, 13, 1) != BLACK || px(bmp, 0, 1) != BLACK)
@@ -322,34 +304,34 @@ bool test_gamemixin_primitives()
 
     // right edge: clipped STOP, negative x: rows skipped entirely
     bmp.fill(BLACK);
-    rt.drawFont6x6(bmp, 60, 1, "ABC", WHITE);
+    rt.sw().drawFont6x6(bmp, 60, 1, "ABC", WHITE);
     if (px(bmp, 60, 1) != WHITE || px(bmp, 63, 1) != WHITE)
         return fail("drawFont6x6 right clip");
     bmp.fill(BLACK);
-    rt.drawFont6x6(bmp, -2, -2, "A", WHITE);
+    rt.sw().drawFont6x6(bmp, -2, -2, "A", WHITE);
     if (nonBlack(bmp, 0, 0, 64, 64) != 0)
         return fail("drawFont6x6 negative-x skips rows");
 
     // drawRect fill vs outline
     bmp.fill(BLACK);
     const rect_t r{.x = 2, .y = 2, .width = 4, .height = 4};
-    rt.drawRect(bmp, r, RED, true);
+    rt.sw().drawRect(bmp, r, RED, true);
     if (px(bmp, 2, 2) != RED || px(bmp, 5, 5) != RED || px(bmp, 6, 2) != BLACK)
         return fail("drawRect fill");
     bmp.fill(BLACK);
-    rt.drawRect(bmp, r, RED, false);
+    rt.sw().drawRect(bmp, r, RED, false);
     if (px(bmp, 2, 2) != RED || px(bmp, 3, 3) != BLACK)
         return fail("drawRect outline");
 
     // BUG-1: overflowing drawFont/drawRect clip instead of writing past the
     // bitmap (previously heap corruption / SIGSEGV)
     bmp.fill(BLACK);
-    rt.drawFont(bmp, 60, 62, "ABCDEF", WHITE);
-    rt.drawRect(bmp, rect_t{.x = 62, .y = 62, .width = 64, .height = 64}, RED, true);
+    rt.sw().drawFont(bmp, 60, 62, "ABCDEF", WHITE);
+    rt.sw().drawRect(bmp, rect_t{.x = 62, .y = 62, .width = 64, .height = 64}, RED, true);
     if (px(bmp, 62, 62) != RED || px(bmp, 63, 63) != RED)
         return fail("drawRect clipped overflow not drawn");
     bmp.fill(BLACK);
-    rt.drawRect(bmp, rect_t{.x = -8, .y = -8, .width = 16, .height = 16}, RED, false);
+    rt.sw().drawRect(bmp, rect_t{.x = -8, .y = -8, .width = 16, .height = 16}, RED, false);
     if (px(bmp, 7, 0) != RED || px(bmp, 0, 7) != RED || px(bmp, 7, 7) != RED ||
         px(bmp, 0, 0) != BLACK)
         return fail("drawRect negative origin not clipped");
@@ -358,7 +340,7 @@ bool test_gamemixin_primitives()
     CFrame &tile5 = *rt.tiles_()->operator[](5);
     const uint32_t c5 = solidColor(5, 1);
     bmp.fill(BLACK);
-    rt.drawTile(bmp, 16, 0, tile5, false);
+    rt.sw().drawTile(bmp, 16, 0, tile5, false);
     if (px(bmp, 16, 0) != c5 || px(bmp, 31, 15) != c5 || px(bmp, 32, 0) != BLACK)
         return fail("drawTile full");
 
@@ -369,13 +351,13 @@ bool test_gamemixin_primitives()
     patchRgb[0] = CLEAR;
     patch.setRGB(patchRgb);
     bmp.fill(BLACK);
-    rt.drawTile(bmp, 8, 8, patch, rect_t{.x = 0, .y = 0, .width = 16, .height = 16});
+    rt.sw().drawTile(bmp, 8, 8, patch, rect_t{.x = 0, .y = 0, .width = 16, .height = 16});
     if (px(bmp, 8, 8) != BLACK)
         return fail("drawTile rect transparent skip");
     if (px(bmp, 9, 8) != patchColor || px(bmp, 8, 9) != patchColor)
         return fail("drawTile rect blit");
     bmp.fill(BLACK);
-    rt.drawTile(bmp, 8, 8, patch, rect_t{.x = 4, .y = 4, .width = 8, .height = 8});
+    rt.sw().drawTile(bmp, 8, 8, patch, rect_t{.x = 4, .y = 4, .width = 8, .height = 8});
     if (px(bmp, 8, 8) != patchColor || px(bmp, 15, 15) != patchColor ||
         px(bmp, 16, 8) != BLACK)
         return fail("drawTile rect offset");
@@ -387,12 +369,12 @@ bool test_gamemixin_primitives()
     std::vector<uint32_t> flipRgb{RED, WHITE, WHITE, WHITE};
     flipSrc.setRGB(flipRgb);
     bmp.fill(BLACK);
-    rt.drawTile(bmp, 8, 8, flipSrc, rect_t{.x = 0, .y = 0, .width = 4, .height = 1},
+    rt.sw().drawTile(bmp, 8, 8, flipSrc, rect_t{.x = 0, .y = 0, .width = 4, .height = 1},
                 COLOR_NOCHANGE, nullptr, true);
     if (px(bmp, 8, 8) != WHITE || px(bmp, 10, 8) != WHITE || px(bmp, 11, 8) != RED)
         return fail("drawTile rect flipX");
     bmp.fill(BLACK);
-    rt.drawTile(bmp, 8, 8, flipSrc, rect_t{.x = 0, .y = 0, .width = 2, .height = 1},
+    rt.sw().drawTile(bmp, 8, 8, flipSrc, rect_t{.x = 0, .y = 0, .width = 2, .height = 1},
                 COLOR_NOCHANGE, nullptr, true);
     if (px(bmp, 8, 8) != WHITE || px(bmp, 9, 8) != WHITE || px(bmp, 10, 8) != BLACK)
         return fail("drawTile rect flipX clipped");
@@ -410,32 +392,32 @@ bool test_gamemixin_primitives()
     for (const auto &m : masks)
     {
         bmp.fill(BLACK);
-        rt.drawTile(bmp, 0, 0, patch, rect_t{.x = 1, .y = 0, .width = 4, .height = 4}, m.mask);
+        rt.sw().drawTile(bmp, 0, 0, patch, rect_t{.x = 1, .y = 0, .width = 4, .height = 4}, m.mask);
         if (px(bmp, 0, 0) != m.expect)
             return fail("drawTile rect colorMask");
     }
     std::unordered_map<uint32_t, uint32_t> cmap{{patchColor, 0xff010203u}};
     bmp.fill(BLACK);
-    rt.drawTile(bmp, 0, 0, patch, rect_t{.x = 1, .y = 0, .width = 4, .height = 4},
+    rt.sw().drawTile(bmp, 0, 0, patch, rect_t{.x = 1, .y = 0, .width = 4, .height = 4},
                 COLOR_NOCHANGE, &cmap);
     if (px(bmp, 0, 0) != 0xff010203u)
         return fail("drawTile rect colorMap");
 
     // drawTileFaz: bit-shift fade + masks
     bmp.fill(BLACK);
-    rt.drawTileFaz(bmp, 0, 0, tile5, 0);
+    rt.sw().drawTileFaz(bmp, 0, 0, tile5, 0);
     if (px(bmp, 0, 0) != c5)
         return fail("drawTileFaz shift 0");
     bmp.fill(BLACK);
-    rt.drawTileFaz(bmp, 0, 0, tile5, 1);
+    rt.sw().drawTileFaz(bmp, 0, 0, tile5, 1);
     if (px(bmp, 0, 0) != fadedColor(c5, 1))
         return fail("drawTileFaz fade");
     bmp.fill(BLACK);
-    rt.drawTileFaz(bmp, 0, 0, tile5, 2, COLOR_ALL_WHITE);
+    rt.sw().drawTileFaz(bmp, 0, 0, tile5, 2, COLOR_ALL_WHITE);
     if (px(bmp, 0, 0) != WHITE)
         return fail("drawTileFaz all white");
     bmp.fill(BLACK);
-    rt.drawTileFaz(bmp, 0, 0, tile5, 1, COLOR_GRAYSCALE);
+    rt.sw().drawTileFaz(bmp, 0, 0, tile5, 1, COLOR_GRAYSCALE);
     if (px(bmp, 0, 0) != fadedColor(grayColor(c5), 1))
         return fail("drawTileFaz gray+fade");
 
@@ -448,7 +430,7 @@ bool test_gamemixin_primitives()
     // fazeScreen: white bit-shifts, alpha forced opaque
     bmp.fill(BLACK);
     bmp.getRGB()[1] = WHITE;
-    rt.fazeScreen(bmp, 1);
+    rt.sw().fazeScreen(bmp, 1);
     if (px(bmp, 1, 0) != 0xff7f7f7fu)
         return fail("fazeScreen");
 
@@ -696,7 +678,7 @@ bool test_gamemixin_viewports()
     // dynamic camera at map origin
     rt.camX() = 0;
     rt.camY() = 0;
-    rt.drawViewPortDynamic(bmp);
+    rt.sw().drawViewPortDynamic(bmp);
     if (px(bmp, 8, 8) != solidColor(TILES_BRICKS, 1))
         return fail("viewport origin tile");
     if (px(bmp, 24, 24) != solidColor(TILES_BRICKS_2, 1))
@@ -713,7 +695,7 @@ bool test_gamemixin_viewports()
     rt.centerCamera(); // mx = min(9-2, 10-4) = 6
     if (rt.camX() != 12 || rt.camY() != 12)
         return fail("centerCamera clamp");
-    rt.drawViewPortDynamic(bmp); // cam (12,12) from centerCamera
+    rt.sw().drawViewPortDynamic(bmp); // cam (12,12) from centerCamera
     if (px(bmp, 0, 0) != solidColor(TILES_BRICKS_3, 1))
         return fail("viewport scrolled");
 
@@ -729,7 +711,7 @@ bool test_gamemixin_viewports()
     {
         const auto info = rt.animator_()->getSpecialInfo(TILES_ZOMBIE);
         const int idx = (int)monsters[0].getAim() * info.frames + info.base + info.offset;
-        rt.drawViewPortDynamic(bmp);
+        rt.sw().drawViewPortDynamic(bmp);
         if (px(bmp, 32, 32) != solidColor(idx, 2))
             return fail("viewport monster frame");
     }
@@ -740,7 +722,7 @@ bool test_gamemixin_viewports()
     game.player().setPos(Pos{9, 9}); // keeps map(6,6) content in view
     rt.camX() = 12;
     rt.camY() = 12;
-    rt.drawViewPortDynamic(bmp);
+    rt.sw().drawViewPortDynamic(bmp);
     if (px(bmp, 0, 0) != solidColor(TILES_BRICKS_3, 1))
         return fail("dynamic viewport even offset");
     if (px(bmp, 16, 0) != BLACK)
@@ -748,7 +730,7 @@ bool test_gamemixin_viewports()
     // Odd camera offsets (ox=1) probe one column past the window.
     map.getMainLayer()->set(5, 6, TILES_BRICKS_2);
     rt.camX() = 11; // mx = 5, ox = 1: first column half-clipped at x=0
-    rt.drawViewPortDynamic(bmp);
+    rt.sw().drawViewPortDynamic(bmp);
     if (px(bmp, 0, 0) != solidColor(TILES_BRICKS_2, 1) ||
         px(bmp, 8, 0) != solidColor(TILES_BRICKS_3, 1))
         return fail("dynamic viewport odd offset");
@@ -760,7 +742,7 @@ bool test_gamemixin_viewports()
     rt.camX() = 13; // mx = 6, ox = 1: x == cols would read at(10)
     rt.camY() = 13;
     bmp.fill(BLACK);
-    rt.drawViewPortDynamic(bmp);
+    rt.sw().drawViewPortDynamic(bmp);
     if (px(bmp, 40, 40) != solidColor(TILES_BRICKS_2, 1))
         return fail("dynamic viewport edge tile missing");
     if (px(bmp, 56, 40) != BLACK)
@@ -771,7 +753,7 @@ bool test_gamemixin_viewports()
 
     // drawScroll: left/mid/right uisheet parts along the bottom
     bmp.fill(BLACK);
-    rt.drawScroll(bmp);
+    rt.sw().drawScroll(bmp);
     if (px(bmp, 0, 16) != solidColor(0, 4) || px(bmp, 16, 16) != solidColor(1, 4) ||
         px(bmp, 48, 16) != solidColor(2, 4) || px(bmp, 0, 15) != BLACK)
         return fail("drawScroll");
@@ -783,19 +765,19 @@ bool test_gamemixin_viewports()
     bmp.fill(BLACK); // 64 wide but 160 px text would overrun: use wide bitmap
     CFrame wide(160, 64);
     wide.fill(BLACK);
-    rt.drawTimeout(wide);
+    rt.sw().drawTimeout(wide);
     // "%.2d" of 99, scaleX 3 -> x = 160 - 3*8*2 - 8 = 104
     if (px(wide, 104, 16) != YELLOW)
         return fail("drawTimeout yellow");
     map.states().setU(TIMEOUT, 15); // low time: scale 5, blinks ORANGE
     rt.ticks() = 8;
     wide.fill(BLACK);
-    rt.drawTimeout(wide); // x = 160 - 5*8*2 - 8 = 72, text "14"
+    rt.sw().drawTimeout(wide); // x = 160 - 5*8*2 - 8 = 72, text "14"
     if (px(wide, 72, 16) != ORANGE)
         return fail("drawTimeout low-time orange");
     map.states().setU(TIMEOUT, 0);
     wide.fill(BLACK);
-    rt.drawTimeout(wide);
+    rt.sw().drawTimeout(wide);
     if (nonBlack(wide, 0, 0, 160, 64) != 0)
         return fail("drawTimeout zero no-op");
     map.states().setU(TIMEOUT, timeoutBefore);
@@ -811,7 +793,7 @@ bool test_gamemixin_viewports()
     rt.setWidth(64);
     bmp.fill(BLACK);
     rt.ticks() = 0;
-    rt.drawKeys(bmp);
+    rt.sw().drawKeys(bmp);
     if (px(bmp, 48, 48) != WHITE)
         return fail("drawKeys all-white key");
     if (px(bmp, 32, 48) != fadedColor(solidColor(TILES_KEY02, 1), 1))
@@ -820,14 +802,14 @@ bool test_gamemixin_viewports()
         return fail("drawKeys empty slot");
     rt.ticks() = 2; // (ticks >> 1) & 1 -> indicator decay after drawing
     bmp.fill(BLACK);
-    rt.drawKeys(bmp);
+    rt.sw().drawKeys(bmp);
     if (keys.indicators[0] != CGame::MAX_KEY_STATE - 1 || keys.indicators[1] != 0)
         return fail("drawKeys indicator decay");
     if (px(bmp, 48, 48) != WHITE) // u was still MAX at draw time: decay runs after
         return fail("drawKeys all-white second frame");
     rt.ticks() = 0; // stop further decay, render the decayed state
     bmp.fill(BLACK);
-    rt.drawKeys(bmp);
+    rt.sw().drawKeys(bmp);
     if (px(bmp, 48, 48) != fadedColor(solidColor(TILES_KEY01, 1), 4))
         return fail("drawKeys decayed key");
     memset(keys.tiles, 0, sizeof(keys.tiles));
@@ -861,18 +843,18 @@ bool test_gamemixin_screen()
     CFrame sbmp(240, 64);
     rt.paused_() = true;
     sbmp.fill(BLACK);
-    rt.drawGameStatus(sbmp, {});
+    rt.sw().drawGameStatus(sbmp, {});
     if (px(sbmp, 0, 2) != LIGHTGRAY)
         return fail("status paused banner");
     rt.paused_() = false;
     rt.prompt_() = TestRuntime::PROMPT_SAVE;
     sbmp.fill(BLACK);
-    rt.drawGameStatus(sbmp, {});
+    rt.sw().drawGameStatus(sbmp, {});
     if (px(sbmp, 0, 2) != LIGHTGRAY)
         return fail("status prompt banner");
     rt.prompt_() = TestRuntime::PROMPT_NONE;
     sbmp.fill(BLACK);
-    rt.drawGameStatus(sbmp, {});
+    rt.sw().drawGameStatus(sbmp, {});
     if (px(sbmp, 0, 2) != WHITE)
         return fail("status score color");
     if (px(sbmp, 72, 2) != YELLOW)
@@ -885,7 +867,7 @@ bool test_gamemixin_screen()
     const TestRuntime::visualCues_t cues{.diamondShimmer = game.goalCount() < rt.visual_().rGoalCount,
                             .livesShimmer = game.lives() > rt.visual_().rLives};
     sbmp.fill(BLACK);
-    rt.drawGameStatus(sbmp, cues);
+    rt.sw().drawGameStatus(sbmp, cues);
     if (px(sbmp, 72, 2) != DEEPSKYBLUE)
         return fail("status diamond shimmer");
     if (px(sbmp, 168, 2) != GREEN)
@@ -915,18 +897,18 @@ bool test_gamemixin_screen()
     CFrame hb(240, 64);
     rt.healthBar_() = TestRuntime::HEALTHBAR_CLASSIC;
     hb.fill(BLACK);
-    rt.drawHealthBar(hb, false);
+    rt.sw().drawHealthBar(hb, false);
     if (px(hb, 4, 52) != WHITE) // outline corner
         return fail("healthbar outline");
     if (px(hb, 5, 53) != LIME)
         return fail("healthbar fill");
     hb.fill(BLACK);
-    rt.drawHealthBar(hb, true);
+    rt.sw().drawHealthBar(hb, true);
     if (px(hb, 5, 53) != PINK)
         return fail("healthbar hurt color");
     game.stats().set(S_GOD_MODE_TIMER, 1);
     hb.fill(BLACK);
-    rt.drawHealthBar(hb, false);
+    rt.sw().drawHealthBar(hb, false);
     if (px(hb, 5, 53) != WHITE)
         return fail("healthbar god mode");
     game.resetStats();
@@ -936,11 +918,11 @@ bool test_gamemixin_screen()
     {
         rt.healthBar_() = TestRuntime::HEALTHBAR_HEARTHS;
         hb.fill(BLACK);
-        rt.drawHealthBar(hb, false);
+        rt.sw().drawHealthBar(hb, false);
         if (px(hb, 2, 52) != RED)
             return fail("healthbar heart");
         hb.fill(BLACK);
-        rt.drawHealthBar(hb, true);
+        rt.sw().drawHealthBar(hb, true);
         if (px(hb, 2, 52) != PINK)
             return fail("healthbar hurt heart");
         rt.healthBar_() = TestRuntime::HEALTHBAR_CLASSIC;
@@ -959,7 +941,7 @@ bool test_gamemixin_screen()
     game.stats().set(S_FLASH, 1);
     game.stats().set(S_PLAYER_HURT, CGame::HurtFlash);
     rt.ui_().show();
-    rt.drawScreen(fbmp);
+    rt.sw().drawScreen(fbmp);
     game.stats().set(S_FLASH, 0);
     game.stats().set(S_PLAYER_HURT, CGame::HurtNone);
     if (nonBlack(fbmp, 0, 0, 112, 104) < 100)
@@ -968,7 +950,7 @@ bool test_gamemixin_screen()
     // EVENT_SUGAR bottom rectangle
     rt.event() = EVENT_SUGAR;
     fbmp.fill(BLACK);
-    rt.drawScreen(fbmp);
+    rt.sw().drawScreen(fbmp);
     if (px(fbmp, 1, 104 - 16 + 1) != DARKGRAY)
         return fail("sugar event rect");
     if (px(fbmp, 0, 104 - 16) != LIGHTGRAY)
@@ -1016,7 +998,7 @@ bool test_gamemixin_screens()
     rt.scoreRank_() = 3;
     rt.recordScore_() = false;
     rt.ticks() = 0;
-    rt.drawScores(bmp);
+    rt.sw().drawScores(bmp);
     if (px(bmp, 40, 8) != WHITE || px(bmp, 40, 24) != WHITE)
         return fail("scores header");
     if (px(bmp, 1, 40) != DARKGRAY) // rows 0/1 dark, 2/3 light
@@ -1026,18 +1008,18 @@ bool test_gamemixin_screens()
     if (px(bmp, 1, 64) != CYAN) // ranked row (not recording)
         return fail("scores rank color");
     rt.recordScore_() = true;
-    rt.drawScores(bmp);
+    rt.sw().drawScores(bmp);
     if (px(bmp, 1, 64) != YELLOW)
         return fail("scores recording row yellow");
     if (px(bmp, 0, 192) != YELLOW) // "PLEASE TYPE YOUR NAME..." footer
         return fail("scores name prompt");
     rt.ticks() = TestRuntime::CARET_SPEED; // caret branch (glyph appended)
-    rt.drawScores(bmp);
+    rt.sw().drawScores(bmp);
     if (px(bmp, 1, 64) != YELLOW)
         return fail("scores caret row");
     rt.recordScore_() = false;
     rt.scoreRank_() = TestRuntime::INVALID;
-    rt.drawScores(bmp);
+    rt.sw().drawScores(bmp);
     if (px(bmp, 0, 192) != YELLOW) // "SORRY, YOU DIDN'T QUALIFY." footer
         return fail("scores disqualify footer");
 
@@ -1047,7 +1029,7 @@ bool test_gamemixin_screens()
     rt.setWidth(112);
     rt.setHeight(32);
     CFrame hb(112, 32);
-    rt.drawHelpScreen(hb);
+    rt.sw().drawHelpScreen(hb);
     if (px(hb, 0, 0) != YELLOW)
         return fail("help header line");
     if (px(hb, 0, 8) != WHITE)
@@ -1085,7 +1067,7 @@ bool test_gamemixin_screens()
         game.setLives(intro.lives);
         rt.event() = 12345; // reset to EVENT_NONE by drawLevelIntro
         lb.fill(BLACK);
-        rt.drawLevelIntro(lb);
+        rt.sw().drawLevelIntro(lb);
         if (px(lb, intro.x, 44) != YELLOW)
             return fail("level intro banner");
         if (rt.event() != EVENT_NONE || rt.timer() != TestRuntime::TICK_RATE)
@@ -1095,7 +1077,7 @@ bool test_gamemixin_screens()
     // drawPreScreen
     rt.setWidth(112);
     CFrame pb(112, 104);
-    rt.drawPreScreen(pb);
+    rt.sw().drawPreScreen(pb);
     if (px(pb, 0, 48) != WHITE)
         return fail("pre screen text");
 
@@ -1105,12 +1087,12 @@ bool test_gamemixin_screens()
     CFrame eb(128, 104);
     eb.fill(BLACK);
     rt.event() = EVENT_SECRET;
-    rt.drawEventText(eb);
+    rt.sw().drawEventText(eb);
     if (px(eb, 0, 104 - 4 - 8) != CYAN) // "SECRET !" scale 2, baseY = h-4
         return fail("event text secret");
     eb.fill(BLACK);
     rt.event() = EVENT_NONE;
-    rt.drawEventText(eb);
+    rt.sw().drawEventText(eb);
     if (nonBlack(eb, 0, 0, 128, 104) != 0)
         return fail("event text none");
     rt.event() = eventBefore2;
@@ -1335,7 +1317,7 @@ bool test_gamemixin_bosses()
         rt.sheet0_() = std::make_unique<CFrameSet>(); // no frames at all
         CFrame bmp(64, 64);
         bmp.fill(BLACK);
-        rt.drawBossses(bmp, 0, 0, 8, 8); // pre-fix: nullptr frame deref
+        rt.sw().drawBossses(bmp, 0, 0, 8, 8); // pre-fix: nullptr frame deref
         if (nonBlack(bmp, 0, 0, bmp.width(), bmp.height()) != 0)
         {
             bosses.clear();
@@ -1378,7 +1360,7 @@ bool test_gamemixin_bosses()
     const int gridH = data->hitbox.y + 10;
     CFrame bmp(gridW * 8, gridH * 8);
     bmp.fill(BLACK);
-    rt.drawBossses(bmp, 0, 0, gridW, gridH);
+    rt.sw().drawBossses(bmp, 0, 0, gridW, gridH);
     const CFrame &frame = *(data->sheet == 0 ? rt.sheet0_()->operator[](num)
                                              : rt.sheet1_()->operator[](num));
     const int pxX = (bx - data->hitbox.x) * 8;
@@ -1404,7 +1386,7 @@ bool test_gamemixin_bosses()
         bosses.clear();
         bosses.emplace_back(bx, by, &base);
         bmp.fill(BLACK);
-        rt.drawBossses(bmp, 0, 0, gridW, gridH);
+        rt.sw().drawBossses(bmp, 0, 0, gridW, gridH);
         if (px(bmp, barX, barY) != WHITE)
         {
             bosses.clear();
@@ -1416,7 +1398,7 @@ bool test_gamemixin_bosses()
         bosses.clear();
         bosses.emplace_back(bx, by, &shifted);
         bmp.fill(BLACK);
-        rt.drawBossses(bmp, 0, 0, gridW, gridH);
+        rt.sw().drawBossses(bmp, 0, 0, gridW, gridH);
         if (px(bmp, barX + 8, barY + 8) != WHITE || px(bmp, barX, barY) != BLACK)
         {
             bosses.clear();
@@ -1429,7 +1411,7 @@ bool test_gamemixin_bosses()
     bosses.clear();
     bosses.emplace_back(2000, 2000, data);
     bmp.fill(BLACK);
-    rt.drawBossses(bmp, 0, 0, gridW, gridH);
+    rt.sw().drawBossses(bmp, 0, 0, gridW, gridH);
     if (nonBlack(bmp, 0, 0, bmp.width(), bmp.height()) != 0)
         return fail("off-screen boss drawn");
 
@@ -1438,7 +1420,7 @@ bool test_gamemixin_bosses()
     bosses.emplace_back(bx, by, data);
     bosses.back().setState(CBoss::Hidden);
     bmp.fill(BLACK);
-    rt.drawBossses(bmp, 0, 0, gridW, gridH);
+    rt.sw().drawBossses(bmp, 0, 0, gridW, gridH);
     if (nonBlack(bmp, 0, 0, bmp.width(), bmp.height()) != 0)
         return fail("hidden boss drawn");
     bosses.clear();
@@ -1745,7 +1727,7 @@ bool test_gamemixin_fx_draw()
     rt.camX() = 0;
     rt.camY() = 0;
     game.spawnFxPx(fxId, 32, 32);
-    rt.drawViewPortDynamic(bmp);
+    rt.sw().drawViewPortDynamic(bmp);
     if (px(bmp, 8, 8) != frameColor || px(bmp, 55, 55) != frameColor ||
         px(bmp, 7, 7) != BLACK || px(bmp, 56, 56) != BLACK)
         ok = fail("fx origin bbox centered");
@@ -1755,7 +1737,7 @@ bool test_gamemixin_fx_draw()
     if (ok)
     {
         game.spawnFxPx(fxId, 300, 300);
-        rt.drawViewPortDynamic(bmp);
+        rt.sw().drawViewPortDynamic(bmp);
         if (nonBlack(bmp, 0, 0, 64, 64) != 0)
             ok = fail("fx off-view paints");
         game.getFx().clear();
@@ -1767,7 +1749,7 @@ bool test_gamemixin_fx_draw()
         rt.camX() = 12;
         rt.camY() = 12;
         game.spawnFxPx(fxId, 128, 128); // screen center (32,32)
-        rt.drawViewPortDynamic(bmp);
+        rt.sw().drawViewPortDynamic(bmp);
         if (px(bmp, 32, 32) != frameColor || px(bmp, 7, 7) != BLACK)
             ok = fail("fx dynamic even parity");
         game.getFx().clear();
@@ -1780,7 +1762,7 @@ bool test_gamemixin_fx_draw()
     {
         rt.camX() = 11; // mx = 5, ox = 1
         game.spawnFxPx(fxId, 93, 128);
-        rt.drawViewPortDynamic(bmp);
+        rt.sw().drawViewPortDynamic(bmp);
         if (px(bmp, 0, 32) != frameColor || px(bmp, 28, 32) != frameColor ||
             px(bmp, 33, 32) != BLACK)
             ok = fail("fx dynamic odd parity origin");

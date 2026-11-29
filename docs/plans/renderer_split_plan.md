@@ -366,6 +366,53 @@ Implementation notes:
   `drawLevelIntro(bitmap)` unchanged. The mixin forwarders are now
   backend-neutral permanent plumbing; retiring them is optional.
 
+### Step 8 — Interface re-cut (maintainer ruling 2026-11-29) — **landed**
+
+Ruling: `Engine` had become an *abstraction of the two backends*
+(14 scene virtuals with empty-default band-aids, half of them
+SW-only — `drawFont6x6` is the exemplar: it solves a SW problem).
+Wrong breakdown. The common interface is what the **hosts** use
+(`runtime.cpp` `m_engine` frame/menu loop, and post-Step-6
+`CDlgTest`); backend scene methods belong in `engine_sw`/`engine_hw`
+respectively. Call-graph probe confirmed zero polymorphic consumers of
+the scene block: its only dispatch sites were the mixin's own 23
+forwarders.
+
+- `engine.h`: deleted the 14 scene virtuals (`drawViewPortDynamic`,
+  `drawFx`, `drawBossses`, `drawScroll`, `drawEventText`, `drawTimeout`,
+  `drawKeys`, `drawSugarMeter`, `drawHealthBar`, `drawGameStatus`,
+  `drawFont6x6`, `drawTile` ×2, `drawTileFaz`) plus
+  `setSceneTarget`/`m_sceneTarget`. Kept: the 8 pure primitives,
+  `presentFrame`, `resize`, plumbing, shared menu/screen base bodies
+  (`drawPreScreen`/`drawLevelIntro`/`drawScores`/`drawHelpScreen`/
+  `drawUI` — real `Engine*` consumers in `runtime.cpp`), and the
+  `EngineConst` + nested-struct vocabulary the mixin still shares.
+- `EngineSW`: scene set + `setSceneTarget`/`target()`/`m_sceneTarget`
+  are now plain backend-local API (no `override`); `renderScene`/
+  `renderLevelIntro` remain the Qt-host entry points.
+- `EngineHW`: its 10 scene twins are private non-virtual members
+  (all call sites were `this`-calls); `fazeScreen`/`drawTitlePix`
+  keep `override` (base `drawTitleScreen` dispatches through `this`).
+- `CGameMixin`: deleted all 23 forwarders + `m_scene`/
+  `setSceneEngine`/`sceneEngine` and the public `drawHelpScreen`
+  virtual — the mixin now *interacts* with no Engine object at all
+  (it shares only `EngineConst`/type vocabulary). Helper-membership
+  members (`flashScreen`, `plotLine`, `tile2Frame`, `calcSpecialFrame`,
+  `tintTelegraphTile`, `getEventText`, `gatherSprites`, `fazFilter`)
+  stay for the `EngineSW` friend wrappers.
+- `CRuntime`: dropped the two `setSceneEngine()` calls and the dead
+  `drawMenu(CFrame&, …)` (already flagged dead in Step 4; it was the
+  only non-test caller of the `drawFont`/`drawTileFaz` forwarders —
+  maintainer may re-implement on `EngineSW` if a caller ever appears).
+- `t_gamemixin`: pixel oracles call the concrete `EngineSW` via
+  `rt.sw()` (CFrame-first signatures, no arg reshuffle). `t_engine`
+  untouched.
+
+Verification: 112/112 `ctest`; both-backend `SDL_VIDEODRIVER=dummy`
+smoke crash-free; format violations down on every touched file.
+This supersedes the Step 7 mixin-seam contract; the Step 6 notes are
+corrected accordingly.
+
 ### Step 6 — Migrate `CDlgTest` to `EngineSW` (cs3-map-edit repo)
 Full implementation notes for the editor repo, verified against
 `/home/cfrankb/toolkit/qt/cs3-map-edit` 2026-11-28:

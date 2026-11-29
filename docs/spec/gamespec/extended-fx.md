@@ -192,9 +192,9 @@ it per environment. Until then the set is empty/null and every fx draw pass
 no-ops; `getTile()`/`operator[]` are already null-safe.
 
 - R1. There are **two** scene passes: the dynamic viewport in each renderer
-  (`EngineSW::drawViewPortDynamic` / `EngineHW::drawViewPortDynamic`, reached
-  from the `CGameMixin` forwarder via the abstract
-  `Engine::drawViewPortDynamic`). The static viewport passes
+  (`EngineSW::drawViewPortDynamic` / `EngineHW::drawViewPortDynamic`, each
+  called by its backend's `drawScreen()`; the scene set left the abstract
+  `Engine` in renderer split Step 8). The static viewport passes
   (`drawViewPortStatic`) were deleted by the D27 ruling (renderer split
   Step 1). Every pass draws fx twice: `getFxToDraw(view, /*front=*/false)`
   right after the tile layers (where monsters/sfx overlay today),

@@ -54,23 +54,24 @@ public:
 private:
     // no EngineHW subclasses exist: the entire backend detail layer is
     // private (renderer split Step 5). fazeScreen/drawTitlePix override
-    // base virtuals and stay callable through Engine&.
+    // base virtuals and stay callable through Engine&; the scene twins are
+    // backend-local (renderer re-cut: scene set is not on Engine).
     bool initGPUDevice(); // compat: no callers today (kept per maintainer rule)
-    void drawGameStatus(const visualCues_t &visualcues) override;
-    void drawSugarMeter(const int bx) override;
+    void drawGameStatus(const visualCues_t &visualcues);
+    void drawSugarMeter(const int bx);
     void drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled);
 
-    void drawViewPortDynamic() override;
-    void drawFx(const bool front, const int viewLeft, const int viewTop) override;
-    void drawBossses(const int mx, const int my, const int sx, const int sy) override;
-    void drawScroll() override;
-    void drawEventText() override;
-    void drawTimeout() override;
+    void drawViewPortDynamic();
+    void drawFx(const bool front, const int viewLeft, const int viewTop);
+    void drawBossses(const int mx, const int my, const int sx, const int sy);
+    void drawScroll();
+    void drawEventText();
+    void drawTimeout();
     void preloadHearts();
-    void drawHealthBar(const bool isPlayerHurt) override;
+    void drawHealthBar(const bool isPlayerHurt);
     void fazeScreen(int str) override;
     void flashScreen();
-    void drawKeys() override;
+    void drawKeys();
     const Tile *getMainLayerTile(const uint16_t tileID);
     const Tile *calcSpecialFrame(const sprite_t &sprite);
     SDL_Texture *createTexture(CFrame *frame);

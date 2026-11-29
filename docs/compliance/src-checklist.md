@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-11-28 |
-| Git HEAD | ead1094 |
+| Date | 2026-11-29 |
+| Git HEAD | 82cc758 |
 | Files tracked | 122 |
 | Covered by cs3-tests | 70 |
 | Verified items | 83 / 122 |
@@ -37,11 +37,11 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `110aeb828bcb3c8c` — covered by t_engine
-- [x] `src/engine.h` `ffd7497271bcbf0b` — covered by t_engine
+- [x] `src/engine.h` `67d26f77f160df92` — covered by t_engine
 - [ ] `src/engine_hw.cpp` `3b463643436f511e`
-- [ ] `src/engine_hw.h` `efa1ba2afe75d8b5`
+- [ ] `src/engine_hw.h` `4abd084676655661`
 - [x] `src/engine_sw.cpp` `8871fa2435862bfc` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `cd4722ada52324c4` — covered by t_gamemixin
+- [x] `src/engine_sw.h` `7781dc80c8f31f72` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
@@ -50,8 +50,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/game_ai.cpp` `9293ef86950e9a64` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
 - [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `f185ed06f6effa1e` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `4442f0ce2e2496ba` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.cpp` `19fed794d202fc36` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `438189f88b16dd2e` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `11ce9fbe213dd030` — covered by t_fx
 - [x] `src/gamesfx.h` `298d207f0a87577a` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
@@ -88,8 +88,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
 - [x] `src/recorder.h` `ea6d5a523969090a` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `08980a40ea14a997` — covered by t_runtime
-- [x] `src/runtime.h` `662abd7b304aa977` — covered by t_runtime
+- [x] `src/runtime.cpp` `dbbbc90a1387339d` — covered by t_runtime
+- [x] `src/runtime.h` `411294b52704457e` — covered by t_runtime
 - [ ] `src/scopeguard.h` `e63e098021991a44`
 - [ ] `src/sfx_private.h` `48082bdcfba1fb6e`
 - [ ] `src/sfx_public.h` `e4f24fc78880f557`

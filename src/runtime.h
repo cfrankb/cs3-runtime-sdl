@@ -233,7 +233,6 @@ private:
     size_t scrollerBufSize();
     bool fileExists(const std::string &filename) const;
     const std::string getSavePath() const;
-    void drawMenu(CFrame &bitmap, CMenu &menu, const int baseX, const int baseY);
     bool manageMenu(CMenu &menu);
     bool fetchFile(const std::string &path, char **dest, const bool terminator);
     void parseHelp(char *text);

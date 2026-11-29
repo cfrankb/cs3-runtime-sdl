@@ -75,8 +75,7 @@ namespace EngineHW_Private
         constexpr SDL_Color DEEPPINK{0xff, 0x14, 0x93, 255};     // #ff1493
         constexpr SDL_Color DARKGRAY{0x44, 0x44, 0x44, 255};     // #444444
 
-        auto toSColor = [](const uint32_t c) -> const SDL_Color
-        {
+        auto toSColor = [](const uint32_t c) -> const SDL_Color {
             SDL_Color out;
             out.r = c & 0xFF;
             out.g = (c >> 8) & 0xFF;
@@ -164,36 +163,32 @@ void EngineHW::preloadAssets()
 
     LOGI("Creating texture variants");
     const uint32_t colorFilter = fazFilter(FAZ_INV_BITSHIFT);
-    m_tileset_users.cacheMask(m_renderer, COLOR_FADE, [colorFilter](uint32_t &color)
-                              {
-                                  if (color & ALPHA)
-                                      color = ((color >> FAZ_INV_BITSHIFT) & colorFilter) | ALPHA;
-                                  //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_FADE, [colorFilter](uint32_t &color) {
+        if (color & ALPHA)
+            color = ((color >> FAZ_INV_BITSHIFT) & colorFilter) | ALPHA;
+        //
+    });
 
-    m_tileset_users.cacheMask(m_renderer, COLOR_INVERTED, [](uint32_t &color)
-                              {
-                                  if (color & ALPHA)
-                                      color ^= 0x00ffffff;
-                                  //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_INVERTED, [](uint32_t &color) {
+        if (color & ALPHA)
+            color ^= 0x00ffffff;
+        //
+    });
 
-    m_tileset_users.cacheMask(m_renderer, COLOR_GRAYSCALE, [](uint32_t &color)
-                              {
-                                  if (color & ALPHA)
-                                  {
-                                      uint8_t *c = reinterpret_cast<uint8_t *>(&color);
-                                      const uint16_t avg = (c[0] + c[1] + c[2]) / 3;
-                                      c[0] = c[1] = c[2] = avg;
-                                  } //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_GRAYSCALE, [](uint32_t &color) {
+        if (color & ALPHA)
+        {
+            uint8_t *c = reinterpret_cast<uint8_t *>(&color);
+            const uint16_t avg = (c[0] + c[1] + c[2]) / 3;
+            c[0] = c[1] = c[2] = avg;
+        } //
+    });
 
-    m_tileset_users.cacheMask(m_renderer, COLOR_ALL_WHITE, [](uint32_t &color)
-                              {
-                                  if (color & ALPHA)
-                                      color = WHITE;
-                                  //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_ALL_WHITE, [](uint32_t &color) {
+        if (color & ALPHA)
+            color = WHITE;
+        //
+    });
 
     // boss sheets carry their frame rects inside the png's private obLT
     // chunk (plan docs/plans/archive/sheetdata-oblt-removal-plan.md).
@@ -783,8 +778,7 @@ void EngineHW::preloadHearts()
     // heap: TileSet::load() takes ownership and deletes m_frame in its destructor
     CFrame *bitmap = new CFrame((FONT_SIZE + 1) * FONT_SIZE, 3 * FONT_SIZE);
 
-    auto drawHeart = [bitmap, this](auto bx, auto by, auto health, auto color)
-    {
+    auto drawHeart = [bitmap, this](auto bx, auto by, auto health, auto color) {
         //      const uint8_t *heart = getCustomChars() + (CHARS_HEART - CHARS_CUSTOM) * FONT_SIZE;
         const uint8_t *heart = m_font.rawData() + (CHARS_HEART - CHARS_CUSTOM + CHARS_CUSTOM_BASE) * FONT_SIZE;
         for (uint32_t y = 0; y < FONT_SIZE; ++y)
@@ -798,7 +792,7 @@ void EngineHW::preloadHearts()
         }
     };
 
-    for (int i = 0; i <= FONT_SIZE; ++i)
+    for (int i = 0; i <= (int)FONT_SIZE; ++i)
     {
         drawHeart(i * FONT_SIZE, 0, i, RED);
         drawHeart(i * FONT_SIZE, FONT_SIZE, i, PINK);
@@ -810,11 +804,10 @@ void EngineHW::preloadHearts()
     // poison green (docs/plans/poison-damage-plan.md phase 5): the heart
     // rows are solid color glyphs built above -- bake a fixed RED->GREEN
     // mask variant; no colormap data involved
-    m_tileset_hearts.cacheMask(m_renderer, COLOR_POISON, [](uint32_t &color)
-                               {
-                                   if (color == RED)
-                                       color = GREEN;
-                               });
+    m_tileset_hearts.cacheMask(m_renderer, COLOR_POISON, [](uint32_t &color) {
+        if (color == RED)
+            color = GREEN;
+    });
 }
 
 void EngineHW::drawHealthBar(const bool isPlayerHurt)
@@ -1016,19 +1009,16 @@ void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
 
 void EngineHW::drawBossses(const int mx, const int my, const int sx, const int sy)
 {
-    auto between = [](int a1, int a2, int b1, int b2)
-    {
+    auto between = [](int a1, int a2, int b1, int b2) {
         return a1 < b2 && a2 > b1;
     };
 
-    auto betweenRect = [&between](const rect_t &bRect, const rect_t &sRect)
-    {
+    auto betweenRect = [&between](const rect_t &bRect, const rect_t &sRect) {
         return between(bRect.x, bRect.x + bRect.width, sRect.x, sRect.x + sRect.width) &&
                between(bRect.y, bRect.y + bRect.height, sRect.y, sRect.y + sRect.height);
     };
 
-    auto printRect = [](const rect_t &rect, const std::string_view &name)
-    {
+    auto printRect = [](const rect_t &rect, const std::string_view &name) {
         LOGI("%s (%d, %d) w:%d h: %d", name.data(), rect.x, rect.y, rect.width, rect.height);
     };
 
@@ -1171,33 +1161,29 @@ void EngineHW::flashScreen()
 void EngineHW::updateColorMaps(const ColorMaps &colormaps)
 {
     // update colodMasks
-    m_tileset_users.cacheMask(m_renderer, COLOR_SUGARRUSH, [&colormaps](uint32_t &color)
-                              {
-                                  const auto &colorMap = colormaps.sugarRush;
-                                  if (auto it = colorMap.find(color); it != colorMap.end())
-                                      color = it->second; //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_SUGARRUSH, [&colormaps](uint32_t &color) {
+        const auto &colorMap = colormaps.sugarRush;
+        if (auto it = colorMap.find(color); it != colorMap.end())
+            color = it->second; //
+    });
 
-    m_tileset_users.cacheMask(m_renderer, COLOR_GODMODE, [&colormaps](uint32_t &color)
-                              {
-                                  const auto &colorMap = colormaps.godMode;
-                                  if (auto it = colorMap.find(color); it != colorMap.end())
-                                      color = it->second; //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_GODMODE, [&colormaps](uint32_t &color) {
+        const auto &colorMap = colormaps.godMode;
+        if (auto it = colorMap.find(color); it != colorMap.end())
+            color = it->second; //
+    });
 
-    m_tileset_users.cacheMask(m_renderer, COLOR_RAGE, [&colormaps](uint32_t &color)
-                              {
-                                  const auto &colorMap = colormaps.rage;
-                                  if (auto it = colorMap.find(color); it != colorMap.end())
-                                      color = it->second; //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_RAGE, [&colormaps](uint32_t &color) {
+        const auto &colorMap = colormaps.rage;
+        if (auto it = colorMap.find(color); it != colorMap.end())
+            color = it->second; //
+    });
 
-    m_tileset_users.cacheMask(m_renderer, COLOR_POISON, [&colormaps](uint32_t &color)
-                              {
-                                  const auto &colorMap = colormaps.poison;
-                                  if (auto it = colorMap.find(color); it != colorMap.end())
-                                      color = it->second; //
-                              });
+    m_tileset_users.cacheMask(m_renderer, COLOR_POISON, [&colormaps](uint32_t &color) {
+        const auto &colorMap = colormaps.poison;
+        if (auto it = colorMap.find(color); it != colorMap.end())
+            color = it->second; //
+    });
 }
 
 void EngineHW::drawRect(const rect_t &rect, const Color &color, const bool fill)

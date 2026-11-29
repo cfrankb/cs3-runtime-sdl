@@ -42,7 +42,10 @@ class CGameMixin;
 // not change; both classes expose them via using-declarations.
 namespace EngineConst
 {
-    enum : uint32_t
+    // Named enums: cpptools/MSVC frontend cannot resolve qualified names of
+    // enumerators of unnamed enums (IntelliSense false positive). Unscoped,
+    // so the names leak into EngineConst exactly as before.
+    enum U32 : uint32_t
     {
         FONT_SIZE = 8,
         TICK_RATE = 24, // 1s
@@ -79,7 +82,7 @@ namespace EngineConst
         HEALTHBAR_HEARTHS = 1,
     };
 
-    enum : int32_t
+    enum I32 : int32_t
     {
         MAX_IDLE_CYCLES = 0x100,
         IDLE_ACTIVATION = 0x40,
@@ -348,32 +351,4 @@ protected:
     void gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context);
     void resizeGameMenu();
     message_t getEventText(const int baseY);
-
-    CFrame *m_sceneTarget = nullptr;
-
-public:
-    // Scene member set (renderer split Step 7). The host's CFrame target is
-    // stashed here; CGameMixin's draw*(CFrame&,...) forwarders set it and
-    // dispatch through these abstract entries. EngineSW feeds the stashed
-    // target to its software members; EngineHW renders immediate-mode to
-    // SDL and ignores it. Empty defaults: the backend draws nothing.
-    void setSceneTarget(CFrame *target)
-    {
-        m_sceneTarget = target;
-    }
-
-    virtual void drawViewPortDynamic() {}
-    virtual void drawFx(const bool front, const int viewLeft, const int viewTop) {}
-    virtual void drawBossses(const int mx, const int my, const int sx, const int sy) {}
-    virtual void drawScroll() {}
-    virtual void drawEventText() {}
-    virtual void drawTimeout() {}
-    virtual void drawKeys() {}
-    virtual void drawSugarMeter(const int bx) {}
-    virtual void drawHealthBar(const bool isPlayerHurt) {}
-    virtual void drawGameStatus(const visualCues_t &visualcues) {}
-    virtual void drawFont6x6(int x, int y, const char *text, const Color color = WHITE, const Color bgcolor = BLACK) {}
-    virtual void drawTile(int x, int y, const CFrame &tile, const bool alpha, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr) {}
-    virtual void drawTile(int x, int y, CFrame &tile, const rect_t &rect, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr, bool flipX = false) {}
-    virtual void drawTileFaz(int x, int y, CFrame &tile, const int fazBitShift = 0, const ColorMask colorMask = COLOR_NOCHANGE) {}
 };

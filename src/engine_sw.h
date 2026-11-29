@@ -38,7 +38,11 @@ public:
     ~EngineSW() override;
 
     // Qt-hostable scene entry points (see renderer_split_cdlgtest_notes.md):
-    // stash the host's CFrame and dispatch through the abstract interface.
+    // render into the host's CFrame instead of our own m_frame.
+    void setSceneTarget(CFrame *target)
+    {
+        m_sceneTarget = target;
+    }
     void renderScene(CFrame &bitmap)
     {
         setSceneTarget(&bitmap);
@@ -76,42 +80,45 @@ public:
     void fazeScreen(int str) override { fazeScreen(target(), str); }
     void presentFrame() override;
 
-    // Scene members (renderer split Step 7): feed the stashed target to the
-    // software members moved verbatim in Step 3.
+    // Base-body interface members: feed the stashed target to the SW twins.
     void drawPreScreen() override { drawPreScreen(target()); }
     void drawLevelIntro() override { drawLevelIntro(target()); }
     void drawScores() override { drawScores(target()); }
     void drawHelpScreen() override { drawHelpScreen(target()); }
     void drawUI(CGameUI &ui) override { drawUI(target(), ui); }
-    void drawViewPortDynamic() override { drawViewPortDynamic(target()); }
-    void drawFx(const bool front, const int viewLeft, const int viewTop) override
+
+    // Backend scene members (renderer re-cut: host-driven interface, the
+    // scene set is NOT on Engine). Feed the stashed target to the software
+    // members moved verbatim in Step 3.
+    void drawViewPortDynamic() { drawViewPortDynamic(target()); }
+    void drawFx(const bool front, const int viewLeft, const int viewTop)
     {
         drawFx(target(), front, viewLeft, viewTop);
     }
-    void drawBossses(const int mx, const int my, const int sx, const int sy) override
+    void drawBossses(const int mx, const int my, const int sx, const int sy)
     {
         drawBossses(target(), mx, my, sx, sy);
     }
-    void drawScroll() override { drawScroll(target()); }
-    void drawEventText() override { drawEventText(target()); }
-    void drawTimeout() override { drawTimeout(target()); }
-    void drawKeys() override { drawKeys(target()); }
-    void drawSugarMeter(const int bx) override { drawSugarMeter(target(), bx); }
-    void drawHealthBar(const bool isPlayerHurt) override { drawHealthBar(target(), isPlayerHurt); }
-    void drawGameStatus(const visualCues_t &visualcues) override { drawGameStatus(target(), visualcues); }
-    void drawFont6x6(int x, int y, const char *text, const Color color = WHITE, const Color bgcolor = BLACK) override
+    void drawScroll() { drawScroll(target()); }
+    void drawEventText() { drawEventText(target()); }
+    void drawTimeout() { drawTimeout(target()); }
+    void drawKeys() { drawKeys(target()); }
+    void drawSugarMeter(const int bx) { drawSugarMeter(target(), bx); }
+    void drawHealthBar(const bool isPlayerHurt) { drawHealthBar(target(), isPlayerHurt); }
+    void drawGameStatus(const visualCues_t &visualcues) { drawGameStatus(target(), visualcues); }
+    void drawFont6x6(int x, int y, const char *text, const Color color = WHITE, const Color bgcolor = BLACK)
     {
         drawFont6x6(target(), x, y, text, color, bgcolor);
     }
-    void drawTile(int x, int y, const CFrame &tile, const bool alpha, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr) override
+    void drawTile(int x, int y, const CFrame &tile, const bool alpha, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr)
     {
         drawTile(target(), x, y, tile, alpha, colorMask, colorMap);
     }
-    void drawTile(int x, int y, CFrame &tile, const rect_t &rect, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr, bool flipX = false) override
+    void drawTile(int x, int y, CFrame &tile, const rect_t &rect, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr, bool flipX = false)
     {
         drawTile(target(), x, y, tile, rect, colorMask, colorMap, flipX);
     }
-    void drawTileFaz(int x, int y, CFrame &tile, const int fazBitShift = 0, const ColorMask colorMask = COLOR_NOCHANGE) override
+    void drawTileFaz(int x, int y, CFrame &tile, const int fazBitShift = 0, const ColorMask colorMask = COLOR_NOCHANGE)
     {
         drawTileFaz(target(), x, y, tile, fazBitShift, colorMask);
     }
@@ -147,7 +154,7 @@ public:
     void drawHelpScreen(CFrame &bitmap);
 
 protected:
-    // the host-stashed CFrame (Engine::setSceneTarget) or our own frame
+    // the host-stashed CFrame (setSceneTarget) or our own frame
     CFrame &target()
     {
         return m_sceneTarget ? *m_sceneTarget : m_frame;
@@ -216,6 +223,7 @@ protected:
     int getHeight() const { return m_ctx.getHeight(); }
 
     CFrame m_frame;
+    CFrame *m_sceneTarget = nullptr;
     void *m_sdlRenderer = nullptr;
     void *m_texture = nullptr;
 };
