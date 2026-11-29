@@ -37,23 +37,32 @@ public:
     explicit EngineSW(CGameMixin &ctx);
     ~EngineSW() override;
 
-    // Qt-hostable scene entry points (see renderer_split_cdlgtest_notes.md)
-    void renderScene(CFrame &bitmap) { drawScreen(bitmap); }
-    void renderLevelIntro(CFrame &bitmap) { drawLevelIntro(bitmap); }
+    // Qt-hostable scene entry points (see renderer_split_cdlgtest_notes.md):
+    // stash the host's CFrame and dispatch through the abstract interface.
+    void renderScene(CFrame &bitmap)
+    {
+        setSceneTarget(&bitmap);
+        drawScreen();
+    }
+    void renderLevelIntro(CFrame &bitmap)
+    {
+        setSceneTarget(&bitmap);
+        drawLevelIntro();
+    }
     const CFrame &frame() const { return m_frame; }
 
     // Engine interface
     void resize(int width, int height) override;
-    void drawScreen() override { drawScreen(m_frame); }
+    void drawScreen() override { drawScreen(target()); }
     void updateColorMaps(const ColorMaps &colormaps) override;
     void drawMenu(CMenu &menu, const int baseX, const int baseY) override;
     void drawRect(const rect_t &rect, const Color &color, const bool fill) override
     {
-        drawRect(m_frame, rect, color, fill);
+        drawRect(target(), rect, color, fill);
     }
-    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1) override
+    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color bgcolor = BLACK) override
     {
-        drawFont(m_frame, x, y, text, color, BLACK, scaleX, scaleY);
+        drawFont(target(), x, y, text, color, bgcolor, scaleX, scaleY);
     }
     int drawTitlePix(int) override
     {
@@ -64,8 +73,48 @@ public:
     {
         // Stub allowance (renderer split Step 3): splash renders blank.
     }
-    void fazeScreen(int str) override { fazeScreen(m_frame, str); }
+    void fazeScreen(int str) override { fazeScreen(target(), str); }
     void presentFrame() override;
+
+    // Scene members (renderer split Step 7): feed the stashed target to the
+    // software members moved verbatim in Step 3.
+    void drawPreScreen() override { drawPreScreen(target()); }
+    void drawLevelIntro() override { drawLevelIntro(target()); }
+    void drawScores() override { drawScores(target()); }
+    void drawHelpScreen() override { drawHelpScreen(target()); }
+    void drawUI(CGameUI &ui) override { drawUI(target(), ui); }
+    void drawViewPortDynamic() override { drawViewPortDynamic(target()); }
+    void drawFx(const bool front, const int viewLeft, const int viewTop) override
+    {
+        drawFx(target(), front, viewLeft, viewTop);
+    }
+    void drawBossses(const int mx, const int my, const int sx, const int sy) override
+    {
+        drawBossses(target(), mx, my, sx, sy);
+    }
+    void drawScroll() override { drawScroll(target()); }
+    void drawEventText() override { drawEventText(target()); }
+    void drawTimeout() override { drawTimeout(target()); }
+    void drawKeys() override { drawKeys(target()); }
+    void drawSugarMeter(const int bx) override { drawSugarMeter(target(), bx); }
+    void drawHealthBar(const bool isPlayerHurt) override { drawHealthBar(target(), isPlayerHurt); }
+    void drawGameStatus(const visualCues_t &visualcues) override { drawGameStatus(target(), visualcues); }
+    void drawFont6x6(int x, int y, const char *text, const Color color = WHITE, const Color bgcolor = BLACK) override
+    {
+        drawFont6x6(target(), x, y, text, color, bgcolor);
+    }
+    void drawTile(int x, int y, const CFrame &tile, const bool alpha, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr) override
+    {
+        drawTile(target(), x, y, tile, alpha, colorMask, colorMap);
+    }
+    void drawTile(int x, int y, CFrame &tile, const rect_t &rect, const ColorMask colorMask = COLOR_NOCHANGE, std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr, bool flipX = false) override
+    {
+        drawTile(target(), x, y, tile, rect, colorMask, colorMap, flipX);
+    }
+    void drawTileFaz(int x, int y, CFrame &tile, const int fazBitShift = 0, const ColorMask colorMask = COLOR_NOCHANGE) override
+    {
+        drawTileFaz(target(), x, y, tile, fazBitShift, colorMask);
+    }
 
     // Opaque SDL_Renderer* seam: keeps SDL types out of this header; wired
     // by CRuntime when config renderer=software (plan Step 4).
@@ -98,6 +147,12 @@ public:
     void drawHelpScreen(CFrame &bitmap);
 
 protected:
+    // the host-stashed CFrame (Engine::setSceneTarget) or our own frame
+    CFrame &target()
+    {
+        return m_sceneTarget ? *m_sceneTarget : m_frame;
+    }
+
     // live state of the served mixin (bound in the ctor)
     CGameMixin &m_ctx;
     int &m_currentEvent;

@@ -319,8 +319,52 @@ Implementation notes:
   call sites both repos) **restored untouched** after an exploratory
   deletion — compat layer, needs maintainer clearance to remove.
 
-### Step 6 — Migrate `CDlgTest` to `EngineSW` (cs3-map-edit repo)
+### Step 7 (reorders Step 6) — Mixin binds the abstract `Engine`
 
+Maintainer directive: "gamemixin interacts with the abstract Engine;
+runtime and CDlgTest provide the implementation object; the magic
+happens automatically."
+
+**Step 7 LANDED 2026-11-28** (build clean, 112/112 `ctest`, headless
+smoke of both backends crash-free, no new format violations).
+Implementation notes:
+- `Engine`: adds `setSceneTarget(CFrame *)` + `m_sceneTarget`, the
+  scene-member virtual set (`drawViewPortDynamic`, `drawFx`,
+  `drawBossses`, `drawScroll`, `drawEventText`, `drawTimeout`,
+  `drawKeys`, `drawSugarMeter`, `drawHealthBar`, `drawGameStatus`,
+  `drawFont6x6`, `drawTile` x2, `drawTileFaz` — empty defaults), and
+  virtualizes the `drawPreScreen/drawLevelIntro/drawScores/
+  drawHelpScreen/drawUI(CGameUI&)` dispatchers. `drawFont` gains a
+  trailing `Color bgcolor = BLACK` (HW ignores it; SW honors it — the
+  param is appended so no existing call shifts meaning). The shared
+  nested structs (`visualStates_t`, `visualCues_t`, …) moved to the
+  public section; `CGameMixin::visualCues_t` is now an alias of
+  `Engine::visualCues_t` (was a duplicate definition).
+- `EngineSW` ingests the `CFrame *` and feeds it behind the scenes:
+  `target()` = stashed target else own `m_frame`; every abstract
+  entry-point feeds `target()` to the verbatim CFrame member bodies.
+  `renderScene/renderLevelIntro` now route through the abstract too.
+- `EngineHW`: its ten private scene twins became real `override`s
+  (immediate-mode SDL, ignore the stash); `drawFont` accepts (and
+  ignores) `bgcolor`.
+- `CGameMixin`: H3 final form — `Engine *m_scene` + protected
+  `setSceneEngine(Engine *)` / `sceneEngine()`; the 23 `draw*`
+  forwarders stash `&bitmap` then dispatch through the abstract with
+  identical signatures (host contract: inject before drawing). The
+  mixin names no backend class except the `friend class EngineSW;`
+  access grant.
+- `CRuntime` owns the active backend (`m_engineHW`/`m_engineSW`) and
+  injects it (`setSceneEngine(m_engine)`); teardown defuses the SW
+  SDL hook via the typed member, then nulls the mixin view.
+- `TestRuntime` (headless) self-injects its own `EngineSW`;
+  `TestEngine::drawFont` takes the new trailing param.
+- Consequence for Step 6: the editor contract shrinks — `CDlgTest`
+  adds a `std::unique_ptr<EngineSW>` member + one `setSceneEngine()`
+  line in its ctor; `paintEvent` keeps calling `drawScreen(bitmap)` /
+  `drawLevelIntro(bitmap)` unchanged. The mixin forwarders are now
+  backend-neutral permanent plumbing; retiring them is optional.
+
+### Step 6 — Migrate `CDlgTest` to `EngineSW` (cs3-map-edit repo)
 Full implementation notes for the editor repo, verified against
 `/home/cfrankb/toolkit/qt/cs3-map-edit` 2026-11-28:
 **`docs/plans/renderer_split_cdlgtest_notes.md`**. Summary:

@@ -44,7 +44,7 @@ public:
     // override
     void drawScreen() override;
     void updateColorMaps(const ColorMaps &colormaps) override;
-    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1) override;
+    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color /*bgcolor unused: immediate-mode has no glyph background*/ = BLACK) override;
     void drawMenu(CMenu &menu, const int baseX, const int baseY) override;
     void drawRect(const rect_t &rect, const Color &color, const bool fill) override;
     void drawSplash() override;
@@ -56,21 +56,21 @@ private:
     // private (renderer split Step 5). fazeScreen/drawTitlePix override
     // base virtuals and stay callable through Engine&.
     bool initGPUDevice(); // compat: no callers today (kept per maintainer rule)
-    void drawGameStatus(const visualCues_t &visualcues);
-    void drawSugarMeter(const int bx);
+    void drawGameStatus(const visualCues_t &visualcues) override;
+    void drawSugarMeter(const int bx) override;
     void drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled);
 
-    void drawViewPortDynamic();
-    void drawFx(const bool front, const int viewLeft, const int viewTop);
-    void drawBossses(const int mx, const int my, const int sx, const int sy);
-    void drawScroll();
-    void drawEventText();
-    void drawTimeout();
+    void drawViewPortDynamic() override;
+    void drawFx(const bool front, const int viewLeft, const int viewTop) override;
+    void drawBossses(const int mx, const int my, const int sx, const int sy) override;
+    void drawScroll() override;
+    void drawEventText() override;
+    void drawTimeout() override;
     void preloadHearts();
-    void drawHealthBar(const bool isPlayerHurt);
+    void drawHealthBar(const bool isPlayerHurt) override;
     void fazeScreen(int str) override;
     void flashScreen();
-    void drawKeys();
+    void drawKeys() override;
     const Tile *getMainLayerTile(const uint16_t tileID);
     const Tile *calcSpecialFrame(const sprite_t &sprite);
     SDL_Texture *createTexture(CFrame *frame);

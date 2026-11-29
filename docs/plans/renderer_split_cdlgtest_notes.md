@@ -7,13 +7,17 @@ Step 3 stub allowance live there. Target repo:
 engine sources vendored under `src/runtime/`). All facts below verified
 against that checkout 2026-11-28.
 
-## Prerequisites (engine repo, Steps 1–5 merged)
+## Prerequisites (engine repo, Steps 1–7 merged)
 
-- `EngineSW : Engine` exists (`engine_sw.{h,cpp}`) with SDL-free entries
-  `renderScene(CFrame &)` and `renderLevelIntro(CFrame &)`.
-- `CGameMixin::sceneRenderer()` (transition helper H3) lazily owns the
-  `EngineSW`; the mixin `draw*` forwarders exist and still work (old
-  editor keeps compiling until it re-vendors).
+- `EngineSW : Engine` exists (`engine_sw.{h,cpp}`); its abstract
+  entry points ingest the host's `CFrame *` through
+  `Engine::setSceneTarget()` and feed it to every scene member
+  (`renderScene`/`renderLevelIntro` are thin stash-and-dispatch
+  helpers if used directly).
+- `CGameMixin` (H3 final form, Step 7) holds a non-owning
+  `Engine *m_scene` set via protected `setSceneEngine(Engine *)`; the
+  mixin `draw*` forwarders stash the bitmap and dispatch through the
+  abstract interface (old editor keeps compiling until it re-vendors).
 - Transition helper H1 is in: `Engine` has **no ctor** and
   `virtualKeyboard()` is lazily built in `engine.cpp`. Consequence for
   this repo: only `engine.h` (header-only base surface: inline
@@ -45,10 +49,11 @@ side — never vendor SDL here.
 
 ## 3. `src/dlgtest.h`
 
-No additions. `public CGameMixin` stays (game loop, asset framesets,
+Add: `std::unique_ptr<EngineSW> m_scene;` (Step 7: the **host owns** the
+implementation object; the mixin only keeps a non-owning view). Plus
+`#include "runtime/engine_sw.h"` and `<memory>`.
+`public CGameMixin` stays (game loop, asset framesets,
 `m_joyState`/`AIM_*` input, zoom duties are the mixin's permanent job).
-The earlier draft `std::unique_ptr<EngineSW> m_scene;` is **superseded**
-by the mixin's `sceneRenderer()` — do not add the member.
 
 ## 4. `src/dlgtest.cpp`
 
@@ -61,11 +66,15 @@ start consuming menus/title/scores/keyboard in this migration.
 
 Changes:
 
-- `paintEvent()`:
-  - `drawLevelIntro(bitmap)` → `sceneRenderer().renderLevelIntro(bitmap)`
-  - `drawScreen(bitmap)` → `sceneRenderer().renderScene(bitmap)`
-  - `CFrame bitmap(getWidth(), getHeight())`, the `QImage`
-    `Format_RGBX8888` wrap (L126) and the zoom/paint code stay as-is.
+- Constructor (before/inside `init()`):
+  `m_scene = std::make_unique<EngineSW>(*this); setSceneEngine(m_scene.get());`
+  — the mixin's `draw*` forwarders then reach the SW backend through the
+  abstract `Engine` automatically.
+- `paintEvent()`: **unchanged** — `drawLevelIntro(bitmap)` /
+  `drawScreen(bitmap)` keep calling the mixin forwarders, which stash the
+  bitmap and dispatch to `EngineSW`.
+- `CFrame bitmap(getWidth(), getHeight())`, the `QImage`
+  `Format_RGBX8888` wrap (L126) and the zoom/paint code stay as-is.
 - Delete the commented `//m_cameraMode = CAMERA_MODE_DYNAMIC;` (L45) —
   static mode is gone (D27). Expected visible effect: the preview runs
   the dynamic camera (accepted by D27; the STATIC default previously
@@ -73,8 +82,9 @@ Changes:
 - `init()` (L40: `setZoom(true); CGameMixin::init(mapfile, level);`),
   the `TICK_RATE` `QTimer`→`mainLoop()` wiring, `changeZoom`/`setZoom`,
   `preloadAssets()` and all asset-member feeding: **untouched**.
-  `sceneRenderer()` self-constructs on first `paintEvent` — nothing to
-  init.
+  EngineSW binds its state shadow-refs at construction, so order the
+  `m_scene` creation after the mixin subobject exists (any ctor body
+  works).
 
 ## 5. Link-time expectations
 

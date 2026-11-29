@@ -329,7 +329,7 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
     }
 }
 
-void EngineHW::drawFont(const int x, const int y, const char *text, Color color, const int scaleX, const int scaleY)
+void EngineHW::drawFont(const int x, const int y, const char *text, Color color, const int scaleX, const int scaleY, const Color /*bgcolor*/)
 {
     m_font.drawText(m_renderer, text, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
 }

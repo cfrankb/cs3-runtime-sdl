@@ -34,6 +34,7 @@ class CFrameSet;
 class CMenu;
 class CGameUI;
 class EngineHW;
+class EngineSW;
 class MenuManager;
 typedef std::vector<std::string> StringVector;
 
@@ -263,7 +264,8 @@ private:
     void addGamePadOptions(CMenu &menu);
     void updateScroller();
     std::unique_ptr<EngineHW> m_engineHW; // hardware backend (owns renderer-bound textures)
-    Engine *m_engine = nullptr;           // non-owning view: active backend (m_engineHW or the mixin's m_scene)
+    std::unique_ptr<EngineSW> m_engineSW; // software backend ([config] renderer=software only)
+    Engine *m_engine = nullptr;           // non-owning view: active backend (also injected into the mixin)
     void inputArbitration(int mode);
 
 #ifdef __EMSCRIPTEN__

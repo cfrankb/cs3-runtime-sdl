@@ -94,11 +94,23 @@ public:
     std::vector<std::string> &helptext() { return m_helptext; }
 
 protected:
-    // Lazy software scene renderer (transition helper H3, renderer split
-    // Step 3): the draw* members below forward to it; CDlgTest-style hosts
-    // reach the scene API through it too.
-    EngineSW &sceneRenderer();
-    std::unique_ptr<EngineSW> m_scene;
+    // Scene backend (renderer split Step 7 final form of H3): the host
+    // provides the implementation object — CRuntime injects the active
+    // Engine, CDlgTest injects its own EngineSW. The draw* forwarders
+    // dispatch through the abstract interface with the CFrame target
+    // stashed per call; the mixin names no backend class.
+    void setSceneEngine(Engine *engine)
+    {
+        m_scene = engine;
+    }
+
+    Engine &sceneEngine()
+    {
+        // host contract: setSceneEngine() before any scene draw
+        return *m_scene;
+    }
+
+    Engine *m_scene = nullptr;
 
     // shared constants: single home is EngineConst in engine.h (Step 2)
     using EngineConst::ANIMZ_INSECT1_FRAMES;
@@ -226,11 +238,7 @@ protected:
         uint8_t frame;
     };
 
-    struct visualCues_t
-    {
-        bool diamondShimmer;
-        bool livesShimmer;
-    };
+    using visualCues_t = Engine::visualCues_t;
 
     struct visualStates_t
     {

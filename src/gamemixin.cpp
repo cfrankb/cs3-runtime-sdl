@@ -20,7 +20,6 @@
 #include <cstring>
 #include <memory>
 #include "gamemixin.h"
-#include "engine_sw.h"
 #include "tilesdata.h"
 #include "shared/FrameSet.h"
 #include "shared/Frame.h"
@@ -90,13 +89,6 @@ CGameMixin::~CGameMixin()
     stopRecorder();
 }
 
-EngineSW &CGameMixin::sceneRenderer()
-{
-    if (!m_scene)
-        m_scene = std::make_unique<EngineSW>(*this);
-    return *m_scene;
-}
-
 /**
  * @brief Draw String at screen coordonates (x,y)
  *
@@ -111,12 +103,16 @@ EngineSW &CGameMixin::sceneRenderer()
  */
 void CGameMixin::drawFont(CFrame &frame, int x, int y, const char *text, const Color color, const Color bgcolor, const int scaleX, const int scaleY)
 {
-    sceneRenderer().drawFont(frame, x, y, text, color, bgcolor, scaleX, scaleY);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&frame);
+    e.drawFont(x, y, text, color, scaleX, scaleY, bgcolor);
 }
 
 void CGameMixin::drawFont6x6(CFrame &bitmap, int x, int y, const char *text, const Color color, const Color bgcolor)
 {
-    sceneRenderer().drawFont6x6(bitmap, x, y, text, color, bgcolor);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawFont6x6(x, y, text, color, bgcolor);
 }
 
 /**
@@ -129,7 +125,9 @@ void CGameMixin::drawFont6x6(CFrame &bitmap, int x, int y, const char *text, con
  */
 void CGameMixin::drawRect(CFrame &frame, const rect_t &rect, const Color color, bool fill)
 {
-    sceneRenderer().drawRect(frame, rect, color, fill);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&frame);
+    e.drawRect(rect, color, fill);
 }
 
 /**
@@ -146,7 +144,9 @@ void CGameMixin::drawRect(CFrame &frame, const rect_t &rect, const Color color, 
 
 void CGameMixin::drawTile(CFrame &bitmap, const int x, const int y, CFrame &tile, const rect_t &rect, const ColorMask colorMask, std::unordered_map<uint32_t, uint32_t> *colorMap, bool flipX)
 {
-    sceneRenderer().drawTile(bitmap, x, y, tile, rect, colorMask, colorMap, flipX);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawTile(x, y, tile, rect, colorMask, colorMap, flipX);
 }
 
 /**
@@ -163,32 +163,44 @@ void CGameMixin::drawTile(CFrame &bitmap, const int x, const int y, CFrame &tile
 
 void CGameMixin::drawTile(CFrame &bitmap, const int x, const int y, const CFrame &tile, const bool alpha, const ColorMask colorMask, std::unordered_map<uint32_t, uint32_t> *colorMap)
 {
-    sceneRenderer().drawTile(bitmap, x, y, tile, alpha, colorMask, colorMap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawTile(x, y, tile, alpha, colorMask, colorMap);
 }
 
 void CGameMixin::drawTileFaz(CFrame &bitmap, const int x, const int y, CFrame &tile, int fazBitShift, const ColorMask colorMask)
 {
-    sceneRenderer().drawTileFaz(bitmap, x, y, tile, fazBitShift, colorMask);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawTileFaz(x, y, tile, fazBitShift, colorMask);
 }
 
 void CGameMixin::drawKeys(CFrame &bitmap)
 {
-    sceneRenderer().drawKeys(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawKeys();
 }
 
 void CGameMixin::drawScreen(CFrame &bitmap)
 {
-    sceneRenderer().drawScreen(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawScreen();
 }
 
 void CGameMixin::drawScroll(CFrame &bitmap)
 {
-    sceneRenderer().drawScroll(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawScroll();
 }
 
 void CGameMixin::drawTimeout(CFrame &bitmap)
 {
-    sceneRenderer().drawTimeout(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawTimeout();
 }
 
 CFrame *CGameMixin::tile2Frame(const uint16_t tileID, ColorMask &colorMask, std::unordered_map<uint32_t, uint32_t> *&colorMap)
@@ -366,17 +378,23 @@ void CGameMixin::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
 
 void CGameMixin::drawFx(CFrame &bitmap, const bool front, const int viewLeft, const int viewTop)
 {
-    sceneRenderer().drawFx(bitmap, front, viewLeft, viewTop);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawFx(front, viewLeft, viewTop);
 }
 
 void CGameMixin::drawViewPortDynamic(CFrame &bitmap)
 {
-    sceneRenderer().drawViewPortDynamic(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawViewPortDynamic();
 }
 
 void CGameMixin::drawBossses(CFrame &bitmap, const int mx, const int my, const int sx, const int sy)
 {
-    sceneRenderer().drawBossses(bitmap, mx, my, sx, sy);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawBossses(mx, my, sx, sy);
 }
 
 void CGameMixin::centerCamera()
@@ -398,7 +416,9 @@ void CGameMixin::centerCamera()
 
 void CGameMixin::drawLevelIntro(CFrame &bitmap)
 {
-    sceneRenderer().drawLevelIntro(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawLevelIntro();
 }
 
 void CGameMixin::mainLoop()
@@ -826,12 +846,16 @@ int CGameMixin::rankUserScore()
 
 void CGameMixin::drawScores(CFrame &bitmap)
 {
-    sceneRenderer().drawScores(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawScores();
 }
 
 void CGameMixin::drawHelpScreen(CFrame &bitmap)
 {
-    sceneRenderer().drawHelpScreen(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawHelpScreen();
 }
 
 bool CGameMixin::handlePrompts()
@@ -1146,7 +1170,9 @@ bool CGameMixin::write(IFile &tfile, const std::string &name)
 
 void CGameMixin::drawPreScreen(CFrame &bitmap)
 {
-    sceneRenderer().drawPreScreen(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawPreScreen();
 }
 
 void CGameMixin::setSkill(uint8_t skill)
@@ -1161,7 +1187,9 @@ void CGameMixin::clearButtonStates()
 
 void CGameMixin::fazeScreen(CFrame &bitmap, const int bitShift)
 {
-    sceneRenderer().fazeScreen(bitmap, bitShift);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.fazeScreen(bitShift);
 }
 
 void CGameMixin::flashScreen(CFrame &bitmap)
@@ -1257,7 +1285,9 @@ int CGameMixin::cameraSpeed() const
 
 void CGameMixin::drawEventText(CFrame &bitmap)
 {
-    sceneRenderer().drawEventText(bitmap);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawEventText();
 }
 
 CGameMixin::message_t CGameMixin::getEventText(const int baseY)
@@ -1505,7 +1535,9 @@ void CGameMixin::manageTimer()
  */
 void CGameMixin::drawSugarMeter(CFrame &bitmap, const int bx)
 {
-    sceneRenderer().drawSugarMeter(bitmap, bx);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawSugarMeter(bx);
 }
 
 /**
@@ -1572,7 +1604,9 @@ void CGameMixin::setHeight(int h)
  */
 void CGameMixin::drawHealthBar(CFrame &bitmap, const bool isPlayerHurt)
 {
-    sceneRenderer().drawHealthBar(bitmap, isPlayerHurt);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawHealthBar(isPlayerHurt);
 }
 
 /**
@@ -1583,7 +1617,9 @@ void CGameMixin::drawHealthBar(CFrame &bitmap, const bool isPlayerHurt)
  */
 void CGameMixin::drawGameStatus(CFrame &bitmap, const visualCues_t &visualcues)
 {
-    sceneRenderer().drawGameStatus(bitmap, visualcues);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawGameStatus(visualcues);
 }
 
 /**
@@ -1634,7 +1670,9 @@ void CGameMixin::initUI()
 
 void CGameMixin::drawUI(CFrame &bitmap, CGameUI &ui)
 {
-    sceneRenderer().drawUI(bitmap, ui);
+    Engine &e = sceneEngine();
+    e.setSceneTarget(&bitmap);
+    e.drawUI(ui);
 }
 
 int CGameMixin::whichButton(CGameUI &ui, int x, int y)

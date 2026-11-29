@@ -21,6 +21,7 @@
 #include <unordered_map>
 #include "t_gamemixin.h"
 #include "../../src/runtime.h"
+#include "../../src/engine_sw.h"
 #include "../../src/game.h"
 #include "../../src/gamestats.h"
 #include "../../src/states.h"
@@ -53,6 +54,14 @@ namespace
 class TestRuntime : public CRuntime
 {
 public:
+    TestRuntime()
+    {
+        // the headless host provides its own SW implementation object
+        // (renderer split Step 7: hosts inject the scene backend).
+        m_sw = std::make_unique<EngineSW>(*this);
+        setSceneEngine(m_sw.get());
+    }
+
     using CRuntime::clearScores;
     using CRuntime::getEventText;
     using CRuntime::manageTimer;
@@ -182,6 +191,8 @@ public:
     visualStates_t &visual_() { return m_visualStates; }
     ColorMaps &colormaps_() { return m_colormaps; }
     void sugarMeter_(CFrame &bitmap, int bx) { drawSugarMeter(bitmap, bx); }
+
+    std::unique_ptr<EngineSW> m_sw;
 };
 
 bool checkMessage(TestRuntime &rt, int eventId, const std::string &line,

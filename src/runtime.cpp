@@ -109,8 +109,9 @@ CRuntime::~CRuntime()
     // engine owns renderer-bound TileSet textures; members destruct after this
     // body, so destroy them before the renderer/window/SDL_Quit below
     m_engineHW.reset();
-    if (m_scene)
-        m_scene->setSDLRenderer(nullptr); // releases the SW present texture before SDL teardown
+    if (m_engineSW)
+        m_engineSW->setSDLRenderer(nullptr); // releases the SW present texture before SDL teardown
+    setSceneEngine(nullptr);
     m_engine = nullptr;
     if (m_app.window)
     {
@@ -3234,15 +3235,16 @@ void CRuntime::initEngine()
     const std::string renderer = m_config.count("renderer") ? m_config["renderer"] : "hardware";
     if (renderer == "software")
     {
-        // The mixin's lazy sceneRenderer() is the SW backend; the frame
-        // loop points at the same instance the draw* forwarders use (H3).
-        EngineSW &sw = sceneRenderer();
+        // the host provides the SW implementation object; the mixin and the
+        // frame loop share it through the abstract Engine view (Step 7).
+        m_engineSW = std::make_unique<EngineSW>(*this);
+        EngineSW &sw = *m_engineSW;
         sw.setSDLRenderer(m_app.renderer);
         sw.resize(getWidth(), getHeight());
         // present uploads a whole-frame texture each frame; vsync would
         // throttle the loop
         SDL_SetRenderVSync(m_app.renderer, 0);
-        m_engine = &sw;
+        m_engine = m_engineSW.get();
         if (!m_quiet)
             LOGI("engine backend: software (SDL present vsync=off)");
     }
@@ -3253,6 +3255,7 @@ void CRuntime::initEngine()
         m_engineHW = std::make_unique<EngineHW>(m_app.renderer, m_app.window, m_assetFiles, m_animator, m_menus.get(), this, getWidth(), getHeight());
         m_engine = m_engineHW.get();
     }
+    setSceneEngine(m_engine);
 }
 
 void CRuntime::initLevelSummary()

@@ -90,7 +90,7 @@ public:
     }
     void drawFont(const int x, const int y, const char *text,
                   const Color color = WHITE, const int scaleX = 1,
-                  const int scaleY = 1) override
+                  const int scaleY = 1, const Color /*bgcolor*/ = BLACK) override
     {
         fonts.push_back({x, y, text, color, scaleX, scaleY});
     }
