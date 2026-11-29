@@ -157,11 +157,21 @@ D27 edit + compliance hash refresh by the maintainer flow.
 - Tests: delete/adapt the `drawViewPortStatic` cases in
   `t_gamemixin.cpp`.
 
-### Step 2 — Collapse duplicate constants
+### Step 2 — Collapse duplicate constants — **landed 2026-11-28**
 
-One `CAMERA_MODE` (or none, post Step 1), one `ENGINE_TICK_RATE`, one
-`m_cameraMode` home. `gamemixin.h` includes `engine.h` instead of
-re-declaring.
+`CAMERA_MODE`/`m_cameraMode` already deleted in Step 1. The 39 constants
+`Engine` and `CGameMixin` redeclared with identical values now live once in
+`namespace EngineConst` (`engine.h`); both classes re-export them via
+alphabetized `using`-declarations so every existing lookup
+(`CRuntime::TICK_RATE`, `using CGameMixin::FONT_SIZE`, CDlgTest's
+`TICK_RATE` timer) keeps working. Values verified equal across both headers
+before merging; all merged entries had explicit values (no renumbering);
+sequential enums (`Prompt`, mixin `BUTTON_*`/`DPAD_*`, engine `MENU_ITEM_*`)
+stay per-class. `gamemixin.h` now `#include "engine.h"`. Engine-only
+(`MENU_*`, `MAX_NAME_LENGTH`, `VK_*`, `SPLASH_DURATION`, scale) and
+mixin-only (gamepad) constants untouched. Note for Step 6 re-vendor: the
+editor's `gamemixin.h` copy gains the `engine.h` include (already covered
+in the CDlgTest notes).
 
 ### Step 3 — `EngineSW : Engine`
 

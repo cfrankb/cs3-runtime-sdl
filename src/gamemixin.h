@@ -28,6 +28,7 @@
 #include <unordered_map>
 #include <mutex>
 #include "colormap.h"
+#include "engine.h"
 #include "game.h"
 #include "gameui.h"
 #include "rect.h"
@@ -90,51 +91,46 @@ public:
     std::vector<std::string> &helptext() { return m_helptext; }
 
 protected:
-    enum : uint32_t
-    {
-        TICK_RATE = 24, // 1s
-        KEY_PRESSED = 1,
-        KEY_RELEASED = 0,
-        BUTTON_PRESSED = 1,
-        BUTTON_RELEASED = 0,
-        INTRO_DELAY = 3 * TICK_RATE,
-        HISCORE_DELAY = 5 * TICK_RATE,
-        EVENT_COUNTDOWN_DELAY = TICK_RATE,
-        MSG_COUNTDOWN_DELAY = 6 * TICK_RATE,
-        TRAP_MSG_COUNTDOWN_DELAY = 2 * TICK_RATE,
-        TILE_SIZE = 16,
-        COUNTDOWN_INTRO = 1,
-        COUNTDOWN_RESTART = 2,
-        GAME_MENU_COOLDOWN = 10,
-        FONT_SIZE = 8,
-        MAX_SCORES = 18,
-        KEY_REPETE_DELAY = 5,
-        KEY_NO_REPETE = 1,
-        SAVENAME_PTR_OFFSET = 8,
-        CARET_SPEED = 8,
-        INTERLINES = 2,
-        Y_STATUS = 2,
-        PLAYER_FRAMES = 8,
-        PLAYER_DOWN_INDEX = 8,
-        PLAYER_TOTAL_FRAMES = 45,
-        PLAYER_BOAT_FRAME = 44,
-        PLAYER_IDLE_BASE = 0x28,
-        ANIMZ_INSECT1_FRAMES = 8,
-        INSECT1_MAX_OFFSET = 7,
-        FAZ_INV_BITSHIFT = 1,
-        INDEX_PLAYER_DEAD = 4,
-        HEALTHBAR_CLASSIC = 0,
-        HEALTHBAR_HEARTHS = 1,
-    };
-
-    enum : int32_t
-    {
-        MAX_IDLE_CYCLES = 0x100,
-        IDLE_ACTIVATION = 0x40,
-        MIN_WIDTH_FULL = 320,
-        SUGAR_CUBES = 5,
-        SCREEN_SHAKES = 4,
-    };
+    // shared constants: single home is EngineConst in engine.h (Step 2)
+    using EngineConst::ANIMZ_INSECT1_FRAMES;
+    using EngineConst::BUTTON_PRESSED;
+    using EngineConst::BUTTON_RELEASED;
+    using EngineConst::CARET_SPEED;
+    using EngineConst::COUNTDOWN_INTRO;
+    using EngineConst::COUNTDOWN_RESTART;
+    using EngineConst::EVENT_COUNTDOWN_DELAY;
+    using EngineConst::FAZ_INV_BITSHIFT;
+    using EngineConst::FONT_SIZE;
+    using EngineConst::GAME_MENU_COOLDOWN;
+    using EngineConst::HEALTHBAR_CLASSIC;
+    using EngineConst::HEALTHBAR_HEARTHS;
+    using EngineConst::HISCORE_DELAY;
+    using EngineConst::IDLE_ACTIVATION;
+    using EngineConst::INDEX_PLAYER_DEAD;
+    using EngineConst::INSECT1_MAX_OFFSET;
+    using EngineConst::INTERLINES;
+    using EngineConst::INTRO_DELAY;
+    using EngineConst::INVALID;
+    using EngineConst::KEY_NO_REPETE;
+    using EngineConst::KEY_PRESSED;
+    using EngineConst::KEY_RELEASED;
+    using EngineConst::KEY_REPETE_DELAY;
+    using EngineConst::MAX_IDLE_CYCLES;
+    using EngineConst::MAX_SCORES;
+    using EngineConst::MIN_WIDTH_FULL;
+    using EngineConst::MSG_COUNTDOWN_DELAY;
+    using EngineConst::PLAYER_BOAT_FRAME;
+    using EngineConst::PLAYER_DOWN_INDEX;
+    using EngineConst::PLAYER_FRAMES;
+    using EngineConst::PLAYER_IDLE_BASE;
+    using EngineConst::PLAYER_TOTAL_FRAMES;
+    using EngineConst::SAVENAME_PTR_OFFSET;
+    using EngineConst::SCREEN_SHAKES;
+    using EngineConst::SUGAR_CUBES;
+    using EngineConst::TICK_RATE;
+    using EngineConst::TILE_SIZE;
+    using EngineConst::TRAP_MSG_COUNTDOWN_DELAY;
+    using EngineConst::Y_STATUS;
 
     enum KeyCode : uint8_t
     {
@@ -177,7 +173,6 @@ protected:
 
     enum
     {
-        INVALID = -1,
         JOY_AIMS = 4,
     };
 
