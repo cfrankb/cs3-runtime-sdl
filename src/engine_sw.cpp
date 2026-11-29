@@ -812,15 +812,7 @@ CFrame *EngineSW::tile2Frame(const uint16_t tileID, ColorMask &colorMask, std::u
 void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 {
     const CMap *map = &m_game->getMap();
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map->height());
-    const int cols = std::min(maxCols, map->width());
-    const int mx = m_cx / 2;
-    const int ox = m_cx & 1;
-    const int my = m_cy / 2;
-    const int oy = m_cy & 1;
-    const int halfOffset = TILE_SIZE / 2;
+    const viewGeometry_t g = m_ctx.viewGeometry();
     const int tileSize = TILE_SIZE;
 
     // foreground layer tiles deferred to after actors (old static viewport)
@@ -842,21 +834,21 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         if (!layer)
             continue;
         const bool mainLayer = layer->baseID() == 0;
-        int py = oy ? -halfOffset : 0;
-        for (int y = 0; y < rows + oy; ++y)
+        int py = g.oy ? -g.halfOffset : 0;
+        for (int y = 0; y < g.viewRows; ++y)
         {
-            bool firstY = oy && y == 0;
-            bool lastY = oy && y == rows;
-            int px = ox ? -halfOffset : 0;
-            for (int x = 0; x < cols + ox; ++x)
+            bool firstY = g.oy && y == 0;
+            bool lastY = g.oy && y == g.rows;
+            int px = g.ox ? -g.halfOffset : 0;
+            for (int x = 0; x < g.viewCols; ++x)
             {
-                if (x + mx >= layer->width())
+                if (x + g.mx >= layer->width())
                     break;
-                if (y + my >= layer->height())
+                if (y + g.my >= layer->height())
                     break;
-                bool firstX = ox && x == 0;
-                bool lastX = ox && x == cols;
-                const uint16_t tileID = layer->at(x + mx, y + my);
+                bool firstX = g.ox && x == 0;
+                bool lastX = g.ox && x == g.cols;
+                const uint16_t tileID = layer->at(x + g.mx, y + g.my);
                 ColorMask colorMask = COLOR_NOCHANGE;
                 std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
                 CFrame *tile = nullptr;
@@ -875,10 +867,10 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
                 {
                     const bool clipped = firstX || firstY || lastX || lastY;
                     const rect_t rect{
-                        .x = !firstX ? 0 : halfOffset,
-                        .y = !firstY ? 0 : halfOffset,
-                        .width = !(firstX || lastX) ? tileSize : halfOffset,
-                        .height = !(firstY || lastY) ? tileSize : halfOffset,
+                        .x = !firstX ? 0 : g.halfOffset,
+                        .y = !firstY ? 0 : g.halfOffset,
+                        .width = !(firstX || lastX) ? tileSize : g.halfOffset,
+                        .height = !(firstY || lastY) ? tileSize : g.halfOffset,
                     };
                     const int dx = !firstX ? px : 0;
                     const int dy = !firstY ? py : 0;
@@ -897,40 +889,37 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
     /////////////////////////////////////////////////////////////////////////////
     // overlay special case monsters and sfx
 
-    // fx view origin: the world left/top edge on screen, same as the tile
-    // loop (column mx drawn at -halfOffset when odd) -- spec R2
-    const int fxLeft = mx * TILE_SIZE + (ox ? halfOffset : 0);
-    const int fxTop = my * TILE_SIZE + (oy ? halfOffset : 0);
-    drawFx(bitmap, false, fxLeft, fxTop);
+    // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
+    drawFx(bitmap, false, g.fxLeft, g.fxTop);
 
     std::vector<sprite_t> sprites;
-    gatherSprites(sprites, {.mx = mx, .ox = ox, .my = my, .oy = oy});
+    gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
     for (const auto &sprite : sprites)
     {
         // special case animations
-        const int x = sprite.x - mx;
-        const int y = sprite.y - my;
+        const int x = sprite.x - g.mx;
+        const int y = sprite.y - g.my;
         CFrame *tile = calcSpecialFrame(sprite);
         if (tile == nullptr)
             continue; // BUG-C8: bad animz/tile index; skip like base tiles
-        bool firstY = oy && y == 0;
-        bool lastY = oy && y == rows;
-        bool firstX = ox && x == 0;
-        bool lastX = ox && x == cols;
+        bool firstY = g.oy && y == 0;
+        bool lastY = g.oy && y == g.rows;
+        bool firstX = g.ox && x == 0;
+        bool lastX = g.ox && x == g.cols;
         int px = x * TILE_SIZE;
         int py = y * TILE_SIZE;
-        if (x && ox)
-            px -= halfOffset;
-        if (y && oy)
-            py -= halfOffset;
+        if (x && g.ox)
+            px -= g.halfOffset;
+        if (y && g.oy)
+            py -= g.halfOffset;
 
         if (firstX || firstY || lastX || lastY)
         {
             rect_t rect{
-                .x = !firstX ? 0 : halfOffset,
-                .y = !firstY ? 0 : halfOffset,
-                .width = !(firstX || lastX) ? tileSize : halfOffset,
-                .height = !(firstY || lastY) ? tileSize : halfOffset,
+                .x = !firstX ? 0 : g.halfOffset,
+                .y = !firstY ? 0 : g.halfOffset,
+                .width = !(firstX || lastX) ? tileSize : g.halfOffset,
+                .height = !(firstY || lastY) ? tileSize : g.halfOffset,
             };
             drawTile(bitmap, px, py, *tile, rect);
         }
@@ -940,7 +929,7 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         }
     }
 
-    drawFx(bitmap, true, fxLeft, fxTop);
+    drawFx(bitmap, true, g.fxLeft, g.fxTop);
 
     for (const auto &o : overlays)
     {
@@ -951,7 +940,7 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
     }
 
     // draw Bosses
-    drawBossses(bitmap, m_cx, m_cy, maxCols * CBoss::BOSS_GRANULAR_FACTOR, maxRows * CBoss::BOSS_GRANULAR_FACTOR);
+    drawBossses(bitmap, m_cx, m_cy, g.maxCols * CBoss::BOSS_GRANULAR_FACTOR, g.maxRows * CBoss::BOSS_GRANULAR_FACTOR);
 }
 
 void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int sx, const int sy)

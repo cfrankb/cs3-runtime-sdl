@@ -36,11 +36,11 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3`
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `110aeb828bcb3c8c` — covered by t_engine
-- [x] `src/engine.h` `89e6cf1cc93cb940` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `0865d7cc7008cde1`
+- [x] `src/engine.cpp` `99dd8d7100dd6556` — covered by t_engine
+- [x] `src/engine.h` `bb4f0b8a1ef656ac` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `abd8706ecc380265`
 - [ ] `src/engine_hw.h` `3e74d5a57bad506b`
-- [x] `src/engine_sw.cpp` `b43f90af180f26aa` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `cba98876bdc542ed` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `7781dc80c8f31f72` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
@@ -50,8 +50,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/game_ai.cpp` `9293ef86950e9a64` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
 - [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `19fed794d202fc36` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `af4c3e36a56b49f1` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.cpp` `32de299dd7e0d489` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `a5935f7e81f0ebb2` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `11ce9fbe213dd030` — covered by t_fx
 - [x] `src/gamesfx.h` `298d207f0a87577a` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats

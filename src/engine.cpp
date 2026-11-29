@@ -348,14 +348,35 @@ void Engine::resizeGameMenu()
     }
 }
 
+Engine::viewGeometry_t Engine::calcViewGeometry(const int cx, const int cy,
+                                                const int viewWidth, const int viewHeight,
+                                                const int mapWidth, const int mapHeight)
+{
+    viewGeometry_t g;
+    g.maxRows = viewHeight / TILE_SIZE;
+    g.maxCols = viewWidth / TILE_SIZE;
+    g.rows = std::min(g.maxRows, mapHeight);
+    g.cols = std::min(g.maxCols, mapWidth);
+    g.mx = cx / 2;
+    g.ox = cx & 1;
+    g.my = cy / 2;
+    g.oy = cy & 1;
+    g.viewRows = g.rows + g.oy;
+    g.viewCols = g.cols + g.ox;
+    // fx view origin: the world left/top edge on screen, same as the tile
+    // loop (column mx drawn at -halfOffset when odd) -- spec R2
+    g.fxLeft = g.mx * TILE_SIZE + (g.ox ? g.halfOffset : 0);
+    g.fxTop = g.my * TILE_SIZE + (g.oy ? g.halfOffset : 0);
+    return g;
+}
+
 void Engine::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context)
 {
     CGame &game = *m_game;
     CMap *map = &m_game->getMap();
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map->height());
-    const int cols = std::min(maxCols, map->width());
+    const viewGeometry_t g = calcViewGeometry(m_state.m_cx, m_state.m_cy,
+                                              getWidth(), getHeight(),
+                                              map->width(), map->height());
     const int &mx = context.mx;
     const int &ox = context.ox;
     const int &my = context.my;
@@ -364,7 +385,7 @@ void Engine::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t
     for (const auto &monster : monsters)
     {
         const uint8_t &tileID = map->at(monster.x(), monster.y());
-        if (monster.isWithin(mx, my, mx + cols + ox, my + rows + oy) &&
+        if (monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy) &&
             m_animator->isSpecialCase(tileID))
         {
             const Pos pos = monster.pos();
@@ -384,7 +405,7 @@ void Engine::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t
     const std::vector<sfx_t> &sfxAll = m_game->getSfx();
     for (const auto &sfx : sfxAll)
     {
-        if (sfx.isWithin(mx, my, mx + cols + ox, my + rows + oy))
+        if (sfx.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy))
         {
             sprites.emplace_back(sprite_t{
                 .x = sfx.x,

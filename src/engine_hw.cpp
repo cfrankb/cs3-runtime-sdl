@@ -903,15 +903,12 @@ void EngineHW::drawKeys()
 void EngineHW::drawViewPortDynamic()
 {
     const CMap *map = &m_game->getMap();
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map->height());
-    const int cols = std::min(maxCols, map->width());
-    const int mx = m_state.m_cx / 2;
-    const int ox = m_state.m_cx & 1;
-    const int my = m_state.m_cy / 2;
-    const int oy = m_state.m_cy & 1;
-    constexpr const int halfOffset = TILE_SIZE / 2;
+    // HW keeps its own state sources (EngineState snapshot + Engine view
+    // size); only the math is shared with the SW pass (dynamic viewport plan
+    // Step 1).
+    const viewGeometry_t g = calcViewGeometry(m_state.m_cx, m_state.m_cy,
+                                              getWidth(), getHeight(),
+                                              map->width(), map->height());
 
     const int layerCount = (int)map->layerCount();
     std::vector<overlay_t> overlays;
@@ -920,17 +917,17 @@ void EngineHW::drawViewPortDynamic()
         const CLayer *layer = map->getLayer(i);
         if (!layer)
             continue;
-        int py = oy ? -halfOffset : 0;
-        for (int y = 0; y < rows + oy; ++y)
+        int py = g.oy ? -g.halfOffset : 0;
+        for (int y = 0; y < g.viewRows; ++y)
         {
-            int px = ox ? -halfOffset : 0;
-            for (int x = 0; x < cols + ox; ++x)
+            int px = g.ox ? -g.halfOffset : 0;
+            for (int x = 0; x < g.viewCols; ++x)
             {
-                if (x + mx >= layer->width())
+                if (x + g.mx >= layer->width())
                     break;
-                if (y + my >= layer->height())
+                if (y + g.my >= layer->height())
                     break;
-                const uint16_t tileID = layer->at(x + mx, y + my);
+                const uint16_t tileID = layer->at(x + g.mx, y + g.my);
                 drawViewPortInner(overlays, layer, tileID, px, py);
                 px += TILE_SIZE;
             }
@@ -941,37 +938,33 @@ void EngineHW::drawViewPortDynamic()
     /////////////////////////////////////////////////////////////////////////////
     // overlay special case monsters and sfx
 
-    // fx view origin: the world left/top edge on screen, same as the tile
-    // loop (column mx drawn at -halfOffset when odd) and drawBossses
-    // (m_cx * 8) -- review fix: the spec's earlier minus sign was flipped
-    const int fxLeft = mx * TILE_SIZE + (ox ? halfOffset : 0);
-    const int fxTop = my * TILE_SIZE + (oy ? halfOffset : 0);
-    drawFx(false, fxLeft, fxTop);
+    // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
+    drawFx(false, g.fxLeft, g.fxTop);
 
     std::vector<sprite_t> sprites;
-    gatherSprites(sprites, {.mx = mx, .ox = ox, .my = my, .oy = oy});
+    gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
     for (const auto &sprite : sprites)
     {
         // special case animations
-        const int x = sprite.x - mx;
-        const int y = sprite.y - my;
+        const int x = sprite.x - g.mx;
+        const int y = sprite.y - g.my;
         const Tile *tile = calcSpecialFrame(sprite);
         int px = x * TILE_SIZE;
         int py = y * TILE_SIZE;
-        if (x && ox)
-            px -= halfOffset;
-        if (y && oy)
-            py -= halfOffset;
+        if (x && g.ox)
+            px -= g.halfOffset;
+        if (y && g.oy)
+            py -= g.halfOffset;
         drawTile(tile, px, py);
     }
 
-    drawFx(true, fxLeft, fxTop);
+    drawFx(true, g.fxLeft, g.fxTop);
 
     for (const auto &overlay : overlays)
         drawTile(overlay.tile, overlay.x, overlay.y);
 
     // draw Bosses
-    drawBossses(m_state.m_cx, m_state.m_cy, maxCols * CBoss::BOSS_GRANULAR_FACTOR, maxRows * CBoss::BOSS_GRANULAR_FACTOR);
+    drawBossses(m_state.m_cx, m_state.m_cy, g.maxCols * CBoss::BOSS_GRANULAR_FACTOR, g.maxRows * CBoss::BOSS_GRANULAR_FACTOR);
 }
 
 void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
@@ -1238,6 +1231,7 @@ CFrame *EngineHW::getFrame(const std::string &filepath)
 
 int EngineHW::drawTitlePix(int offsetY)
 {
+    (void)offsetY;
     const size_t QUAD_COUNT = 4;
     if (ASSET_TITLESCREEN >= m_assetFiles.size())
         return 0;

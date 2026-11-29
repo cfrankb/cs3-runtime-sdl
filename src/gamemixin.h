@@ -211,6 +211,8 @@ protected:
         int oy;
     };
 
+    using viewGeometry_t = Engine::viewGeometry_t;
+
     struct sprite_t
     {
         int16_t x;
@@ -317,6 +319,9 @@ protected:
     void centerCamera();
     void moveCamera();
     int cameraSpeed() const;
+    // live dynamic-viewport geometry from mixin state (m_cx/m_cy,
+    // _WIDTH/_HEIGHT, current map)
+    viewGeometry_t viewGeometry() const;
     void gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context);
     void beginLevelIntro(CGame::GameMode mode);
     void clearVisualStates();

@@ -87,14 +87,18 @@ CGameMixin::~CGameMixin()
     stopRecorder();
 }
 
+CGameMixin::viewGeometry_t CGameMixin::viewGeometry() const
+{
+    const CMap &map = m_game->getMap();
+    return Engine::calcViewGeometry(m_cx, m_cy, getWidth(), getHeight(),
+                                    map.width(), map.height());
+}
+
 void CGameMixin::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context)
 {
     CGame &game = *m_game;
     CMap *map = &m_game->getMap();
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map->height());
-    const int cols = std::min(maxCols, map->width());
+    const viewGeometry_t g = viewGeometry();
     const int &mx = context.mx;
     const int &ox = context.ox;
     const int &my = context.my;
@@ -103,7 +107,7 @@ void CGameMixin::gatherSprites(std::vector<sprite_t> &sprites, const cameraConte
     for (const auto &monster : monsters)
     {
         const uint16_t &tileID = map->at(monster.x(), monster.y());
-        if (monster.isWithin(mx, my, mx + cols + ox, my + rows + oy) &&
+        if (monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy) &&
             m_animator->isSpecialCase(tileID))
         {
             const Pos pos = monster.pos();
@@ -123,7 +127,7 @@ void CGameMixin::gatherSprites(std::vector<sprite_t> &sprites, const cameraConte
     const std::vector<sfx_t> &sfxAll = m_game->getSfx();
     for (const auto &sfx : sfxAll)
     {
-        if (sfx.isWithin(mx, my, mx + cols + ox, my + rows + oy))
+        if (sfx.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy))
         {
             sprites.emplace_back(sprite_t{
                 .x = sfx.x,
@@ -144,14 +148,11 @@ void CGameMixin::centerCamera()
 {
     const CMap *map = &m_game->getMap();
     const CGame &game = *m_game;
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map->height());
-    const int cols = std::min(maxCols, map->width());
-    const int lmx = std::max(0, game.playerConst().x() - cols / 2);
-    const int lmy = std::max(0, game.playerConst().y() - rows / 2);
-    const int mx = std::min(lmx, map->width() > cols ? map->width() - cols : 0);
-    const int my = std::min(lmy, map->height() > rows ? map->height() - rows : 0);
+    const viewGeometry_t g = viewGeometry();
+    const int lmx = std::max(0, game.playerConst().x() - g.cols / 2);
+    const int lmy = std::max(0, game.playerConst().y() - g.rows / 2);
+    const int mx = std::min(lmx, map->width() > g.cols ? map->width() - g.cols : 0);
+    const int my = std::min(lmy, map->height() > g.rows ? map->height() - g.rows : 0);
     m_cx = mx * 2;
     m_cy = my * 2;
     // (audit 1066: per-re-center LOGI spam removed)
@@ -279,28 +280,23 @@ void CGameMixin::mainLoop()
 void CGameMixin::moveCamera()
 {
     const CMap &map = CGame::getMap();
-    const int maxRows = getHeight() / TILE_SIZE;
-    const int maxCols = getWidth() / TILE_SIZE;
-    const int rows = std::min(maxRows, map.height());
-    const int cols = std::min(maxCols, map.width());
+    const viewGeometry_t g = viewGeometry();
 
-    const int mx = m_cx / 2;
-    const int my = m_cy / 2;
-    const int x = m_game->player().x() - mx;
-    const int y = m_game->player().y() - my;
+    const int x = m_game->player().x() - g.mx;
+    const int y = m_game->player().y() - g.my;
 
-    const int hDeadZone = cols / 2 - 1;
-    const int vDeadZone = rows / 2 - 1;
+    const int hDeadZone = g.cols / 2 - 1;
+    const int vDeadZone = g.rows / 2 - 1;
 
     if (m_cy > 0 && y < vDeadZone)
         --m_cy;
-    else if (m_cy < (map.height() - rows) * 2 &&
-             y > rows - vDeadZone)
+    else if (m_cy < (map.height() - g.rows) * 2 &&
+             y > g.rows - vDeadZone)
         ++m_cy;
     else if (m_cx > 0 && x < hDeadZone)
         --m_cx;
-    else if (m_cx < (map.width() - cols) * 2 &&
-             x > cols - hDeadZone)
+    else if (m_cx < (map.width() - g.cols) * 2 &&
+             x > g.cols - hDeadZone)
         ++m_cx;
 }
 

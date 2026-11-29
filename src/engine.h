@@ -312,6 +312,33 @@ public:
         char name[MAX_NAME_LENGTH] = {};
     };
 
+    // Dynamic viewport camera geometry (dynamic viewport plan Step 1):
+    // single home of the half-tile parity math both viewport passes and
+    // the camera used to recompute. Origin semantics pinned by
+    // docs/spec/gamespec/extended-fx.md R2. cx/cy are half-tile fixed
+    // point (m_cx/m_cy); viewWidth/Height are the backend's own logical
+    // view size (each backend passes the source it already used).
+    struct viewGeometry_t
+    {
+        int mx = 0;
+        int ox = 0;
+        int my = 0;
+        int oy = 0;
+        int maxRows = 0;
+        int maxCols = 0;
+        int rows = 0; // min(maxRows, mapHeight)
+        int cols = 0; // min(maxCols, mapWidth)
+        int halfOffset = TILE_SIZE / 2;
+        int viewRows = 0; // rows + oy (draw extents)
+        int viewCols = 0; // cols + ox
+        int fxLeft = 0;   // spec R2 view origin
+        int fxTop = 0;
+    };
+
+    static viewGeometry_t calcViewGeometry(const int cx, const int cy,
+                                           const int viewWidth, const int viewHeight,
+                                           const int mapWidth, const int mapHeight);
+
 protected:
     uint64_t m_ticks = 0;
     CGame *m_game = nullptr;
