@@ -55,7 +55,14 @@ Single source of truth for the parity math both twins recompute today
 - Verify: `test_gamemixin_viewports` + `t_engine` gather tests green,
   byte-identical pixels not required (tests assert pixels).
 
-## Step 2 — One edge-clip rect helper
+## Step 2 — One edge-clip rect helper — **landed 2026-11-29**
+
+> Landed note: `EngineSW::viewportEdgeRect(g, x, y, rect, dx, dy)` owns the
+> rect **and** the draw dest (the tile loop's `firstX ? 0 : px` and the
+> sprite loop's `px - (x && ox ? half : 0)` rules were proven identical:
+> both are `x > 0 ? x*16 - (ox ? 8 : 0) : 0`), so the tile loop's running
+> `px`/`py` counters were deleted with it. HW untouched — it deliberately
+> lets SDL clip.
 
 The SW tile loop (`engine_sw.cpp:876-888`) and sprite loop
 (`:916-940`) carry the same `firstX/lastX/firstY/lastY` ternary soup.
@@ -71,7 +78,11 @@ The SW tile loop (`engine_sw.cpp:876-888`) and sprite loop
 - Verify: same suite; the odd/even offset and edge-tile assertions are
   the oracle.
 
-## Step 3 — Hoist per-layer draw extents
+## Step 3 — Hoist per-layer draw extents — **landed 2026-11-29**
+
+> Landed note: hoisted `visCols`/`visRows` clamps in both SW and HW
+> `drawViewPortDynamic` layer loops; per-row `break` conditions deleted.
+> Negative clamps (camera past layer edge) simply skip the loop.
 
 Both passes size the loops from `map->width()` but break on
 `layer->width()`; rows past the map bottom still iterate-and-break.
@@ -86,7 +97,16 @@ Both passes size the loops from `map->width()` but break on
 - Verify: `test_gamemixin_viewports` (both edge tests), plus run the
   `tests/scripts` suites to catch map-edge regressions.
 
-## Step 4 — SDL viewport plumbing dedup (runtime.cpp)
+## Step 4 — SDL viewport plumbing dedup (runtime.cpp) — **landed 2026-11-29**
+
+> Landed note: split into two helpers — `refreshOutputViewport()`
+> (retry-until-valid + `SDL_SetRenderViewport`, false = keep viewport,
+> BUG-H21 LOGW) and `applyRezPresentation()` (logical presentation from
+> `m_resolutions[m_resolution]`), because the resize path's logical
+> block differs (`getWidth()*SCALE` with change-guard) and stays at its
+> call site. `handleWindowResize` now also retries via the helper
+> (strictly safer against transient 0x0 output sizes); statics replaced
+> by members `m_lastLogicalW`/`m_lastLogicalH`.
 
 - Extract `CRuntime::applyOutputViewport()`: the
   `SDL_GetRenderOutputSize` retry loop + `SDL_SetRenderViewport` +

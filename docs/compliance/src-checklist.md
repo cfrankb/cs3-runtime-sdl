@@ -38,10 +38,10 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `99dd8d7100dd6556` — covered by t_engine
 - [x] `src/engine.h` `bb4f0b8a1ef656ac` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `abd8706ecc380265`
+- [ ] `src/engine_hw.cpp` `5e62309245a24570`
 - [ ] `src/engine_hw.h` `3e74d5a57bad506b`
-- [x] `src/engine_sw.cpp` `cba98876bdc542ed` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `7781dc80c8f31f72` — covered by t_gamemixin
+- [x] `src/engine_sw.cpp` `6658477a7a5d381f` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.h` `107353dc6d7a1520` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
@@ -88,8 +88,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
 - [x] `src/recorder.h` `ea6d5a523969090a` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `dbbbc90a1387339d` — covered by t_runtime
-- [x] `src/runtime.h` `411294b52704457e` — covered by t_runtime
+- [x] `src/runtime.cpp` `5e388abaaf95b9e9` — covered by t_runtime
+- [x] `src/runtime.h` `f90511f372e0a09a` — covered by t_runtime
 - [ ] `src/scopeguard.h` `e63e098021991a44`
 - [ ] `src/sfx_private.h` `48082bdcfba1fb6e`
 - [ ] `src/sfx_public.h` `e4f24fc78880f557`

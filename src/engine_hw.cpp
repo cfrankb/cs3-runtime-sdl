@@ -917,16 +917,16 @@ void EngineHW::drawViewPortDynamic()
         const CLayer *layer = map->getLayer(i);
         if (!layer)
             continue;
+        // per-layer visible extents (dynamic viewport plan Step 3): replaces
+        // the per-row edge breaks
+        const int visCols = std::min(g.viewCols, layer->width() - g.mx);
+        const int visRows = std::min(g.viewRows, layer->height() - g.my);
         int py = g.oy ? -g.halfOffset : 0;
-        for (int y = 0; y < g.viewRows; ++y)
+        for (int y = 0; y < visRows; ++y)
         {
             int px = g.ox ? -g.halfOffset : 0;
-            for (int x = 0; x < g.viewCols; ++x)
+            for (int x = 0; x < visCols; ++x)
             {
-                if (x + g.mx >= layer->width())
-                    break;
-                if (y + g.my >= layer->height())
-                    break;
                 const uint16_t tileID = layer->at(x + g.mx, y + g.my);
                 drawViewPortInner(overlays, layer, tileID, px, py);
                 px += TILE_SIZE;

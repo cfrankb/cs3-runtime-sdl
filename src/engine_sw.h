@@ -167,6 +167,12 @@ protected:
         return m_sceneTarget ? *m_sceneTarget : m_frame;
     }
 
+    // single edge-clip rule for the dynamic viewport tile and sprite loops
+    // (dynamic viewport plan Step 2): fills the half-tile source rect and
+    // draw dest for the tile at viewport coords (x, y); true = clipped draw
+    bool viewportEdgeRect(const viewGeometry_t &g, const int x, const int y,
+                          rect_t &rect, int &dx, int &dy) const;
+
     // live state of the served mixin (bound in the ctor)
     CGameMixin &m_ctx;
     int &m_currentEvent;

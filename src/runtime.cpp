@@ -393,32 +393,55 @@ void CRuntime::run()
     mainLoop();
 }
 
-void CRuntime::handleWindowResize()
+bool CRuntime::refreshOutputViewport()
 {
-    int w = 0, h = 0;
-    if (!SDL_GetRenderOutputSize(m_app.renderer, &w, &h))
+    // wait until the renderer output size becomes valid (REQUIRED after
+    // window resize and fullscreen switches)
+    int w = 0;
+    int h = 0;
+    bool ok = false;
+    for (int i = 0; i < 5 && !ok; ++i)
+    {
+        ok = SDL_GetRenderOutputSize(m_app.renderer, &w, &h) && w != 0 && h != 0;
+        SDL_Delay(1);
+    }
+    if (!ok)
     {
         LOGW("SDL_GetRenderOutputSize failed: %s; keeping viewport", SDL_GetError());
-        return;
+        return false;
     }
-
-    SDL_Rect vp{0, 0, w, h};
+    const SDL_Rect vp{0, 0, w, h};
     SDL_SetRenderViewport(m_app.renderer, &vp);
+    LOGI("render output %dx%d", w, h);
+    return true;
+}
+
+void CRuntime::applyRezPresentation()
+{
+    // Use the currently selected resolution as the logical content size
+    const Rez &currentRez = m_resolutions[m_resolution];
+    SDL_SetRenderLogicalPresentation(
+        m_app.renderer,
+        currentRez.w,
+        currentRez.h,
+        getLogicalPresentationMode(currentRez.w, currentRez.h));
+}
+
+void CRuntime::handleWindowResize()
+{
+    if (!refreshOutputViewport())
+        return; // BUG-H21: LOGW logged; keep viewport
 
     // Calculate your exact original dynamic layout sizes
     const int sx = getWidth() * SCALE;  // e.g., 640
     const int sy = getHeight() * SCALE; // e.g., 480
 
-    // TRACK PREVIOUSLY ASSIGNED DIMENSIONS
-    static int last_sx = 0;
-    static int last_sy = 0;
-
     // Only apply the logical presentation if the frame size actually changed.
     // On High DPI screens, this breaks the recursive event feedback loop.
-    if (sx != last_sx || sy != last_sy)
+    if (sx != m_lastLogicalW || sy != m_lastLogicalH)
     {
-        last_sx = sx;
-        last_sy = sy;
+        m_lastLogicalW = sx;
+        m_lastLogicalH = sy;
 
         SDL_SetRenderLogicalPresentation(
             m_app.renderer,
@@ -427,7 +450,7 @@ void CRuntime::handleWindowResize()
             getLogicalPresentationMode(sx, sy));
     }
 
-    LOGI("Resize handled: render output %dx%d", w, h);
+    LOGI("Resize handled");
 }
 
 /**
@@ -1991,22 +2014,9 @@ void CRuntime::toggleFullscreen()
             emscripten_exit_fullscreen();
         }
 
-        int w = 0, h = 0;
-        for (int i = 0; i < 5 && (w == 0 || h == 0); ++i)
-        {
-            SDL_GetRenderOutputSize(m_app.renderer, &w, &h);
-            SDL_Delay(1);
-        }
-        SDL_Rect vp{0, 0, w, h};
-        SDL_SetRenderViewport(m_app.renderer, &vp);
+        refreshOutputViewport();
     }
-    // Use the currently selected resolution as the logical content size
-    Rez &currentRez = m_resolutions[m_resolution];
-    SDL_SetRenderLogicalPresentation(
-        m_app.renderer,
-        currentRez.w,
-        currentRez.h,
-        getLogicalPresentationMode(currentRez.w, currentRez.h));
+    applyRezPresentation();
 
 #else
     if (m_app.isFullscreen)
@@ -2044,30 +2054,9 @@ void CRuntime::toggleFullscreen()
         }
     }
 
-    // ---- IMPORTANT: wait until renderer size becomes valid ----
-    // REQUIRED: update renderer state AFTER the switch
-    int w = 0, h = 0;
-    for (int i = 0; i < 5 && (w == 0 || h == 0); ++i)
-    {
-        SDL_GetRenderOutputSize(m_app.renderer, &w, &h);
-        SDL_Delay(1);
-    }
-
-    SDL_Rect vp;
-    vp.x = 0;
-    vp.y = 0;
-    vp.w = w;
-    vp.h = h;
-
-    SDL_SetRenderViewport(m_app.renderer, &vp);
-
-    // Use the currently selected resolution as the logical content size
-    Rez &currentRez = m_resolutions[m_resolution];
-    SDL_SetRenderLogicalPresentation(
-        m_app.renderer,
-        currentRez.w,
-        currentRez.h,
-        getLogicalPresentationMode(currentRez.w, currentRez.h));
+    // update renderer state AFTER the switch
+    refreshOutputViewport();
+    applyRezPresentation();
 
 #endif
     if (m_verbose)

@@ -111,6 +111,11 @@ private:
 
     static void cleanup();
     void preloadAssets() override;
+    // retry GetRenderOutputSize and set the render viewport to it; false =
+    // size never became valid, viewport kept (BUG-H21 semantics)
+    bool refreshOutputViewport();
+    // set logical presentation from the currently selected resolution
+    void applyRezPresentation();
     bool initControllers();
     void initMusic();
     void initSounds();
@@ -138,6 +143,10 @@ private:
     std::unique_ptr<CFrameSet> m_titlePix;
     bool m_musicEnabled = false;
     App m_app;
+    // last logical presentation size applied by handleWindowResize
+    // (dynamic viewport plan Step 4: replaces function-local statics)
+    int m_lastLogicalW = 0;
+    int m_lastLogicalH = 0;
     std::unordered_map<std::string, std::string> m_config;
     std::vector<std::string> m_musicFiles;
     std::vector<std::string> m_soundFiles;

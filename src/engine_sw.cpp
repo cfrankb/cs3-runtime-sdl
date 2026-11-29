@@ -809,11 +809,29 @@ CFrame *EngineSW::tile2Frame(const uint16_t tileID, ColorMask &colorMask, std::u
     return tile;
 }
 
+bool EngineSW::viewportEdgeRect(const viewGeometry_t &g, const int x, const int y,
+                                rect_t &rect, int &dx, int &dy) const
+{
+    const bool firstX = g.ox && x == 0;
+    const bool lastX = g.ox && x == g.cols;
+    const bool firstY = g.oy && y == 0;
+    const bool lastY = g.oy && y == g.rows;
+    const int tileSize = TILE_SIZE;
+    rect.x = firstX ? g.halfOffset : 0;
+    rect.y = firstY ? g.halfOffset : 0;
+    rect.width = (firstX || lastX) ? g.halfOffset : tileSize;
+    rect.height = (firstY || lastY) ? g.halfOffset : tileSize;
+    // dest: first column/row clips into screen edge at 0, interior columns
+    // sit on the half-tile shifted grid (-8 + n*16 at odd parity)
+    dx = x > 0 ? x * TILE_SIZE - (g.ox ? g.halfOffset : 0) : 0;
+    dy = y > 0 ? y * TILE_SIZE - (g.oy ? g.halfOffset : 0) : 0;
+    return firstX || lastX || firstY || lastY;
+}
+
 void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 {
     const CMap *map = &m_game->getMap();
     const viewGeometry_t g = m_ctx.viewGeometry();
-    const int tileSize = TILE_SIZE;
 
     // foreground layer tiles deferred to after actors (old static viewport)
     struct overlay_t
@@ -834,20 +852,14 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         if (!layer)
             continue;
         const bool mainLayer = layer->baseID() == 0;
-        int py = g.oy ? -g.halfOffset : 0;
-        for (int y = 0; y < g.viewRows; ++y)
+        // per-layer visible extents (dynamic viewport plan Step 3): replaces
+        // the per-row edge breaks
+        const int visCols = std::min(g.viewCols, layer->width() - g.mx);
+        const int visRows = std::min(g.viewRows, layer->height() - g.my);
+        for (int y = 0; y < visRows; ++y)
         {
-            bool firstY = g.oy && y == 0;
-            bool lastY = g.oy && y == g.rows;
-            int px = g.ox ? -g.halfOffset : 0;
-            for (int x = 0; x < g.viewCols; ++x)
+            for (int x = 0; x < visCols; ++x)
             {
-                if (x + g.mx >= layer->width())
-                    break;
-                if (y + g.my >= layer->height())
-                    break;
-                bool firstX = g.ox && x == 0;
-                bool lastX = g.ox && x == g.cols;
                 const uint16_t tileID = layer->at(x + g.mx, y + g.my);
                 ColorMask colorMask = COLOR_NOCHANGE;
                 std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
@@ -865,25 +877,18 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
                 }
                 if (tile)
                 {
-                    const bool clipped = firstX || firstY || lastX || lastY;
-                    const rect_t rect{
-                        .x = !firstX ? 0 : g.halfOffset,
-                        .y = !firstY ? 0 : g.halfOffset,
-                        .width = !(firstX || lastX) ? tileSize : g.halfOffset,
-                        .height = !(firstY || lastY) ? tileSize : g.halfOffset,
-                    };
-                    const int dx = !firstX ? px : 0;
-                    const int dy = !firstY ? py : 0;
+                    rect_t rect;
+                    int dx = 0;
+                    int dy = 0;
+                    const bool clipped = viewportEdgeRect(g, x, y, rect, dx, dy);
                     if (clipped)
                         drawTile(bitmap, dx, dy, *tile, rect, colorMask, colorMap);
                     else
-                        drawTile(bitmap, px, py, *tile, true, colorMask, colorMap);
+                        drawTile(bitmap, dx, dy, *tile, true, colorMask, colorMap);
                     if (foreground)
                         overlays.push_back(overlay_t{tile, dx, dy, rect, clipped});
                 }
-                px += TILE_SIZE;
             }
-            py += TILE_SIZE;
         }
     }
     /////////////////////////////////////////////////////////////////////////////
@@ -897,36 +902,17 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
     for (const auto &sprite : sprites)
     {
         // special case animations
-        const int x = sprite.x - g.mx;
-        const int y = sprite.y - g.my;
+        rect_t rect;
+        int px = 0;
+        int py = 0;
         CFrame *tile = calcSpecialFrame(sprite);
         if (tile == nullptr)
             continue; // BUG-C8: bad animz/tile index; skip like base tiles
-        bool firstY = g.oy && y == 0;
-        bool lastY = g.oy && y == g.rows;
-        bool firstX = g.ox && x == 0;
-        bool lastX = g.ox && x == g.cols;
-        int px = x * TILE_SIZE;
-        int py = y * TILE_SIZE;
-        if (x && g.ox)
-            px -= g.halfOffset;
-        if (y && g.oy)
-            py -= g.halfOffset;
-
-        if (firstX || firstY || lastX || lastY)
-        {
-            rect_t rect{
-                .x = !firstX ? 0 : g.halfOffset,
-                .y = !firstY ? 0 : g.halfOffset,
-                .width = !(firstX || lastX) ? tileSize : g.halfOffset,
-                .height = !(firstY || lastY) ? tileSize : g.halfOffset,
-            };
+        const bool clipped = viewportEdgeRect(g, sprite.x - g.mx, sprite.y - g.my, rect, px, py);
+        if (clipped)
             drawTile(bitmap, px, py, *tile, rect);
-        }
         else
-        {
             drawTile(bitmap, px, py, *tile, true);
-        }
     }
 
     drawFx(bitmap, true, g.fxLeft, g.fxTop);
