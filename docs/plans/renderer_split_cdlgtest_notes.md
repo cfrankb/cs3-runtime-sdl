@@ -94,16 +94,16 @@ engine side (inline it in `engine.h`), do **not** vendor `engine.cpp`.
 
 ## 6. Ship order and verification
 
-1. Engine repo Steps 1–5 land first; this repo keeps building against
+1. Engine repo Steps 1–7 land first; this repo keeps building against
    the old vendored tree (forwarders keep both call paths identical).
 2. Re-vendor + apply §1–§4 as one editor commit.
 3. A/B gate: same test level, capture the `paintEvent` `QImage` before
    and after migration → pixel-identical (only accepted delta: the D27
    camera switch, visible only if the pre-migration tree predates
    engine Step 1).
-4. After this ships, the engine repo performs Step 6.8 (delete the
-   `CGameMixin::draw*` forwarders). Follow-up grep in this repo:
-   `drawScreen(` / `drawLevelIntro(` must return no hits outside
-   `sceneRenderer().render*` call sites.
+4. Forwarder retirement (former Step 6.8) is now **optional**: since
+   Step 7 the `CGameMixin::draw*` forwarders dispatch through the
+   abstract `Engine` and name no backend — they are permanent neutral
+   plumbing. This repo's `paintEvent` calls stay valid indefinitely.
 
-Suggested commit name: `feat(dlgtest): render via EngineSW sceneRenderer (renderer split Step 6)`.
+Suggested commit name: `feat(dlgtest): host EngineSW scene backend via setSceneEngine (renderer split Step 6)`.

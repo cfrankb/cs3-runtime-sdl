@@ -191,23 +191,22 @@ as **commented-out boilerplate** only — the maintainer finalizes and enables
 it per environment. Until then the set is empty/null and every fx draw pass
 no-ops; `getTile()`/`operator[]` are already null-safe.
 
-- R1. There are **four** scene passes: static and dynamic viewports, in each
-  renderer (`CGameMixin::drawViewPortStatic` / `::drawViewPortDynamic`,
-  `EngineHW::drawViewPortStatic` / `::drawViewPortDynamic`). Every one of them
-  draws fx twice: `getFxToDraw(view, /*front=*/false)` right after the tile
-  layers (where monsters/sfx overlay today), `front=true` at the current sfx
-  draw point — before the foreground layer overlays of the static pass.
-- R2. View origins differ per viewport:
-  - **Dynamic**: parity origin — `viewLeftPx = mx * TILE_SIZE + (ox ? 8 : 0)`
-    with `mx = m_cx / 2`, `ox = m_cx & 1`; fx and tiles must consume the same
-    origin or big frames jitter at odd scroll parity. The origin is the true
-    world left edge: the tile loop draws column `mx` at `-8` when `ox`, and
-    `drawBossses(m_cx, ...)` consumes `m_cx * 8` (review fix: the original
-    minus sign desynced fx from the grid by 16 px at odd parity).
-  - **Static**: no parity — `viewLeftPx = mx * TILE_SIZE` (its sprite pass
-    already calls `gatherSprites` with `ox = oy = 0`; `mx/my` are the
-    player-centered clamped values).
-  Screen position in both: `screenX = x - frameW/2 - viewLeftPx` (same for y).
+- R1. There are **two** scene passes: the dynamic viewport in each renderer
+  (`EngineSW::drawViewPortDynamic` / `EngineHW::drawViewPortDynamic`, reached
+  from the `CGameMixin` forwarder via the abstract
+  `Engine::drawViewPortDynamic`). The static viewport passes
+  (`drawViewPortStatic`) were deleted by the D27 ruling (renderer split
+  Step 1). Every pass draws fx twice: `getFxToDraw(view, /*front=*/false)`
+  right after the tile layers (where monsters/sfx overlay today),
+  `front=true` at the current sfx draw point.
+- R2. View origin (dynamic only, since D27): parity origin —
+  `viewLeftPx = mx * TILE_SIZE + (ox ? 8 : 0)` with `mx = m_cx / 2`,
+  `ox = m_cx & 1`; fx and tiles must consume the same origin or big frames
+  jitter at odd scroll parity. The origin is the true world left edge: the
+  tile loop draws column `mx` at `-8` when `ox`, and `drawBossses(m_cx, ...)`
+  consumes `m_cx * 8` (review fix: the original minus sign desynced fx from
+  the grid by 16 px at odd parity).
+  Screen position: `screenX = x - frameW/2 - viewLeftPx` (same for y).
 - R3. Frames may exceed 16px and hang across tiles/map edges: normal clipping,
   no special casing.
 

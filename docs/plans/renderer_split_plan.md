@@ -143,9 +143,11 @@ exploration plan. This plan only builds the seam and relocates code.
 
 ### Step 1 — Delete the static viewport (D27) — **landed 2026-11-28**
 
-Spec/compliance follow-up: `docs/spec/gamespec/extended-fx.md` R1/§fx
-origin still describes the static passes ("four scene passes"); needs a
-D27 edit + compliance hash refresh by the maintainer flow.
+Spec/compliance follow-up — **done 2026-11-28**: `docs/spec/gamespec/
+extended-fx.md` R1/R2 rewritten for D27 (two dynamic passes, static
+passes noted as deleted); `src-checklist.md` hashes/checkpoint refreshed
+(122 files incl. `engine_sw.*`, verified tally recomputed after 112/112
+`ctest` green at HEAD `ead1094`).
 
 - `drawViewPortStatic` in `gamemixin.cpp` and `engine_hw.cpp`;
   `centerCamera()` and its call sites (verify dynamic path does not use
@@ -370,8 +372,9 @@ Full implementation notes for the editor repo, verified against
 **`docs/plans/renderer_split_cdlgtest_notes.md`**. Summary:
 
 The mixin forwarders (Step 3) exist **only** so this repo and the
-editor can ship independently; this step retires the editor's
-dependence on them.
+editor can ship independently; Step 7 made them backend-neutral
+permanent plumbing, so this step no longer retires them — it just
+moves backend ownership to the host.
 
 1. **Re-vendor** into `cs3-map-edit/src/runtime/`: add `engine.h`,
    `engine_sw.{h,cpp}`; refresh `gamemixin.{h,cpp}` (post Step 2 it
@@ -383,27 +386,27 @@ dependence on them.
 2. **`src/mapedit.pro`**: `SOURCES += runtime/engine_sw.cpp`;
    `HEADERS += runtime/engine.h runtime/engine_sw.h` (explicit list, no
    wildcards).
-3. **`dlgtest.h`**: **no additions** — the mixin's lazy
-   `sceneRenderer()` (H3) supplies the `EngineSW`; the previously
-   drafted `std::unique_ptr<EngineSW> m_scene;` member is superseded.
-   Keep `public CGameMixin` and all asset/input/zoom/game-loop duties
-   untouched.
-4. *(superseded by H3 — no `CDlgTest::init()` construction)*
-5. **`CDlgTest::paintEvent()`** (its only draw consumers — verified
-   2026-11-28; every other `CGame::mode` case is an explicit no-op,
-   which is what licenses the Step 3 stub allowance):
-   `drawScreen(bitmap)` → `sceneRenderer().renderScene(bitmap)`;
-   `drawLevelIntro(bitmap)` → `sceneRenderer().renderLevelIntro(bitmap)`.
+3. **`dlgtest.h`**: add `std::unique_ptr<EngineSW> m_scene;` (host
+   owns the implementation object, Step 7). Keep `public CGameMixin`
+   and all asset/input/zoom/game-loop duties untouched.
+4. **`CDlgTest` ctor**: `m_scene = std::make_unique<EngineSW>(*this);
+   setSceneEngine(m_scene.get());` — the mixin forwarders then reach
+   the SW backend through the abstract `Engine` automatically.
+5. **`CDlgTest::paintEvent()`**: **unchanged** — `drawScreen(bitmap)` /
+   `drawLevelIntro(bitmap)` keep calling the (now neutral) forwarders.
 6. Delete the commented-out `//m_cameraMode = CAMERA_MODE_DYNAMIC;`
    (`dlgtest.cpp` L45) — the static mode no longer exists (D27).
-7. **Ship order**: engine-side Steps 1–5 land first with forwarders in
+7. **Ship order**: engine-side Steps 1–7 land first with forwarders in
    place; the editor migration is an independent later commit. Both
    call paths execute identical code, so any interim combination
    (new engine + old editor, or re-vendored editor) is correct.
-8. **Final engine-side step, after the migrated editor ships**: delete
-   the `CGameMixin::draw*` forwarders — the mixin's draw surface
-   collapses into `EngineSW`; `t_gamemixin`'s `using CRuntime::…`
-   shims re-point directly at `EngineSW`, pixel assertions untouched.
+8. ~~Final engine-side step: delete the `CGameMixin::draw*`
+   forwarders~~ — **withdrawn by Step 7**: the forwarders dispatch
+   through the abstract interface and are permanent neutral plumbing;
+   retirement is optional and no longer gates this plan.
+
+**Status 2026-11-28: handoff-ready.** Notes verified against the
+editor checkout; execution belongs to the editor maintainer.
    AGENTS.md compat-layer clearance: maintainer instruction
    2026-11-28 (this step) — do not perform earlier.
 
