@@ -58,6 +58,8 @@ public:
     void drawRect(const rect_t &rect, const Color &color, const bool fill) override;
     void drawSplash() override;
 
+    void presentFrame() override { SDL_RenderPresent(m_renderer); }
+
 protected:
     void drawGameStatus(const visualCues_t &visualcues);
     void drawSugarMeter(const int bx);

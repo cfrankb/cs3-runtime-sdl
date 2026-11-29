@@ -247,7 +247,7 @@ void CRuntime::paint()
 #endif
         SDL_RenderTexture(m_app.renderer, m_app.texture, nullptr, &rectDest);
     }
-    SDL_RenderPresent(m_app.renderer);
+    m_engine->presentFrame();
 #if defined(PROFILE)
     a = nowMs();
     LOGI("%llu", a - b);

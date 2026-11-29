@@ -50,10 +50,9 @@ struct EngineState
 class Engine
 {
 public:
-    Engine();
     virtual ~Engine() {};
 
-    void resize(int width, int height)
+    virtual void resize(int width, int height)
     {
         m_width = width;
         m_height = height;
@@ -73,6 +72,10 @@ public:
     virtual int drawTitlePix(int offsetY) = 0;
     virtual void drawSplash() = 0;
     virtual void fazeScreen(int str) = 0;
+
+    // present the backend's accumulated frame (SDL_RenderPresent for HW,
+    // CFrame blit for SW); base is a no-op.
+    virtual void presentFrame() {}
 
     // dispatch
     void drawPreScreen();
@@ -96,7 +99,8 @@ public:
         m_ticks = ticks;
     }
 
-    CGameUI *virtualKeyboard() { return m_virtualKeyboard.get(); }
+    // lazily constructed; engine.h stays free of gameui.h for the Qt host
+    CGameUI *virtualKeyboard();
 
     enum
     {

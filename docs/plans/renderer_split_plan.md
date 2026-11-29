@@ -1,0 +1,314 @@
+# Renderer interface split — implementation plan
+
+Status: **active, pre-implementation**. Derived from
+`docs/plans/exploration_plan.md` phase P-1, rulings D27 (static viewport
+removed), D28 (both renderer backends are permanent), D29 (split
+mechanism: `engine.h` interface, `engine_sw` + `engine_hw` implement it).
+
+## Goal
+
+Both the software and the hardware renderer implement one common
+interface declared in `engine.h`. The software rendering scene code moves
+out of `CGameMixin` into a new `EngineSW`; `EngineHW` re-implements the
+same interface. Behavior-neutral: pixel-identical output, no logic
+changes. After this plan, later phases (P0 identity detach and beyond in
+the exploration plan) make draw-path changes against one seam, not two
+forks.
+
+## Current facts (probed 2026-11-28)
+
+- `engine.h` already declares an abstract `Engine` with virtuals
+  `drawScreen()`, `drawMenu()`, `drawFont()`, `drawRect()`,
+  `drawSplash()` and friends, plus an `EngineState` snapshot struct and a
+  shared `gatherSprites`. `EngineHW : public Engine`
+  (`engine_hw.h` L34) is the **only** subclass.
+- `CRuntime::initEngine()` (`runtime.cpp` L3240–3244) instantiates
+  `EngineHW` **unconditionally**; the runtime frame loop calls
+  `m_engine->drawScreen()` etc. then `SDL_RenderPresent`.
+- The software scene renderer is a set of 23 `CGameMixin::draw*(CFrame
+  &...)` members (`gamemixin.cpp` L104–L2788: `drawFont`, `font6x6`,
+  `drawRect`, `drawTile` ×2, `drawTileFaz`, `drawKeys`, `drawScreen`,
+  `drawScroll`, `drawTimeout`, `drawFx`, `drawViewPortDynamic`,
+  `drawViewPortStatic`, `drawBossses`, `drawLevelIntro`, `drawScores`,
+  `drawHelpScreen`, `drawPreScreen`, `drawEventText`, `drawSugarMeter`,
+  `drawHealthBar`, `drawGameStatus`, `drawUI`) inherited by `CRuntime`.
+  **External production consumer (maintainer note 2026-11-28):**
+  `CDlgTest` in the sibling Qt repo `cs3-map-edit`
+  (`src/dlgtest.cpp`) also inherits `CGameMixin` — its `paintEvent`
+  calls `drawScreen(bitmap)`/`drawLevelIntro(bitmap)`, a `QTimer` at
+  `TICK_RATE` drives `mainLoop()`, and it populates mixin asset members
+  (`m_tiles`, `m_animz`, `m_users`, sheets, `m_fontData`, `m_colormaps`,
+  `m_layerTiles`) and input members (`m_joyState`, `AIM_*`) directly.
+  `tests/unit/t_gamemixin.cpp` exercises the same surface via
+  `using CRuntime::…` shims. So `CGameMixin`'s scene-draw + state-member
+  surface is a **cross-repo API**.
+- `dlgtest.cpp` L45 is a commented-out `//m_cameraMode =
+  CAMERA_MODE_DYNAMIC;` — the editor's test dialog runs today's
+  `CAMERA_MODE_STATIC` default, so D27's deletion silently switches the
+  editor preview to the dynamic camera. Accepted by D27, but it is a
+  visible cross-repo behavior change.
+- State duplication: `CAMERA_MODE_STATIC/DYNAMIC` enums in both
+  `engine.h` L179 and `gamemixin.h` L124; `m_cameraMode` in both
+  `engine.h` L44 and `gamemixin.h` L289; `ENGINE_TICK_RATE` duplicated
+  (exploration plan F3). `EngineHW` consumes its own `m_state`
+  (`updateEngineState` + `setTicks`, runtime.cpp L180–181).
+- Static viewport call sites (D27 deletions): `gamemixin.cpp` L514/L938,
+  `engine_hw.cpp` L347/L702, `runtime.cpp` L1944 (`viewport` config key)
+  + L2573 (debug menu toggle), `t_gamemixin.cpp` L692/L709/L725/L1749/
+  L1759 test coverage. **Correction 2026-11-28:** `centerCamera()` is
+  *called* mode-agnostic from `beginLevelIntro()` (`gamemixin.cpp`
+  L2755) and `CRuntime::load()` (`runtime.cpp` L1515) — the dynamic path
+  depends on that load-time centering today. Keep `centerCamera()` and
+  both call sites; delete only the `drawViewPortStatic` branches. Keep
+  the `t_gamemixin` `centerCamera` assertions (L700–708) — they are
+  dynamic-path coverage. Orphans to delete with Step 1:
+  `MENU_ITEM_CAMERA` (`engine.h` L126) and `EngineState::m_cameraMode`
+  (process-internal struct — no `ENGINE_VERSION` bump: no
+  `CActor`/`CMap`/`CLayer` layout change, mixin `read`/`write`
+  untouched, savegame wire records untouched).
+- `EngineHW::drawScreen()` renders straight to `SDL_Renderer`
+  (`SDL_RenderGeometry`-style path), duplicating the viewport loop,
+  sprite class split and tile lookups that `CGameMixin::
+  drawViewPortDynamic` performs into a `CFrame`.
+
+## Target structure
+
+```
+engine.h        Engine (abstract): scene draw interface + EngineState
+                + single CAMERA_MODE enum + single TICK_RATE constant
+engine_sw.*     EngineSW : Engine — all scene logic rendering into a
+                CFrame framebuffer (code moved from CGameMixin),
+                presents via the CFrame->surface/texture blit
+engine_hw.*     EngineHW : Engine — unchanged externally; keeps its
+                SDL_Renderer implementations
+gamemixin.*     CGameMixin keeps game-state mixin duties + its full
+                public surface; scene draw* bodies move to EngineSW and
+                the mixin members become thin forwarders (Step 3;
+                transitional — deleted in Step 6.8) so CRuntime and
+                CDlgTest compile unchanged during the cross-repo window
+runtime.cpp     initEngine() selects EngineSW or EngineHW (config
+                `renderer = software|hardware`, default hardware =
+                today's behavior)
+```
+
+## Transition helpers
+
+Seam fixes needed by both the forwarder bootstrap and the SW present
+step. H1/H2 **implemented 2026-11-28** (behavior-neutral; 112/112
+`ctest` green). H3 lands with Step 3.
+
+- **H1 — `Engine` link-closure shrink (`engine.h`/`engine.cpp`):**
+  the `Engine` ctor is removed; `virtualKeyboard()` (declared in
+  `engine.h`, defined in `engine.cpp`) lazily builds `CGameUI` +
+  `initVirtualKeyboard()`. Effect: the Qt host links `EngineSW` with
+  only `engine.h` + `engine_sw.*` vendored — **no `engine.cpp` /
+  `menu.*` re-vendoring**. `CGameMixin::gatherSprites` already exists
+  (`gamemixin.h` L355) so `EngineSW` never references
+  `Engine::gatherSprites` (HW-only).
+- **H2 — present/resize seam:** `Engine::resize` is now `virtual`
+  (`EngineSW` will resize its internal `CFrame` in Step 3); new
+  `virtual void presentFrame() {}` on `Engine`, `EngineHW` override is
+  `SDL_RenderPresent(m_renderer)`, and the runtime loop calls
+  `m_engine->presentFrame()` instead of `SDL_RenderPresent` directly.
+  `EngineSW::presentFrame()` (Step 3) blits its `CFrame` — reuse the
+  existing `SDL_UpdateTexture`/`SDL_RenderTexture` pattern in
+  `runtime.cpp` L236–249.
+- **H3 — mixin-owned lazy `EngineSW` (Step 3):** the Step 3 forwarders
+  need a live `EngineSW` even where `initEngine()` built HW (and in
+  headless `TestRuntime`, which never initializes an engine). Rule:
+  `CGameMixin` owns it —
+  `EngineSW &sceneRenderer()` lazily constructs
+  `std::unique_ptr<EngineSW> m_scene` (`new EngineSW(*this)`);
+  forwarders call `sceneRenderer().render…`. When config
+  `renderer=software`, `initEngine()` points the frame loop at this
+  same instance (no duplicate): keep `std::unique_ptr<Engine> m_hw`
+  for the HW backend and make `m_engine` a raw non-owning view set to
+  whichever backend is active (drop `m_engine.reset()` semantics in
+  `~CRuntime` accordingly). `CDlgTest` calls `sceneRenderer()` too —
+  **no new member in `dlgtest.h`**.
+
+`EngineSW` must stay **SDL-free** (renders into caller-provided/owned
+`CFrame`, reads shared `CFrameSet`/`CAnimator`/colormap state only):
+`CDlgTest` converts the `CFrame` to a `QImage` itself, so a Qt host must
+keep being able to use the SW scene renderer without an SDL app.
+
+Scene-sequence unification (one gather/frame-lookup pass hoisted **above**
+the interface) is explicitly **not** this plan — that is P5 of the
+exploration plan. This plan only builds the seam and relocates code.
+
+## Steps (each lands green: `cmake -B build && cmake --build build` +
+`ctest --test-dir build`)
+
+### Step 1 — Delete the static viewport (D27)
+
+- `drawViewPortStatic` in `gamemixin.cpp` and `engine_hw.cpp`;
+  `centerCamera()` and its call sites (verify dynamic path does not use
+  it before deleting — if it recenters on level load, keep a private
+  load-time center helper inside the dynamic path).
+- `CAMERA_MODE_STATIC` from both enums; the mode branch in both
+  `drawScreen`s; `m_cameraMode` becomes constant/removed.
+- `runtime.cpp`: `viewport=static` config value → `LOGW` + run dynamic
+  (graceful, per AGENTS.md compat rule — maintainer-authorized deletion);
+  drop the STATIC/DYNAMIC menu item.
+- Tests: delete/adapt the `drawViewPortStatic` cases in
+  `t_gamemixin.cpp`.
+
+### Step 2 — Collapse duplicate constants
+
+One `CAMERA_MODE` (or none, post Step 1), one `ENGINE_TICK_RATE`, one
+`m_cameraMode` home. `gamemixin.h` includes `engine.h` instead of
+re-declaring.
+
+### Step 3 — `EngineSW : Engine`
+
+- New `engine_sw.h/.cpp`; move the 23 `CGameMixin::draw*` bodies in,
+  keeping their `CFrame &bitmap` signatures (a `renderScene(CFrame &)`
+  composition mirroring today's `drawScreen(CFrame&)`). The
+  interface-conforming no-arg `drawScreen()` override renders into an
+  internal `CFrame` and performs the SDL present (surface blit / texture
+  upload) — SDL use stays quarantined in that present step so the scene
+  code remains Qt-hostable (CDlgTest feeds itself the `CFrame`).
+- `CGameMixin::draw*` members stay as **one-line forwarders** to its
+  `EngineSW` — that preserves the cross-repo API for `CDlgTest` and the
+  `using CRuntime::…` test shims with zero external edits. These
+  forwarders are transitional: deleted only in Step 6.8, per AGENTS.md
+  compat-layer clearance granted 2026-11-28.
+- `EngineSW`'s context is the `CGameMixin` it serves (state it already
+  reads: `m_game`, `m_animator`, colormaps, camera x/y, ticks, joy):
+  both hosts inherit the mixin, so a mixin reference is the smallest
+  honest context — no new state-bag, no `CRuntime` back-pointer.
+  Bootstrap per H3: the mixin owns it via lazy `sceneRenderer()`.
+- **Helper membership rule:** the moved bodies keep calling the mixin
+  helpers that are *not* in the 23 (`tile2Frame`, `calcSpecialFrame`,
+  `plotLine`, `tintTelegraphTile`, `flashScreen`, `fazeScreen`,
+  `centerCamera`, `gatherSprites`, `startCountdown`, `clearVisualStates`
+  …) through the context reference — helpers stay in the mixin, which
+  also keeps the `t_gamemixin` `using CRuntime::…` shims valid.
+- **Stub allowance (maintainer ruling 2026-11-28):** the screen
+  dispatchers with no client consumer (`drawScores`, `drawOptions`,
+  `drawVirtualKeyboard`, menus, title, splash) need no working
+  `EngineSW` primitives — `drawMenu` no-op, `drawTitlePix` returns 0,
+  `drawSplash` no-op; those modes render blank under
+  `renderer=software`. `EngineSW` implements only what the scene path
+  and `t_gamemixin` oracle exercise: `drawScreen`, `drawFont`,
+  `drawRect`, `fazeScreen`, `updateColorMaps` (mixin-colormap no-op).
+  If a screen later gains a consumer, implement the primitive then.
+- `t_gamemixin.cpp`: **unchanged** (forwarders keep the shims alive);
+  its pixel assertions remain the SW-backend oracle, which is exactly
+  the cross-repo API lock too.
+
+### Step 4 — Renderer selection
+
+- `initEngine()` branches on config `renderer` (`software` |
+  `hardware`, default `hardware`); debug menu gains a SW/HW toggle if
+  cheap. Both backends must construct and render the same **scene**;
+  menu/title/keyboard modes may be blank under `software` (stub
+  allowance, Step 3). Software mode reuses the mixin's `sceneRenderer()`
+  instance per H3.
+
+### Step 5 — Interface hygiene pass over `EngineHW`
+
+- Satisfy the interface strictly (no public surface `CRuntime` uses that
+  isn't on `Engine`; move leftover HW-only helpers to private).
+- `EngineHW` behavior and output unchanged — its fold onto shared scene
+  logic waits for P5.
+
+### Step 6 — Migrate `CDlgTest` to `EngineSW` (cs3-map-edit repo)
+
+Full implementation notes for the editor repo, verified against
+`/home/cfrankb/toolkit/qt/cs3-map-edit` 2026-11-28:
+**`docs/plans/renderer_split_cdlgtest_notes.md`**. Summary:
+
+The mixin forwarders (Step 3) exist **only** so this repo and the
+editor can ship independently; this step retires the editor's
+dependence on them.
+
+1. **Re-vendor** into `cs3-map-edit/src/runtime/`: add `engine.h`,
+   `engine_sw.{h,cpp}`; refresh `gamemixin.{h,cpp}` (post Step 2 it
+   includes `engine.h`). Verified 2026-11-28: the vendored tree already
+   covers `engine.h`'s whole include closure (`shared/interfaces/
+   ISound.h`, `color.h`, `animator.*`, `colormap.*`, `rect.h`,
+   `summary.h`, `shared/Frame*`). No `engine.cpp`/`menu.*` needed (H1);
+   no SDL enters the editor build.
+2. **`src/mapedit.pro`**: `SOURCES += runtime/engine_sw.cpp`;
+   `HEADERS += runtime/engine.h runtime/engine_sw.h` (explicit list, no
+   wildcards).
+3. **`dlgtest.h`**: **no additions** — the mixin's lazy
+   `sceneRenderer()` (H3) supplies the `EngineSW`; the previously
+   drafted `std::unique_ptr<EngineSW> m_scene;` member is superseded.
+   Keep `public CGameMixin` and all asset/input/zoom/game-loop duties
+   untouched.
+4. *(superseded by H3 — no `CDlgTest::init()` construction)*
+5. **`CDlgTest::paintEvent()`** (its only draw consumers — verified
+   2026-11-28; every other `CGame::mode` case is an explicit no-op,
+   which is what licenses the Step 3 stub allowance):
+   `drawScreen(bitmap)` → `sceneRenderer().renderScene(bitmap)`;
+   `drawLevelIntro(bitmap)` → `sceneRenderer().renderLevelIntro(bitmap)`.
+6. Delete the commented-out `//m_cameraMode = CAMERA_MODE_DYNAMIC;`
+   (`dlgtest.cpp` L45) — the static mode no longer exists (D27).
+7. **Ship order**: engine-side Steps 1–5 land first with forwarders in
+   place; the editor migration is an independent later commit. Both
+   call paths execute identical code, so any interim combination
+   (new engine + old editor, or re-vendored editor) is correct.
+8. **Final engine-side step, after the migrated editor ships**: delete
+   the `CGameMixin::draw*` forwarders — the mixin's draw surface
+   collapses into `EngineSW`; `t_gamemixin`'s `using CRuntime::…`
+   shims re-point directly at `EngineSW`, pixel assertions untouched.
+   AGENTS.md compat-layer clearance: maintainer instruction
+   2026-11-28 (this step) — do not perform earlier.
+
+## Verification gates
+
+- Step 1: all suites green; `t_gamemixin` dynamic-viewport pixel
+  assertions unchanged.
+- Step 3: `t_gamemixin` passes with **zero test edits** (forwarders keep
+  the shims pointing at the same mixin surface).
+- Step 3+: sibling Qt repo `cs3-map-edit` (consumes the engine sources
+  under `src/runtime/`, built by qmake `src/mapedit.pro`) builds after
+  re-vendoring; its test dialog renders identically except the accepted
+  D27 static→dynamic camera switch.
+- Step 6: `CDlgTest` via `EngineSW` renders pixel-identical to the
+  pre-migration forwarder path (A/B screenshot of the same test level);
+  after Step 6.8, grep shows no callers of `CGameMixin::draw*` outside
+  `EngineSW`/`t_gamemixin`, and `t_gamemixin` is green with shims
+  re-pointed.
+- Step 4: manual A/B — same level, `renderer=hardware` output identical
+  to pre-plan (HW code untouched); `renderer=software` boots to gameplay
+  and matches `t_gamemixin` composites; title/menu/keyboard modes blank
+  is accepted (Step 3 stub allowance).
+- Transition helpers H1/H2 (done 2026-11-28): 112/112 `ctest` green;
+  `renderer=hardware` present path unchanged.
+- Formatting: clang-format per repo style; new files carry the standard
+  GPL header; `bin/refresh.py` for CMakeLists.
+
+## Out of scope (do not creep)
+
+- Scene-pass unification above the interface (exploration plan P5).
+- Any actor/monster-grid/coordinate change (P0+).
+- Deleting `engine_hw.cpp` or `EngineSW` (D28: both ship forever).
+- `t_gamemixin` pixel-expectation changes — any that seem needed is a
+  behavior change; stop and re-scope.
+
+## Risks
+
+- **Cross-repo API:** `CGameMixin` has two known client implementations
+  — `CRuntime` (this repo, `runtime.h` L46) and `CDlgTest`
+  (`cs3-map-edit/src/dlgtest.cpp`, which also touches asset/input members
+  directly). The mixin's draw + state-member surface is frozen from the
+  outside; the Step 3 forwarders are a *transitional* compatibility
+  lock, removed in Step 6.8 only after the editor ships on `EngineSW`.
+  Grep the
+  editor repo for further `CGameMixin` subclasses before Step 3 (checked
+  2026-11-28: `CDlgTest` is the only one there). Note the editor
+  **vendors** engine sources under its `src/runtime/`, so "builds
+  unchanged" means after it re-vendors the updated tree.
+- `CGameMixin::draw*` reads mixin/game state directly (~23 functions);
+  the move is mechanical but broad. Mitigate: pure relocation commits,
+  `git mv`-style diffs, oracle suite is already pixel-based.
+- Forwarders make `CGameMixin`'s surface look stable while bodies moved;
+  any host doing more than calling draw* (e.g. CDlgTest poking
+  `m_joyState`, asset members) keeps working only because the *members*
+  stay put in the mixin — do not relocate state members during this
+  plan.
+- `centerCamera()` may have load-time roles beyond static mode — check
+  before deleting in Step 1.

@@ -90,7 +90,7 @@ namespace EngineHW_Private
 using namespace EngineHW_Private;
 
 EngineHW::EngineHW(SDL_Renderer *renderer, SDL_Window *window, const std::vector<std::vector<std::string>> &assetFiles, CAnimator *animator, MenuManager *menus, CGameMixin *mixin, const int width, const int height)
-    : Engine(), m_renderer(renderer)
+    : m_renderer(renderer)
 {
     m_window = window;
     m_width = width;

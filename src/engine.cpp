@@ -41,10 +41,14 @@ using namespace Engine_Private;
 
 ////////////////////////////////////////////////////////////////////
 
-Engine::Engine()
+CGameUI *Engine::virtualKeyboard()
 {
-    m_virtualKeyboard = std::make_unique<CGameUI>();
-    initVirtualKeyboard();
+    if (!m_virtualKeyboard)
+    {
+        m_virtualKeyboard = std::make_unique<CGameUI>();
+        initVirtualKeyboard();
+    }
+    return m_virtualKeyboard.get();
 }
 
 void Engine::drawPreScreen()
@@ -564,7 +568,7 @@ void Engine::drawVirtualKeyboard(const std::string &title, std::string &buffer)
 {
     const int scaleX = 2;
     const int scaleY = 2;
-    CGameUI &ui = *m_virtualKeyboard;
+    CGameUI &ui = *virtualKeyboard();
     const char end = (m_ticks >> 4) & 1 ? (char)CHARS_CARET : ' ';
     drawUI(ui);
     std::string t = title;
