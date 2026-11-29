@@ -291,6 +291,34 @@ Implementation notes:
 - `EngineHW` behavior and output unchanged — its fold onto shared scene
   logic waits for P5.
 
+**Step 5 LANDED 2026-11-28** (build clean, 112/112 `ctest`, headless
+smoke runs of both backends, no new warnings).
+Implementation notes:
+- Maintainer architecture ruling recorded: `engine_sw.*` = SW engine,
+  `engine_hw.*` = HW engine, `gamemixin` = neutral abstraction (no HW
+  render code ever; the SW one-line `draw*` forwarders + H3
+  `sceneRenderer()` are **safe at this stage**, retired with the
+  Step-6 editor migration). `runtime.cpp` hosts the game (HW);
+  `CDlgTest` is the external SW-engine client.
+- Follow-up: the one multi-line SW body left in the mixin,
+  `drawScores(CFrame&)`, moved verbatim to `EngineSW` (three new shadow
+  refs: `m_hiscores`, `m_recordScore`, `m_scoreRank`); the mixin keeps
+  only the one-line forwarder.
+- `engine_hw.h` public section trimmed to ctor/dtor + `Engine`
+  overrides: `getWidth()/getHeight()` deleted as redundant shadows of
+  the `Engine` base inlines (same base `m_width/m_height`, set by the
+  ctor); `initGPUDevice()` moved to private — it has **zero callers**
+  repo-wide but is kept per the no-compat-deletion rule (flagged for
+  maintainer).
+- `protected:` → `private:` for the whole backend detail layer (no
+  `EngineHW` subclass exists; `t_engine`'s `TestEngine` derives from
+  `Engine`). `fazeScreen`/`drawTitlePix` override base virtuals and
+  remain callable through `Engine &`; dropped a redundant `virtual`
+  beside `override`.
+- Dead-but-committed `CRuntime::drawMenu(CFrame&, CMenu&, …)` (zero
+  call sites both repos) **restored untouched** after an exploratory
+  deletion — compat layer, needs maintainer clearance to remove.
+
 ### Step 6 — Migrate `CDlgTest` to `EngineSW` (cs3-map-edit repo)
 
 Full implementation notes for the editor repo, verified against

@@ -38,17 +38,8 @@ public:
     EngineHW(SDL_Renderer *renderer, SDL_Window *, const std::vector<std::vector<std::string>> &assetFiles, CAnimator *, MenuManager *, CGameMixin *, const int width, const int height);
     ~EngineHW();
 
-    inline int getWidth()
-    {
-        return m_width;
-    }
-
-    inline int getHeight()
-    {
-        return m_height;
-    }
-
-    bool initGPUDevice();
+    // Engine interface surface only (renderer split Step 5); getWidth()/
+    // getHeight() come from the Engine base.
 
     // override
     void drawScreen() override;
@@ -60,7 +51,11 @@ public:
 
     void presentFrame() override { SDL_RenderPresent(m_renderer); }
 
-protected:
+private:
+    // no EngineHW subclasses exist: the entire backend detail layer is
+    // private (renderer split Step 5). fazeScreen/drawTitlePix override
+    // base virtuals and stay callable through Engine&.
+    bool initGPUDevice(); // compat: no callers today (kept per maintainer rule)
     void drawGameStatus(const visualCues_t &visualcues);
     void drawSugarMeter(const int bx);
     void drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled);
@@ -73,7 +68,7 @@ protected:
     void drawTimeout();
     void preloadHearts();
     void drawHealthBar(const bool isPlayerHurt);
-    virtual void fazeScreen(int str) override;
+    void fazeScreen(int str) override;
     void flashScreen();
     void drawKeys();
     const Tile *getMainLayerTile(const uint16_t tileID);
