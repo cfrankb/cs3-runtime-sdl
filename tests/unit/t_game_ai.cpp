@@ -95,6 +95,7 @@ namespace
         CGame::getMap().set(x, y, tile);
         auto &monsters = g_game->getMonsters();
         monsters.emplace_back(CActor(Pos{static_cast<int16_t>(x), static_cast<int16_t>(y)}, type, aim));
+        monsters.back().setTileID(tile); // mirrors the production import stamp loop (P0)
         g_game->rebuildMonsterGrid();
         return monsters.back();
     }
@@ -646,6 +647,27 @@ namespace
         return true;
     }
 
+    // P0 identity invariant: while the map stamp is authoritative for drawing,
+    // every live actor's m_tileID must equal the stamp of the cell it stands on
+    // (spawn sites pair them, move() carries both).
+    bool testIdentityFollowsStamp()
+    {
+        resetWorld();
+        spawn(TILES_ZOMBIE, TYPE_MONSTERV3, 5, 5, AIM_UP);
+        for (int i = 0; i < 12; ++i)
+            g_game->manageMonsters(TICKS_ALL);
+        for (const auto &m : g_game->getMonsters())
+        {
+            if (m.tileID() != CGame::getMap().at(m.x(), m.y()))
+            {
+                LOGE("identity: type 0x%.2x tileID 0x%.2x != stamp 0x%.2x at (%d,%d)",
+                     m.type(), m.tileID(), CGame::getMap().at(m.x(), m.y()), m.x(), m.y());
+                return false;
+            }
+        }
+        return !g_game->getMonsters().empty();
+    }
+
     bool testVamPlant()
     {
         // propagates into adjacent swamp tile
@@ -662,7 +684,8 @@ namespace
             return false;
         }
         const int j = g_game->findMonsterAt(5, 4);
-        if (j == CGame::INVALID || g_game->getMonster(j).type() != TYPE_VAMPLANT)
+        if (j == CGame::INVALID || g_game->getMonster(j).type() != TYPE_VAMPLANT ||
+            g_game->getMonster(j).tileID() != TILES_VAMPLANT)
         {
             LOGE("vamplant: seeded plant missing from grid");
             return false;
@@ -673,7 +696,8 @@ namespace
         spawn(plantTile, TYPE_VAMPLANT, 5, 5, AIM_DOWN);
         CActor &monster = spawn(tileOf(TYPE_MONSTER, 2, AI_STICKY), TYPE_MONSTER, 5, 6, AIM_UP);
         g_game->manageMonsters(TICKS_ALL);
-        if (monster.type() != TYPE_VAMPLANT || CGame::getMap().at(5, 6) != TILES_VAMPLANT)
+        if (monster.type() != TYPE_VAMPLANT || CGame::getMap().at(5, 6) != TILES_VAMPLANT ||
+            monster.tileID() != TILES_VAMPLANT)
         {
             LOGE("vamplant: monster not converted (type 0x%.2x tile 0x%.2x)",
                  monster.type(), CGame::getMap().at(5, 6));
@@ -706,6 +730,7 @@ namespace
         if (g_game->getMonsters().size() != 1 ||
             egg.type() != getTileDef(hatchTile).type ||
             CGame::getMap().at(5, 5) != hatchTile ||
+            egg.tileID() != hatchTile || // identity follows the hatch stamp (P0)
             egg.getPU() != TILES_EGG_CRACKED)
         {
             LOGE("egg: hatch did not swap actor/map (0x%.2x / 0x%.2x)",
@@ -1702,6 +1727,7 @@ bool test_game_ai()
         {testPatrolDeterminism, "patrol determinism"},
         {testVamPlant, "vamplant"},
         {testEggHatch, "egg hatch"},
+        {testIdentityFollowsStamp, "identity follows stamp"},
         {testBullet, "bullet"},
         {testBulletLOSTrack, "bullet LOS track"},
         {testBarrelBlast, "barrel blast"},
