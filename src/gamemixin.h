@@ -43,9 +43,12 @@ class CMapArch;
 class CAnimator;
 class IMusic;
 class CRecorder;
+class EngineSW;
 
 class CGameMixin
 {
+    friend class EngineSW;
+
 public:
     explicit CGameMixin();
     virtual ~CGameMixin();
@@ -91,6 +94,12 @@ public:
     std::vector<std::string> &helptext() { return m_helptext; }
 
 protected:
+    // Lazy software scene renderer (transition helper H3, renderer split
+    // Step 3): the draw* members below forward to it; CDlgTest-style hosts
+    // reach the scene API through it too.
+    EngineSW &sceneRenderer();
+    std::unique_ptr<EngineSW> m_scene;
+
     // shared constants: single home is EngineConst in engine.h (Step 2)
     using EngineConst::ANIMZ_INSECT1_FRAMES;
     using EngineConst::BUTTON_PRESSED;

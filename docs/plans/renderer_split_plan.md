@@ -95,7 +95,9 @@ runtime.cpp     initEngine() selects EngineSW or EngineHW (config
 
 Seam fixes needed by both the forwarder bootstrap and the SW present
 step. H1/H2 **implemented 2026-11-28** (behavior-neutral; 112/112
-`ctest` green). H3 lands with Step 3.
+`ctest` green). H3's mixin half (lazy `sceneRenderer()` + `m_scene`)
+**landed with Step 3 2026-11-28**; the `CRuntime` raw-view half lands
+with Step 4.
 
 - **H1 — `Engine` link-closure shrink (`engine.h`/`engine.cpp`):**
   the `Engine` ctor is removed; `virtualKeyboard()` (declared in
@@ -210,6 +212,43 @@ in the CDlgTest notes).
 - `t_gamemixin.cpp`: **unchanged** (forwarders keep the shims alive);
   its pixel assertions remain the SW-backend oracle, which is exactly
   the cross-repo API lock too.
+
+**Step 3 LANDED 2026-11-28** (build clean, 112/112 `ctest`).
+Implementation notes / deltas:
+- 22 bodies moved verbatim (21 names + the `drawTile` overload pair);
+  `drawScores` **stayed in the mixin untouched** instead of being
+  stubbed — `Engine::drawScores()` is a non-virtual dispatcher that
+  never routes through the mixin, so an `EngineSW::drawScores` stub
+  would have had zero callers (YAGNI); stub the primitive when a
+  consumer appears, per the allowance's own rule. `flashScreen` stayed
+  in the mixin (wrapper in `EngineSW`).
+- Context binding: `EngineSW` is a `friend` of `CGameMixin` (and
+  `CGame`, matching the existing `Engine`/`EngineHW` friends there) and
+  binds **shadow reference members** to the live mixin state
+  (`m_game`, `m_cx/m_cy`, `m_ticks`, `m_visualStates`, sheet pointers,
+  …) in its ctor, so moved bodies compile verbatim; nested mixin types
+  (`sprite_t`, `cameraContext_t`, `visualCues_t`, `visualStates_t`,
+  `message_t`, `Prompt`) are re-exported as aliases, hiding Engine's
+  parallel copies inside `EngineSW` scope, and the six compared
+  `PROMPT_*` enumerators are hidden via `static constexpr int` aliases
+  (values verified equal in Step 2). `getWidth()`/`getHeight()`
+  wrappers hide `Engine`'s base accessors so bodies read the mixin's
+  live size. Helpers staying in the mixin are reached by thin wrappers
+  (`tile2Frame`, `calcSpecialFrame`, `gatherSprites`, `flashScreen`,
+  `tintTelegraphTile`, `getEventText`, `fazFilter`).
+- Qt-hostability: `engine_sw.cpp` includes SDL only under
+  `#if __has_include(<SDL3/SDL.h>)`; the renderer enters via
+  `setSDLRenderer(void *)` (opaque, Step 4 wires it);
+  `presentFrame()` creates/recreates an XBGR8888 streaming texture
+  (same format as `runtime.cpp`) and does update+render+present.
+  `frame()` exposes the internal `CFrame`; `renderScene(CFrame &)` /
+  `renderLevelIntro(CFrame &)` are the CDlgTest-facing entry points per
+  the notes doc. `resize()` override resizes the internal frame and
+  drops the texture; `updateColorMaps` is a no-op (mixin colormaps are
+  live state); `drawMenu`/`drawSplash` no-op, `drawTitlePix` returns 0.
+- `src/CMakeLists.txt` is generated (gitignored) and picked up
+  `engine_sw.cpp` on refresh; `~CGameMixin` (already out-of-line) kills
+  the `unique_ptr<EngineSW>`.
 
 ### Step 4 — Renderer selection
 
