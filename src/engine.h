@@ -59,6 +59,7 @@ namespace EngineConst
         MSG_COUNTDOWN_DELAY = 6 * TICK_RATE,
         TRAP_MSG_COUNTDOWN_DELAY = 2 * TICK_RATE,
         TILE_SIZE = 16,
+        CAMERA_SCALE = 2, // half-tile fixed-point scale of m_cx/m_cy camera coords
         COUNTDOWN_INTRO = 1,
         COUNTDOWN_RESTART = 2,
         GAME_MENU_COOLDOWN = 10,
@@ -171,6 +172,7 @@ protected:
     using EngineConst::ANIMZ_INSECT1_FRAMES;
     using EngineConst::BUTTON_PRESSED;
     using EngineConst::BUTTON_RELEASED;
+    using EngineConst::CAMERA_SCALE;
     using EngineConst::CARET_SPEED;
     using EngineConst::COUNTDOWN_INTRO;
     using EngineConst::COUNTDOWN_RESTART;
@@ -344,6 +346,21 @@ public:
     // simultaneously when the player moves diagonally
     static void setCameraSimulDiagonal(const bool on) { s_cameraSimulDiagonal = on; }
     static bool cameraSimulDiagonal() { return s_cameraSimulDiagonal; }
+
+    // single camera bound rule (camera plan Step 2), shared by
+    // centerCamera/moveCamera: dimTiles/viewTiles are tile counts,
+    // pos is a half-tile camera coordinate clamped to [0, cameraMaxPos]
+    static int cameraMaxPos(const int dimTiles, const int viewTiles)
+    {
+        const int scale = CAMERA_SCALE;
+        const int hi = (dimTiles - viewTiles) * scale;
+        return hi > 0 ? hi : 0;
+    }
+    static int clampCamera(const int pos, const int dimTiles, const int viewTiles)
+    {
+        const int hi = cameraMaxPos(dimTiles, viewTiles);
+        return pos < 0 ? 0 : (pos > hi ? hi : pos);
+    }
 
 protected:
     static bool s_cameraSimulDiagonal; // see setCameraSimulDiagonal

@@ -149,12 +149,9 @@ void CGameMixin::centerCamera()
     const CMap *map = &m_game->getMap();
     const CGame &game = *m_game;
     const viewGeometry_t g = viewGeometry();
-    const int lmx = std::max(0, game.playerConst().x() - g.cols / 2);
-    const int lmy = std::max(0, game.playerConst().y() - g.rows / 2);
-    const int mx = std::min(lmx, map->width() > g.cols ? map->width() - g.cols : 0);
-    const int my = std::min(lmy, map->height() > g.rows ? map->height() - g.rows : 0);
-    m_cx = mx * 2;
-    m_cy = my * 2;
+    const int scale = EngineConst::CAMERA_SCALE;
+    m_cx = Engine::clampCamera((game.playerConst().x() - g.cols / 2) * scale, map->width(), g.cols);
+    m_cy = Engine::clampCamera((game.playerConst().y() - g.rows / 2) * scale, map->height(), g.rows);
     // (audit 1066: per-re-center LOGI spam removed)
 }
 
@@ -294,7 +291,7 @@ void CGameMixin::moveCamera()
         --m_cy;
         movedY = true;
     }
-    else if (m_cy < (map.height() - g.rows) * 2 &&
+    else if (m_cy < Engine::cameraMaxPos(map.height(), g.rows) &&
              y > g.rows - vDeadZone)
     {
         ++m_cy;
@@ -306,7 +303,7 @@ void CGameMixin::moveCamera()
     {
         if (m_cx > 0 && x < hDeadZone)
             --m_cx;
-        else if (m_cx < (map.width() - g.cols) * 2 &&
+        else if (m_cx < Engine::cameraMaxPos(map.width(), g.cols) &&
                  x > g.cols - hDeadZone)
             ++m_cx;
     }

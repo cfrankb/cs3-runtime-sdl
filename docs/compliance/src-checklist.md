@@ -36,8 +36,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3`
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `77b763319532c380` — covered by t_engine
-- [x] `src/engine.h` `277faf91a207ff82` — covered by t_engine
+- [x] `src/engine.cpp` `3aa5515e4049ee5e` — covered by t_engine
+- [x] `src/engine.h` `74adbdb6e11e48e9` — covered by t_engine
 - [ ] `src/engine_hw.cpp` `5e62309245a24570`
 - [ ] `src/engine_hw.h` `3e74d5a57bad506b`
 - [x] `src/engine_sw.cpp` `6658477a7a5d381f` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
@@ -50,7 +50,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/game_ai.cpp` `9293ef86950e9a64` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
 - [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `488e813497d46c46` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.cpp` `465feec522a17bc9` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
 - [x] `src/gamemixin.h` `a5935f7e81f0ebb2` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `11ce9fbe213dd030` — covered by t_fx
 - [x] `src/gamesfx.h` `298d207f0a87577a` — covered by t_fx

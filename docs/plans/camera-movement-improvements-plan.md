@@ -17,6 +17,13 @@ function of input + tick gate + map size. **Any change to camera
 need a maintainer ruling on faithfulness and possibly a gate; refactor
 steps (1–3) must be provably motion-identical and need nothing.
 
+> Maintainer ruling 2026-11-30: **the recording data format is still in
+> flux — backward compatibility with existing recordings is explicitly
+> not a constraint.** No recorder version gates are needed for any
+> camera change. The pure-function-of-ticks property itself is still
+> worth keeping (it is what makes the camera testable and replays
+> deterministic going forward), but desync of old files is accepted.
+
 ## Step 1 — Pin moveCamera with tests (enables everything) — **landed 2026-11-30**
 
 > Landed note: the dead-zone/precedence/single-axis cases were already
@@ -45,7 +52,15 @@ wrapper if missing). Sequence-oracle asserts on a 10×10 fixture map,
 Verify: new test green before and after Steps 2–3 (that is the proof of
 motion-identity).
 
-## Step 2 — DRY the camera clamp — **zero behavior risk**
+## Step 2 — DRY the camera clamp — **landed 2026-11-30**
+
+> Landed note: landed as the two-line pair `Engine::cameraMaxPos()` +
+> `Engine::clampCamera()` (header-inline, next to the camera toggle)
+> because `moveCamera` needs only the upper bound; `centerCamera` is
+> now two `clampCamera` calls and the four max/min/temp lines are gone.
+> R-1 verified mechanically: the `centerCamera` clamp=12 oracle,
+> `test_gamemixin_camera` clamp/hold cases, the `moveCamera` case table
+> and the parity test all pass unmodified.
 
 `centerCamera` (`gamemixin.cpp:152-157`) and `moveCamera` (`:291-300`)
 each hand-roll the same `[0, (dim - viewTiles) * 2]` clamp with
@@ -66,7 +81,15 @@ different-looking expressions (`std::max/std::min` vs guard conditions).
 Verify: Step 1 test unchanged and green; full `ctest`; compliance
 hashes for `engine.h`, `engine.cpp`, `gamemixin.cpp`.
 
-## Step 3 — Name the half-tile scale — **zero behavior risk**
+## Step 3 — Name the half-tile scale — **landed 2026-11-30**
+
+> Landed note: `CAMERA_SCALE = 2` added to the `EngineConst` enum
+> (unscoped, re-exported via `using EngineConst::CAMERA_SCALE;`);
+> `gamemixin.cpp` reads it through the namespace directly because the
+> re-export block is protected. Deviation: it lives in the enum, not a
+> separate `static constexpr` — matches how `TILE_SIZE` is consumed.
+> The `cx & 1` parity bit stays literal (it is the low bit of the
+> scale, not a scale use).
 
 The `* 2` / `cx / 2` / `cx & 1` idiom is the half-tile camera scale and
 trips every first-time reader.
@@ -96,11 +119,11 @@ per call, Y-priority: diagonal player movement staircases the camera.
 - The change is literally dropping two `else`s so X and Y step
   independently.
 - GATE: confirm what the original game does. If the source engine
-  staircases, faithfulness wins and this step is **rejected and
-  archived**. If adopted, the Step 1 precedence test is rewritten to
-  pin the new simultaneous behavior, and existing recorder files replay
-  with a visibly different camera — maintainer decides whether that is
-  acceptable or needs a version gate in the recorder header.
+  staircases, that is a feel-authenticity choice the maintainer still
+  owns. If adopted, the Step 1 precedence test is rewritten to pin the
+  new simultaneous behavior. ~~recorder desync~~ resolved by the
+  2026-11-30 ruling: recordings in flux, no version gate needed —
+  landing the toggle-on default is now purely the playtest call.
 
 ## Step 5 — Decouple `cameraSpeed` from `playerSpeed` — **deferred 2026-11-30**
 
@@ -118,12 +141,35 @@ scroll rate to a player stat.
   without a render-coordinate rewrite. Add a real feature only when
   someone complains the feel is wrong, not before.
 
+### Step 5b — hybrid pacing/tracking split (maintainer note 2026-11-30)
+
+Step 5 as written is not viable as a scalar: one `cameraSpeed` gate
+value cannot be decoupled from `playerSpeed` *and* keep both regimes it
+currently serves (0.75× trailing at ps=3, 1:1 at ps=2 under ExtraSpeed).
+Per the maintainer: **Step 5 requires a hybrid camera.**
+
+Shape: split the two jobs the `m_ticks % cameraSpeed()` gate currently
+does alone —
+
+- **pacing** — a fixed scroll-rate component (the tunable, "decoupled"
+  half);
+- **tracking** — a player-follow component that resolves to today's
+  1:1 ExtraSpeed keep-up for free (a faster player simply hits the gate
+  more often); `moveCamera`'s dead-zone rule already implements this
+  half.
+
+Caveats: camera position gains a tick-phase dependence on player
+motion; per the 2026-11-30 ruling, desyncing existing recordings is
+accepted, so the only remaining costs are design (getting the
+base/tracking blend right) and the test re-pin. No new camera class is
+needed; the split happens inside the existing gate + `moveCamera`.
+
 ## Review items
 
-- [ ] R-1 Step 2: confirm the clamp composition in `centerCamera` is
-  `min(max(x, 0) * 2, window)` vs my sketch `(x - c/2) * 2` — write the
-  helper from the *current code*, then diff against old behavior with
-  the Step 1 test, not by eye.
+- [x] R-1 Step 2: confirmed — helper composed from the current code
+  (tile-delta × scale, then [0, hi] clamp) and proven by the Step 1
+  tests plus the pre-existing centerCamera/moveCamera oracles passing
+  unmodified.
 - [ ] R-2 Step 2: HW path reads a snapshot (`m_state.m_cx`,
   `engine_hw.cpp:909`) fed from the mixin each frame
   (`runtime.cpp:179`). Refactor must keep the mixin the single writer;

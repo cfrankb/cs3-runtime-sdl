@@ -359,9 +359,9 @@ Engine::viewGeometry_t Engine::calcViewGeometry(const int cx, const int cy,
     g.maxCols = viewWidth / TILE_SIZE;
     g.rows = std::min(g.maxRows, mapHeight);
     g.cols = std::min(g.maxCols, mapWidth);
-    g.mx = cx / 2;
-    g.ox = cx & 1;
-    g.my = cy / 2;
+    g.mx = cx / CAMERA_SCALE;
+    g.ox = cx & 1; // parity bit = the half-tile offset
+    g.my = cy / CAMERA_SCALE;
     g.oy = cy & 1;
     g.viewRows = g.rows + g.oy;
     g.viewCols = g.cols + g.ox;
