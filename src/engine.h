@@ -339,7 +339,14 @@ public:
                                            const int viewWidth, const int viewHeight,
                                            const int mapWidth, const int mapHeight);
 
+    // camera scroll model toggle (camera plan Step 4): off (default) =
+    // faithful single-axis Y-priority staircase; on = X and Y step
+    // simultaneously when the player moves diagonally
+    static void setCameraSimulDiagonal(const bool on) { s_cameraSimulDiagonal = on; }
+    static bool cameraSimulDiagonal() { return s_cameraSimulDiagonal; }
+
 protected:
+    static bool s_cameraSimulDiagonal; // see setCameraSimulDiagonal
     uint64_t m_ticks = 0;
     CGame *m_game = nullptr;
     visualStates_t m_visualStates;

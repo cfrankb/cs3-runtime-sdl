@@ -1690,6 +1690,77 @@ bool test_gamemixin()
     return true;
 }
 
+// --- camera movement: clamps, parity and the diagonal toggle -------------
+bool test_gamemixin_camera()
+{
+    TestRuntime rt;
+    installFixture(rt);
+    CGame &game = *CGame::getGame();
+    CMap &map = game.getMap();
+    const int widthBefore = rt.width_();
+    const int heightBefore = rt.height_();
+    rt.setWidth(64);
+    rt.setHeight(64); // 4x4 tiles; upper clamp (10 - 4) * 2 = 12
+    map.resize(10, 10, TILES_BLANK, true);
+    const bool simulBefore = Engine::cameraSimulDiagonal();
+
+    // lower clamps: player at map corner past both dead-zone edges,
+    // camera can not step below 0
+    game.player().setPos(Pos{0, 0});
+    rt.camX() = 0;
+    rt.camY() = 0;
+    rt.moveCamera();
+    if (rt.camX() != 0 || rt.camY() != 0)
+        return fail("camera lower clamp");
+
+    // X upper clamp, Y centered (my=6: y = 9-6 = 3 inside dead zone);
+    // odd parity mx=5 x=4 steps up into the 12 clamp
+    rt.camX() = 11;
+    rt.camY() = 12;
+    game.player().setPos(Pos{9, 9});
+    rt.moveCamera();
+    if (rt.camX() != 12 || rt.camY() != 12)
+        return fail("camera X upper clamp");
+
+    // Y upper clamp then hold
+    rt.camX() = 12;
+    rt.camY() = 11;
+    rt.moveCamera(); // my=5: y = 4 steps to 12
+    if (rt.camY() != 12)
+        return fail("camera Y upper clamp");
+    rt.moveCamera(); // mx=my=6: inside dead zone, holds at clamp
+    if (rt.camX() != 12 || rt.camY() != 12)
+        return fail("camera upper clamp hold");
+
+    // centerCamera always lands on even parity
+    rt.camX() = 11;
+    rt.camY() = 9;
+    rt.centerCamera();
+    if ((rt.camX() & 1) != 0 || (rt.camY() & 1) != 0)
+        return fail("centerCamera parity even");
+
+    // diagonal player movement: off = Y-priority staircase (X stays),
+    // on = both axes step
+    Engine::setCameraSimulDiagonal(false);
+    game.player().setPos(Pos{1, 1});
+    rt.camX() = 4;
+    rt.camY() = 4; // mx=my=2: x=y=-1 past both upper dead-zone edges
+    rt.moveCamera();
+    if (rt.camX() != 4 || rt.camY() != 3)
+        return fail("camera staircase toggle off");
+    rt.camX() = 4;
+    rt.camY() = 4;
+    Engine::setCameraSimulDiagonal(true);
+    rt.moveCamera();
+    if (rt.camX() != 3 || rt.camY() != 3)
+        return fail("camera simultaneous toggle on");
+    Engine::setCameraSimulDiagonal(simulBefore);
+
+    rt.setWidth(widthBefore);
+    rt.setHeight(heightBefore);
+    return true;
+}
+
 // --- extended fx: software renderer draw passes (Phase 3) -------------------
 bool test_gamemixin_fx_draw()
 {

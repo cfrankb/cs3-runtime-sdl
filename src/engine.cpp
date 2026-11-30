@@ -348,6 +348,8 @@ void Engine::resizeGameMenu()
     }
 }
 
+bool Engine::s_cameraSimulDiagonal = false;
+
 Engine::viewGeometry_t Engine::calcViewGeometry(const int cx, const int cy,
                                                 const int viewWidth, const int viewHeight,
                                                 const int mapWidth, const int mapHeight)

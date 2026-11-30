@@ -100,6 +100,7 @@ EngineHW::EngineHW(SDL_Renderer *renderer, SDL_Window *window, const std::vector
     m_gameMixin = mixin;
     setAssetFiles(assetFiles);
     preloadAssets();
+    setCameraSimulDiagonal(true);
 }
 
 EngineHW::~EngineHW()

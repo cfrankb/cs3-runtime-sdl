@@ -288,16 +288,28 @@ void CGameMixin::moveCamera()
     const int hDeadZone = g.cols / 2 - 1;
     const int vDeadZone = g.rows / 2 - 1;
 
+    bool movedY = false;
     if (m_cy > 0 && y < vDeadZone)
+    {
         --m_cy;
+        movedY = true;
+    }
     else if (m_cy < (map.height() - g.rows) * 2 &&
              y > g.rows - vDeadZone)
+    {
         ++m_cy;
-    else if (m_cx > 0 && x < hDeadZone)
-        --m_cx;
-    else if (m_cx < (map.width() - g.cols) * 2 &&
-             x > g.cols - hDeadZone)
-        ++m_cx;
+        movedY = true;
+    }
+    // off (default): X only steps when Y did not (faithful staircase);
+    // on: both axes step (Engine::setCameraSimulDiagonal)
+    if (!movedY || Engine::cameraSimulDiagonal())
+    {
+        if (m_cx > 0 && x < hDeadZone)
+            --m_cx;
+        else if (m_cx < (map.width() - g.cols) * 2 &&
+                 x > g.cols - hDeadZone)
+            ++m_cx;
+    }
 }
 
 void CGameMixin::manageGamePlay()
