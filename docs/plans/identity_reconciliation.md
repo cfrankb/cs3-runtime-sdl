@@ -250,9 +250,20 @@ gameplay capability fields.
 4. P5: generate records (D23); extract the three functions; migrate
    mob, player, boss instances onto the core; delete §2.4. D17
    pre-sub-task (player state enumeration) **done 2026-12-02** — see
-   `identity_reconciliation_p5_player_states.md`. Remaining P5 inputs:
-   the mcxz-generated record file (D23) and the four player rulings in
-   the enumeration doc.
+   `identity_reconciliation_p5_player_states.md`.
+   4a. **Player half LANDED 2026-12-02** (hand-authored records):
+       `resolveFrame` extracted as `Engine::resolvePlayerFrame` +
+       `Engine::playerAnimState` (both backends' branch chains replaced;
+       game passed in — `EngineSW` shadows `Engine::m_game` with a
+       reference to the mixin's pointer, the base copy only tracks HW).
+       `advance()` named as `CGameMixin::advancePlayerPhase` (pure move,
+       STAND/FROZEN/closure gates). The four player rulings were applied
+       as bit-exact defaults — see the end of the enumeration doc; no
+       wire change (phase stays the mirrored `m_playerFrameOffset`, no
+       `ENGINE_VERSION` bump). `gather()` extraction deferred to the
+       mob/boss migration where several record families consume it.
+   Remaining P5 inputs: the mcxz-generated record file (D23) for the
+   mob/boss migration; the §2.4 deletions ride along with it.
 
 ## 3. Maintainer ruling 2026-12-01: pixel-transit movement (D30)
 

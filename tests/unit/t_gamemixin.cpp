@@ -524,6 +524,13 @@ bool test_gamemixin_frames_routing()
     game.resetStats();
     CGame::getMap().set(game.player().x(), game.player().y(), puBefore);
 
+    // dead: health 0 wins the P5a priority chain (INDEX_PLAYER_DEAD row)
+    game.addHealth(-game.health(), true); // silent
+    if (play() != users->operator[](4 * 8 + 2 + base))
+        return fail("annie dead");
+    game.stats().set(S_CLOSURE, 0); // fixture world is goal-less; let heal work
+    game.addHealth(100);
+
     // hurt color masks
     game.stats().set(S_PLAYER_HURT, CGame::HurtFlash);
     {

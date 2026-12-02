@@ -30,7 +30,9 @@
 #include "chars.h"
 #include <cstring>
 #include "gamemixin.h"
+#include "joyaim.h"
 #include "theme.h"
+#include "tilesdata.h"
 
 namespace Engine_Private
 {
@@ -38,6 +40,50 @@ namespace Engine_Private
 }
 
 using namespace Engine_Private;
+
+// P5a player record core (identity_reconciliation.md §2.2): the state
+// priority chain of the D17 enumeration — the order is load-bearing for the
+// bit-exact port of the twin EngineSW/EngineHW branch chains.
+Engine::PlayerState Engine::playerAnimState(const CGame &game) const
+{
+    if (!game.health())
+        return PLAYER_STATE_DEAD;
+    if (!game.goalCount() && game.isClosure())
+        return PLAYER_STATE_TRAPPED;
+    if (game.playerConst().getAim() == AIM_DOWN &&
+        game.m_gameStats->get(S_IDLE_TIME) > IDLE_ACTIVATION)
+        return PLAYER_STATE_IDLE;
+    if (game.m_gameStats->get(S_BOAT) != 0 &&
+        game.playerConst().getPU() == TILES_SWAMP)
+        return PLAYER_STATE_BOAT;
+    return PLAYER_STATE_WALK;
+}
+
+// resolveFrame for the hand-authored player record: seq select over the
+// D17 slot map (walk rows aim*8, dead row INDEX_PLAYER_DEAD, idle
+// PLAYER_IDLE_BASE, boat PLAYER_BOAT_FRAME). The phase arrives already
+// wrapped by advancePlayerPhase; IDLE derives its frame from the
+// S_IDLE_TIME stat verbatim (P5 ruling 2 default: bit-exact legacy blink).
+uint16_t Engine::resolvePlayerFrame(const CGame &game, const int phase) const
+{
+    switch (playerAnimState(game))
+    {
+    case PLAYER_STATE_DEAD:
+        return static_cast<uint16_t>(INDEX_PLAYER_DEAD * PLAYER_FRAMES + phase);
+    case PLAYER_STATE_TRAPPED:
+        return static_cast<uint16_t>(static_cast<int>(AIM_DOWN) * PLAYER_FRAMES + phase); // pins AIM_DOWN (ruling 3)
+    case PLAYER_STATE_IDLE: {
+        const int idleTime = game.m_gameStats->get(S_IDLE_TIME);
+        return static_cast<uint16_t>(idleTime & 0x08 ? PLAYER_IDLE_BASE + ((idleTime >> 4) & 3)
+                                                     : PLAYER_DOWN_INDEX);
+    }
+    case PLAYER_STATE_BOAT:
+        return PLAYER_BOAT_FRAME;
+    default: // PLAYER_STATE_WALK (STAND is the phase parked at 0)
+        return static_cast<uint16_t>(static_cast<int>(game.playerConst().getAim()) * PLAYER_FRAMES +
+                                     phase);
+    }
+}
 
 ////////////////////////////////////////////////////////////////////
 

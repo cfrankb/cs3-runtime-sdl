@@ -766,31 +766,9 @@ CFrame *EngineSW::player2Frame(ColorMask &colorMask, std::unordered_map<uint32_t
     {
         const uint8_t userID = game.getUserID();
         const uint32_t userBaseFrame = PLAYER_TOTAL_FRAMES * userID;
-        const int aim = game.playerConst().getAim();
         const CFrameSet &annie = *m_ctx.m_users;
-        if (!game.health())
-        {
-            tile = annie[INDEX_PLAYER_DEAD * PLAYER_FRAMES + m_ctx.m_playerFrameOffset + userBaseFrame];
-        }
-        else if (!game.goalCount() && game.isClosure())
-        {
-            tile = annie[static_cast<uint16_t>(AIM_DOWN) * PLAYER_FRAMES + m_ctx.m_playerFrameOffset + userBaseFrame];
-        }
-        else if (aim == AIM_DOWN && game.m_gameStats->get(S_IDLE_TIME) > IDLE_ACTIVATION)
-        {
-            const int idleTime = game.m_gameStats->get(S_IDLE_TIME);
-            const int idleFrame = PLAYER_IDLE_BASE + ((idleTime >> 4) & 3);
-            const int frame = idleTime & 0x08 ? idleFrame : static_cast<int>(PLAYER_DOWN_INDEX);
-            tile = annie[frame + userBaseFrame];
-        }
-        else if (game.m_gameStats->get(S_BOAT) != 0 && game.playerConst().getPU() == TILES_SWAMP)
-        {
-            tile = annie[PLAYER_BOAT_FRAME + userBaseFrame];
-        }
-        else
-        {
-            tile = annie[aim * PLAYER_FRAMES + m_ctx.m_playerFrameOffset + userBaseFrame];
-        }
+        // state chain + seq select: Engine::resolvePlayerFrame (P5a core)
+        tile = annie[resolvePlayerFrame(game, m_ctx.m_playerFrameOffset) + userBaseFrame];
 
         const int hurtStage = game.statsConst().at(S_PLAYER_HURT);
         if (hurtStage == CGame::HurtFlash)

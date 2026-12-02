@@ -666,35 +666,9 @@ const Tile *EngineHW::player2Frame()
 
         const uint8_t userID = game.getUserID();
         const uint32_t userBaseFrame = PLAYER_TOTAL_FRAMES * userID;
-        const int aim = game.playerConst().getAim();
-        if (!game.health())
-        {
-            // tile = annie[INDEX_PLAYER_DEAD * PLAYER_FRAMES + m_playerFrameOffset + userBaseFrame];
-            tile = m_tileset_users.getTile(INDEX_PLAYER_DEAD * PLAYER_FRAMES + m_state.m_playerFrameOffset + userBaseFrame, colorMask);
-        }
-        else if (!game.goalCount() && game.isClosure())
-        {
-            // tile = annie[static_cast<uint8_t>(AIM_DOWN) * PLAYER_FRAMES + m_playerFrameOffset + userBaseFrame];
-            tile = m_tileset_users.getTile(static_cast<uint8_t>(AIM_DOWN) * PLAYER_FRAMES + m_state.m_playerFrameOffset + userBaseFrame, colorMask);
-        }
-        else if (aim == AIM_DOWN && game.m_gameStats->get(S_IDLE_TIME) > IDLE_ACTIVATION)
-        {
-            const int idleTime = game.m_gameStats->get(S_IDLE_TIME);
-            const int idleFrame = PLAYER_IDLE_BASE + ((idleTime >> 4) & 3);
-            const int frame = idleTime & 0x08 ? idleFrame : static_cast<int>(PLAYER_DOWN_INDEX);
-            // tile = annie[frame + userBaseFrame];
-            tile = m_tileset_users.getTile(frame + userBaseFrame, colorMask);
-        }
-        else if (game.m_gameStats->get(S_BOAT) != 0 && game.playerConst().getPU() == TILES_SWAMP)
-        {
-            // tile = annie[PLAYER_BOAT_FRAME + userBaseFrame];
-            tile = m_tileset_users.getTile(PLAYER_BOAT_FRAME + userBaseFrame, colorMask);
-        }
-        else
-        {
-            // tile = annie[aim * PLAYER_FRAMES + m_playerFrameOffset + userBaseFrame];
-            tile = m_tileset_users.getTile(aim * PLAYER_FRAMES + m_state.m_playerFrameOffset + userBaseFrame, colorMask);
-        }
+        // state chain + seq select: Engine::resolvePlayerFrame (P5a core)
+        tile = m_tileset_users.getTile(resolvePlayerFrame(game, m_state.m_playerFrameOffset) + userBaseFrame,
+                                       colorMask);
     }
     return tile;
 }

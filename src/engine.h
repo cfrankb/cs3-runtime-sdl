@@ -385,6 +385,30 @@ public:
     }
 
 protected:
+    // P5a player record core (identity_reconciliation.md §2.2): the state
+    // axis of the hand-authored player seq records — the D17 slot map, one
+    // 45-frame stride per user. STAND and FROZEN are phase-clock gates on
+    // the mixin's advancePlayerPhase(), not states; the hurt/frozen/
+    // colormap masks stay renderer overlays in each backend (D17, C8a).
+    enum PlayerState : uint8_t
+    {
+        PLAYER_STATE_WALK = 0, // aim axis (AIM_UP..AIM_RIGHT) selects the row
+        PLAYER_STATE_DEAD,     // INDEX_PLAYER_DEAD row
+        PLAYER_STATE_TRAPPED,  // goal-less closure; art pins AIM_DOWN (D17)
+        PLAYER_STATE_IDLE,     // phase derives from S_IDLE_TIME, not a count
+        PLAYER_STATE_BOAT      // static frame (PLAYER_BOAT_FRAME)
+    };
+
+    // resolveFrame(record, state, aim, phase) — §2.2 function 2, player
+    // dialect: the D17 state priority chain (order load-bearing) plus the
+    // seq select. Returns the frame slot inside the user stride; the caller
+    // adds PLAYER_TOTAL_FRAMES * userID. phase is the backend's mirrored
+    // m_playerFrameOffset (P5 ruling 4 default: the serialized field stays).
+    // game is passed in: EngineSW aliases the mixin's CGame pointer and the
+    // Engine base copy only tracks the HW backend (engine_hw.cpp ctor).
+    PlayerState playerAnimState(const CGame &game) const;
+    uint16_t resolvePlayerFrame(const CGame &game, int phase) const;
+
     static bool s_cameraSimulDiagonal; // see setCameraSimulDiagonal
     uint64_t m_ticks = 0;
     CGame *m_game = nullptr;

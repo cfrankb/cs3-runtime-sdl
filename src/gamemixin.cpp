@@ -304,6 +304,43 @@ void CGameMixin::moveCamera()
     }
 }
 
+// P5a core advance() (identity_reconciliation.md §2.2): the player phase
+// clock and the hurt/health bookkeeping fused with it — pure move out of
+// manageGamePlay(). STAND (no input) parks the phase at 0, closure always
+// advances, FROZEN gates (D17: gates, not states). The phase stays the
+// serialized m_playerFrameOffset (P5 ruling 4 default: no wire change).
+void CGameMixin::advancePlayerPhase(const uint8_t *joyState)
+{
+    CGame &game = *m_game;
+    if (!game.isFrozen() && m_ticks % 3 == 0)
+    {
+        if (!game.isClosure())
+        {
+            const int hurtStage = game.stats().get(S_PLAYER_HURT);
+            if (game.health() < m_healthRef && hurtStage == CGame::HurtNone)
+            {
+                game.stats().set(S_PLAYER_HURT, CGame::HurtStart);
+            }
+            else if (joyState[0] | joyState[1] | joyState[2] | joyState[3])
+            {
+                m_playerFrameOffset = (m_playerFrameOffset + 1) & (PLAYER_FRAMES - 1);
+            }
+            else
+            {
+                m_playerFrameOffset = 0;
+            }
+
+            if (game.health() >= m_healthRef)
+                game.stats().dec(S_PLAYER_HURT);
+            m_healthRef = game.health();
+        }
+        else
+        {
+            m_playerFrameOffset = (m_playerFrameOffset + 1) & (PLAYER_FRAMES - 1);
+        }
+    }
+}
+
 void CGameMixin::manageGamePlay()
 {
     CGame &game = *m_game;
@@ -387,33 +424,8 @@ void CGameMixin::manageGamePlay()
         moveCamera();
     }
 
-    if (!game.isFrozen() && m_ticks % 3 == 0)
-    {
-        if (!game.isClosure())
-        {
-            const int hurtStage = game.stats().get(S_PLAYER_HURT);
-            if (game.health() < m_healthRef && hurtStage == CGame::HurtNone)
-            {
-                game.stats().set(S_PLAYER_HURT, CGame::HurtStart);
-            }
-            else if (joyState[0] | joyState[1] | joyState[2] | joyState[3])
-            {
-                m_playerFrameOffset = (m_playerFrameOffset + 1) & (PLAYER_FRAMES - 1);
-            }
-            else
-            {
-                m_playerFrameOffset = 0;
-            }
-
-            if (game.health() >= m_healthRef)
-                game.stats().dec(S_PLAYER_HURT);
-            m_healthRef = game.health();
-        }
-        else
-        {
-            m_playerFrameOffset = (m_playerFrameOffset + 1) & (PLAYER_FRAMES - 1);
-        }
-    }
+    // player phase clock: §2.2 advance() for the player record family
+    advancePlayerPhase(joyState);
 
     const bool timeFrozen = (bool)m_game->stats().get(S_TIME_FREEZE_TIMER);
     if (!timeFrozen)

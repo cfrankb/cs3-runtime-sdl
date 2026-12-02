@@ -314,6 +314,7 @@ protected:
     void clearJoyStates();
     void clearButtonStates();
     void manageGamePlay();
+    void advancePlayerPhase(const uint8_t *joyState); // P5a §2.2 advance()
     void handleFunctionKeys();
     void handleFunctionKeys_Game(int k);
     void handleFunctionKeys_General(int k);

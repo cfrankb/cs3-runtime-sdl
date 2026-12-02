@@ -75,13 +75,26 @@ state** without new art or a wider stride.
 
 ## Open for maintainer (gates the P5 player migration)
 
+Applied as **bit-exact defaults** when the player half landed (P5a,
+2026-12-02, plan §Ordering 4a); the maintainer may still veto any of
+them — each default is the zero-diff option, so veto costs a visible
+micro-diff note at minimum.
+
 1. Confirm the five-value state set and that STAND/FROZEN are gates, not
-   states.
+   states. — *Applied:* `Engine::PlayerState` uses the five values; the
+   STAND (no-input) and FROZEN gates stay in
+   `CGameMixin::advancePlayerPhase`.
 2. IDLE: keep the legacy blink derivation bit-exact, or model as a clean
    4-frame loop (a visible micro-diff, would need an accepted-diffs note)?
+   — *Applied:* bit-exact; the `0x08` blink + `(>>4)&3` derivation is
+   reproduced verbatim in `Engine::resolvePlayerFrame` (translate rule:
+   phase = `S_IDLE_TIME`).
 3. TRAPPED pins `AIM_DOWN` in the frame math while the actor's aim stays
    whatever it was: keep pinning in the seq list (visual-neutral) —
-   confirm.
+   confirm. — *Applied:* pinned (`AIM_DOWN * PLAYER_FRAMES + phase`).
 4. Whether `m_playerFrameOffset` (serialized, P1-style committed state)
    migrates into the record instance `phase` in the same wire bump as the
-   P5 record migration or stays a mirrored field.
+   P5 record migration or stays a mirrored field. — *Applied:* stays the
+   phase source; backends pass their mirrored copy into `resolveFrame`;
+   no `ENGINE_VERSION` bump. Revisit when the mcxz records (D23) force
+   the wire bump anyway.
