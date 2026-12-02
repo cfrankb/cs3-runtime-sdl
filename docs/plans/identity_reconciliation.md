@@ -241,9 +241,14 @@ gameplay capability fields.
     Per-site multi-occupant victim/chain rules stay open until P3
     creates shared cells.
 3. C6/P4 sfx→fx port: deletes one dialect entirely; proves the core
-   covers the "static + ttl" corner cheapest.
+   covers the "static + ttl" corner cheapest. **LANDED 2026-12-02** —
+   see `identity_reconciliation_p4_notes.md`.
 4. P5: generate records (D23); extract the three functions; migrate
-   mob, player, boss instances onto the core; delete §2.4.
+   mob, player, boss instances onto the core; delete §2.4. D17
+   pre-sub-task (player state enumeration) **done 2026-12-02** — see
+   `identity_reconciliation_p5_player_states.md`. Remaining P5 inputs:
+   the mcxz-generated record file (D23) and the four player rulings in
+   the enumeration doc.
 
 ## 3. Maintainer ruling 2026-12-01: pixel-transit movement (D30)
 

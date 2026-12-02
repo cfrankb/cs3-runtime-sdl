@@ -978,8 +978,8 @@ void EngineHW::drawViewPortDynamic()
 
     for (const auto &sprite : sprites)
     {
-        if (sprite.tileID >= TILES_TOTAL_COUNT || m_animator->isSpecialCase(sprite.tileID))
-            continue; // special cases and sfx draw after fx-back below
+        if (m_animator->isSpecialCase(sprite.tileID))
+            continue; // special cases draw after fx-back below
         const uint16_t j = m_animator->at(sprite.tileID);
         const Tile *tile = j == CAnimator::NO_ANIMZ
                                ? m_tileset_tiles.getTile(sprite.tileID)
@@ -996,8 +996,8 @@ void EngineHW::drawViewPortDynamic()
 
     for (const auto &sprite : sprites)
     {
-        // special case animations and sfx
-        if (sprite.tileID < TILES_TOTAL_COUNT && !m_animator->isSpecialCase(sprite.tileID))
+        // special case animations
+        if (!m_animator->isSpecialCase(sprite.tileID))
             continue; // plain actors drew above fx-back
         const int x = sprite.x - g.mx;
         const int y = sprite.y - g.my;
@@ -1024,7 +1024,7 @@ void EngineHW::drawViewPortDynamic()
 
 void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
 {
-    if (m_tileset_fx.tileCount() == 0)
+    if (m_tileset_fx.tileCount() == 0 && m_tileset_animz.tileCount() == 0)
         return;
     const fxView_t view{viewLeft, viewTop, viewLeft + getWidth(), viewTop + getHeight()};
     std::vector<fxDraw_t> draws;
@@ -1046,7 +1046,11 @@ void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
             SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
             continue; // hint-only entry: no fx frame yet
         }
-        const Tile *tile = m_tileset_fx.getTile(draw.frameID);
+        // classic sfx hosts index the animz tileset (FxSheet); everything
+        // else the sfx.png tileset
+        const Tile *tile = draw.sheet == FX_SHEET_ANIMZ
+                               ? m_tileset_animz.getTile(draw.frameID)
+                               : m_tileset_fx.getTile(draw.frameID);
         if (!tile)
             continue;
         // logical px: drawTile applies SCALE (spec R2)

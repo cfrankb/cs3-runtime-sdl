@@ -57,7 +57,10 @@ namespace GamePrivate
     // after the union split, see actor.h); old saves are rejected.
     // extended fx section added (m_fx save block after the sfx block);
     // old saves are rejected by the version gate (spec N3).
-    constexpr uint32_t ENGINE_VERSION = 0x02010000; // P1: CActor wire coords widened to uint16_t px anchors (D30 R2); old saves rejected.
+    // P1 (D30 R2): CActor wire coords widened to uint16_t px anchors.
+    // C6/P4: classic sfx save section deleted (fx list carries the ported
+    // hosts); old saves are rejected either way.
+    constexpr uint32_t ENGINE_VERSION = 0x02010001;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -168,12 +171,7 @@ bool CGame::fuseBarrel(const Pos &pos)
         {
             barrel.setTTL(BARREL_TTL);
             if (pos.y > 0)
-                m_sfx.emplace_back(sfx_t{
-                    .x = pos.x,
-                    .y = static_cast<int16_t>(pos.y - 1),
-                    .sfxID = SFX_FLAME,
-                    .timeout = SFX_FLAME_TIMEOUT,
-                });
+                spawnFx(FX_SFX_FLAME, pos.x, pos.y - 1);
         }
         return true;
     }
@@ -546,7 +544,6 @@ bool CGame::loadLevel(const GameMode mode)
     resetKeys();
     m_health = DEFAULT_HEALTH;
     spawnMonsters();
-    m_sfx.clear();
     m_fx.clear();
     m_pendingFx.clear(); // transient: dropped on level reset, like m_fx
     resetStats();
@@ -1052,7 +1049,7 @@ int CGame::clearAttr(const uint8_t attr)
         }
         m_map.set(x, y, TILES_BLANK);
         m_map.setAttr(x, y, 0);
-        m_sfx.emplace_back(sfx_t{.x = x, .y = y, .sfxID = SFX_SPARKLE, .timeout = SFX_SPARKLE_TIMEOUT});
+        spawnFx(FX_SFX_SPARKLE, x, y);
     }
     return count;
 }
@@ -1514,16 +1511,8 @@ bool CGame::read(IFile &sfile)
         m_usedItems.emplace_back(pos);
     }
 
-    // load sfx
-    m_sfx.clear();
-    uint16_t sfxCount = 0;
-    _R(&sfxCount, sizeof(sfxCount));
-    for (uint16_t i = 0; i < sfxCount; ++i)
-    {
-        sfx_t sfx;
-        _R(&sfx, sizeof(sfx));
-        m_sfx.emplace_back(std::move(sfx));
-    }
+    // the classic sfx save section was retired with the sfx_t dialect
+    // (C6/P4): the ported hosts live in the fx list below.
 
     // load fx (not duplicated)
     m_fx.clear();
@@ -1644,14 +1633,6 @@ bool CGame::write(IFile &tfile)
     _W(&usedItemCount, sizeof(uint32_t));
     for (const Pos &pos : m_usedItems)
         pos.write(tfile);
-
-    // save sfx
-    if (m_sfx.size() > UINT16_MAX)
-        LOGW("sfx list of %zu exceeds uint16 save field; truncating", m_sfx.size());
-    const uint16_t sfxCount = static_cast<uint16_t>(m_sfx.size());
-    _W(&sfxCount, sizeof(sfxCount));
-    for (const auto &sfx : m_sfx)
-        _W(&sfx, sizeof(sfx));
 
     // save fx (not duplicated)
     if (m_fx.size() > UINT16_MAX)
@@ -1905,36 +1886,6 @@ MapReport CGame::generateMapReport(CMap &map)
 }
 
 /**
- * @brief Get Special effects List
- *
- * @return std::vector<sfx_t>&
- */
-std::vector<sfx_t> &CGame::getSfx()
-{
-    return m_sfx;
-}
-
-/**
- * @brief Purge Expired Special effects
- *
- */
-void CGame::purgeSfx()
-{
-    // maintainer ruling 2026-11-18: a 0 timeout (e.g. restored from a save
-    // record) purges immediately; decrementing it wrapped to 65535 and the
-    // sfx lived ~18 minutes
-    m_sfx.erase(std::remove_if(m_sfx.begin(), m_sfx.end(),
-                               [](auto &sfx)
-                               {
-                                   if (sfx.timeout == 0)
-                                       return true;
-                                   --sfx.timeout;
-                                   return sfx.timeout == 0;
-                               }),
-                m_sfx.end());
-}
-
-/**
  * @brief Get extended fx list
  *
  * @return std::vector<fx_t>&
@@ -2002,7 +1953,7 @@ int CGame::spawnFxPx(const int effectID, const int px, const int py)
 
 /**
  * @brief Advance fx timers and end expired instances (spec I1), firing the
- * table entry's onEnd before erase. Called next to purgeSfx().
+ * table entry's onEnd before erase. Called every gameplay tick.
  *
  */
 void CGame::tickFx()
@@ -2086,6 +2037,10 @@ void CGame::tickFx()
 void CGame::getFxToDraw(const fxView_t &view, const bool front,
                         std::vector<fxDraw_t> &out) const
 {
+    // FX_GLOBAL_PHASE records (classic sfx hosts) take their sequence index
+    // from the animator's global offset: the same clock the retired
+    // calcSpecialFrame/getSpecialFrame path consulted (D19 lockstep)
+    const uint16_t phase = m_animator ? m_animator->offset() : 0;
     for (const auto &fx : m_fx)
     {
         const fxData_t *def = fxDataAt(fx.effectID);
@@ -2097,8 +2052,9 @@ void CGame::getFxToDraw(const fxView_t &view, const bool front,
         if (!fx.isWithin(view.left - def->w / 2, view.top - def->h / 2,
                          view.right + def->w / 2, view.bottom + def->h / 2))
             continue;
-        const uint16_t frameID = fxFrameIndex(fx, *def, layer);
-        out.emplace_back(fxDraw_t{fx.x, fx.y, frameID, fx.ox, fx.oy, false});
+        const uint16_t frameID = fxFrameIndex(fx, *def, layer, phase);
+        out.emplace_back(fxDraw_t{fx.x, fx.y, frameID, fx.ox, fx.oy, false,
+                                   static_cast<uint8_t>(def->sheet)});
     }
 
     // telegraph hints: pending strikes warn their target tile (red rect

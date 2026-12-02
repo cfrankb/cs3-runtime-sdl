@@ -50,8 +50,7 @@ struct MapReport
 struct bulletData_t
 {
     uint8_t sound;
-    Sfx sfxID;
-    uint16_t sfxTimeOut;
+    uint16_t fxID; // g_fxData id (legacy sfx host); ttl comes from the table
 };
 
 struct scan_t
@@ -155,7 +154,6 @@ public:
     CActor &getMonster(int i);       // contract (2026-11-18 ruling): caller owns bounds checking against getMonsters().size()
     std::vector<CBoss> &getBosses(); // public so tests can inject bosses (see t_game_ai)
     void rebuildMonsterGrid();       // public so tests can sync the grid after getMonsters() injection
-    std::vector<sfx_t> &getSfx();
     void playSound(const int id) const;
     void playTileSound(const int tileID) const;
     void setLives(const int lives);
@@ -168,7 +166,6 @@ public:
     void parseHints(const char *data);
     int getEvent();
     void clearEvents();
-    void purgeSfx();
     std::vector<fx_t> &getFx();
     int spawnFx(const int effectID, const int tileX, const int tileY);
     int spawnFxPx(const int effectID, const int px, const int py);
@@ -257,7 +254,6 @@ private:
     std::vector<Event> m_events;
     std::vector<CActor> m_monsters;
     std::vector<CBoss> m_bosses;
-    std::vector<sfx_t> m_sfx;
     std::vector<fx_t> m_fx;
     std::vector<pendingFx_t> m_pendingFx; // telegraph countdowns; not saved
     uint32_t m_fxTick = 0;                // free-running fx clock (poison aura); not saved

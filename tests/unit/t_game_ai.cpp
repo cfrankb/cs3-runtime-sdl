@@ -81,7 +81,7 @@ namespace
         g_game->getMonsters().clear();
         g_game->getMonsters().reserve(16); // keep CActor& refs stable across spawn()
         g_game->getBosses().clear();
-        g_game->getSfx().clear();
+        g_game->getFx().clear();
         g_game->resetStats();
         g_game->player().move(MAP_SIZE - 1, MAP_SIZE - 1);
         g_game->rebuildMonsterGrid(); // flush stale entries of cleared actors
@@ -868,10 +868,10 @@ namespace
             LOGE("barrel blast: survivors %zu; expecting 1", g_game->getMonsters().size());
             return false;
         }
-        if (CGame::getMap().at(5, 5) != TILES_BARREL2EX || g_game->getSfx().empty())
+        if (CGame::getMap().at(5, 5) != TILES_BARREL2EX || g_game->getFx().empty())
         {
-            LOGE("barrel blast: tile 0x%.2x, %zu sfx",
-                 CGame::getMap().at(5, 5), g_game->getSfx().size());
+            LOGE("barrel blast: tile 0x%.2x, %zu fx",
+                 CGame::getMap().at(5, 5), g_game->getFx().size());
             return false;
         }
         return true;

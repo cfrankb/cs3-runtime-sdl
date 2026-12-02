@@ -39,7 +39,7 @@
 #include "t_game.h"
 
 // CGame rule tests for game.cpp: save signature validation, key inventory,
-// sfx purge, scanPos/granular probing and level closure branches.
+// legacy fx ttl, scanPos/granular probing and level closure branches.
 // Mutates the CGame singleton; leaves map/g_layerdata/keys restored.
 
 namespace
@@ -49,7 +49,7 @@ namespace
     // mirrors the file-local GAME_SIGNATURE/ENGINE_VERSION in game.cpp;
     // a save-format bump must update this (and the format docs) together
     constexpr char EXPECTED_SIGNATURE[5] = {'C', 'S', '3', 'b'};
-    constexpr uint32_t EXPECTED_VERSION = 0x02010000;
+    constexpr uint32_t EXPECTED_VERSION = 0x02010001;
 
     // mirrors the CLOSURE_TIMER constant in game.cpp
     constexpr int CLOSURE_TIMER = 7;
@@ -64,7 +64,7 @@ namespace
         map.resize(MAP_SIZE, MAP_SIZE, TILES_BLANK, true);
         g_game->getMonsters().clear();
         g_game->getBosses().clear();
-        g_game->getSfx().clear();
+        g_game->getFx().clear();
         g_game->resetStats();
         g_game->clearEvents();
         g_game->player().move(MAP_SIZE - 1, MAP_SIZE - 1);
@@ -271,29 +271,32 @@ namespace
         return true;
     }
 
-    bool testPurgeSfx()
+    bool testLegacyFxTtl()
     {
+        // the "static + ttl" corner the C6/P4 sfx port leans on: tickFx
+        // must end legacy host instances on the same tick boundary the
+        // retired purgeSfx countdown used (timeout/ttl T lives T ticks,
+        // erased before the draw of tick T+1)
         resetWorld();
-        auto &sfx = g_game->getSfx();
-        sfx.push_back({1, 1, SFX_SPARKLE, 1});
-        sfx.push_back({2, 2, SFX_SPARKLE, 2});
-        sfx.push_back({3, 3, SFX_SPARKLE, 3});
-        g_game->purgeSfx();
-        if (sfx.size() != 2 || sfx[0].timeout != 1 || sfx[1].timeout != 2)
+        g_game->spawnFx(FX_SFX_EXPLOSION1, 1, 1);
+        g_game->spawnFx(FX_SFX_EXPLOSION5, 2, 2);
+        auto &fx = g_game->getFx();
+        if (fx.size() != 2)
         {
-            LOGE("purgeSfx: first purge left %zu effects", sfx.size());
+            LOGE("legacy fx ttl: %zu spawned", fx.size());
             return false;
         }
-        g_game->purgeSfx();
-        if (sfx.size() != 1 || sfx[0].x != 3)
+        for (int i = 0; i < 9; ++i)
+            g_game->tickFx();
+        if (fx.size() != 2)
         {
-            LOGE("purgeSfx: second purge left %zu effects", sfx.size());
+            LOGE("legacy fx ttl: %zu alive after 9 ticks", fx.size());
             return false;
         }
-        g_game->purgeSfx();
-        if (!sfx.empty())
+        g_game->tickFx();
+        if (!fx.empty())
         {
-            LOGE("purgeSfx: final purge left %zu effects", sfx.size());
+            LOGE("legacy fx ttl: %zu alive at ttl", fx.size());
             return false;
         }
         return true;
@@ -708,7 +711,7 @@ bool test_game()
            testCountWithinBudget() &&
            testMapTileSanitiser() &&
            testAddKey() &&
-           testPurgeSfx() &&
+           testLegacyFxTtl() &&
            testScanPos() &&
            testGranularSolid() &&
            testClosureDeath() &&

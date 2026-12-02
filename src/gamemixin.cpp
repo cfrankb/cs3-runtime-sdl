@@ -125,22 +125,8 @@ void CGameMixin::gatherSprites(std::vector<sprite_t> &sprites, const cameraConte
                 });
         }
     }
-
-    const std::vector<sfx_t> &sfxAll = m_game->getSfx();
-    for (const auto &sfx : sfxAll)
-    {
-        if (sfx.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy))
-        {
-            sprites.emplace_back(sprite_t{
-                .x = sfx.x,
-                .y = sfx.y,
-                .tileID = sfx.sfxID,
-                .aim = AIM_NONE,
-                .attr = 0,
-                .frame = 0,
-            });
-        }
-    }
+    // classic sfx no longer rides the sprite_t pipeline (C6/P4): its hosts
+    // are fx instances drawn by drawFx
 }
 
 // telegraph hint tint and the main-layer tile routing moved to EngineSW
@@ -430,7 +416,6 @@ void CGameMixin::manageGamePlay()
         game.manageMonsters(m_ticks);
         game.manageBosses(m_ticks);
         game.manageSpawns(m_ticks);
-        game.purgeSfx();
         game.tickFx();
     }
     const uint16_t exitKey = m_game->getMap().states().getU(POS_EXIT);

@@ -91,7 +91,7 @@ void CGame::manageSpawns(const uint32_t ticks)
             m_monsters.emplace_back(std::move(actor));
             int index = m_monsters.size() - 1;
             updateMonsterGrid(m_monsters[index], index);
-            m_sfx.emplace_back(sfx_t{.x = spawn.x, .y = spawn.y, .sfxID = SFX_SPARKLE, .timeout = SFX_SPARKLE_TIMEOUT});
+            spawnFx(FX_SFX_SPARKLE, spawn.x, spawn.y);
         }
     }
 }
@@ -287,7 +287,7 @@ void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
                              {
                                  queueRespawn(i);
                                  game->deleteMonster(i);
-                                 game->getSfx().emplace_back(sfx_t{pos.x, pos.y, SFX_EXPLOSION6, SFX_EXPLOSION6_TIMEOUT});
+                                 game->spawnFx(FX_SFX_EXPLOSION6, pos.x, pos.y);
                                  map.set(pos.x, pos.y, TILES_BLANK);
                              } //
                          });
@@ -490,7 +490,7 @@ void CGame::manageMonsters(const uint32_t ticks)
         }
         else if (actor.type() == TYPE_FIREBALL)
         {
-            handleBullet(actor, def, i, {.sound = SOUND_HIT2, .sfxID = SFX_EXPLOSION1, .sfxTimeOut = SFX_EXPLOSION1_TIMEOUT}, deletedMonsters);
+            handleBullet(actor, def, i, {.sound = SOUND_HIT2, .fxID = FX_SFX_EXPLOSION1}, deletedMonsters);
         }
         else if (actor.type() == TYPE_BOULDER)
         {
@@ -498,7 +498,7 @@ void CGame::manageMonsters(const uint32_t ticks)
         }
         else if (actor.type() == TYPE_LIGHTNING_BOLT)
         {
-            handleBullet(actor, def, i, {.sound = SOUND_HIT2, .sfxID = SFX_EXPLOSION7, .sfxTimeOut = SFX_EXPLOSION7_TIMEOUT}, deletedMonsters);
+            handleBullet(actor, def, i, {.sound = SOUND_HIT2, .fxID = FX_SFX_EXPLOSION7}, deletedMonsters);
         }
         else if (actor.type() == TYPE_BARREL)
         {
@@ -854,13 +854,13 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                         // kill mob monsters: the cell already holds ground
                         // (identity left the stamp with P0), nothing to restore
                         deletedMonsters.emplace(id);
-                        m_sfx.emplace_back(sfx_t{x, y, SFX_EXPLOSION0, SFX_EXPLOSION0_TIMEOUT});
+                        spawnFx(FX_SFX_EXPLOSION0, x, y);
                     }
                     else if (actor.type() == TYPE_ICECUBE)
                     {
                         // melt icecubes
                         deletedMonsters.emplace(id);
-                        m_sfx.emplace_back(sfx_t{x, y, SFX_EXPLOSION6, SFX_EXPLOSION6_TIMEOUT});
+                        spawnFx(FX_SFX_EXPLOSION6, x, y);
                     }
                 }
             }
@@ -920,12 +920,7 @@ void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::se
     {
         // if barrel is exploding
         const Pos pos = actor.pos();
-        m_sfx.emplace_back(sfx_t{
-            .x = pos.x,
-            .y = pos.y,
-            .sfxID = SFX_EXPLOSION5,
-            .timeout = SFX_EXPLOSION5_TIMEOUT,
-        });
+        spawnFx(FX_SFX_EXPLOSION5, pos.x, pos.y);
         spawnFx(FX_SMOKE_BOMB, pos.x, pos.y);
         deletedMonsters.emplace(i);
         queueRespawn(actor);
@@ -969,12 +964,7 @@ void CGame::handleBullet(CActor &actor, const TileDef &def, const int i, const b
         playSound(bullet.sound);
         // remove actor/ set to be deleted: its cell already holds ground (P0)
         deletedMonsters.insert(i);
-        m_sfx.emplace_back(sfx_t{
-            .x = actor.x(),
-            .y = actor.y(),
-            .sfxID = bullet.sfxID,
-            .timeout = bullet.sfxTimeOut,
-        });
+        spawnFx(bullet.fxID, actor.x(), actor.y());
         if (CGame::translate(Pos{actor.x(), actor.y()}, aim) == actor.pos())
             // aim blocked (wall/edge): the bullet did not advance onto a tile
             return;
@@ -991,7 +981,7 @@ void CGame::handleBullet(CActor &actor, const TileDef &def, const int i, const b
             {
                 queueRespawn(victim);
                 deletedMonsters.insert(victim);
-                m_sfx.emplace_back(sfx_t{.x = pos.x, .y = pos.y, .sfxID = SFX_EXPLOSION6, .timeout = SFX_EXPLOSION6_TIMEOUT});
+                spawnFx(FX_SFX_EXPLOSION6, pos.x, pos.y);
                 m_map.set(pos.x, pos.y, TILES_BLANK);
             }
         }
@@ -1011,7 +1001,7 @@ void CGame::handleBullet(CActor &actor, const TileDef &def, const int i, const b
             {
                 queueRespawn(victim);
                 deletedMonsters.insert(victim);
-                m_sfx.emplace_back(sfx_t{.x = pos.x, .y = pos.y, .sfxID = SFX_EXPLOSION1, .timeout = SFX_EXPLOSION1_TIMEOUT});
+                spawnFx(FX_SFX_EXPLOSION1, pos.x, pos.y);
                 m_map.set(pos.x, pos.y, TILES_BLANK);
             }
         }

@@ -56,7 +56,6 @@ namespace
         map.resize(MAP_SIZE, MAP_SIZE, TILES_BLANK, true);
         g_game->getMonsters().clear();
         g_game->getBosses().clear();
-        g_game->getSfx().clear();
         g_game->getFx().clear();
         g_game->resetStats();
         g_game->clearEvents();
@@ -396,9 +395,8 @@ bool test_fx_save_roundtrip()
                           .onEnd = [](CGame &, const fx_t &) { ++g_endCount; }});
     g_game->spawnFx(id, 3, 4);
     g_game->spawnFxPx(id, 150, 160);
-    // a classic sfx alongside: its section must survive untouched
-    g_game->getSfx().push_back(sfx_t{.x = 9, .y = 11, .sfxID = SFX_SPARKLE,
-                                     .timeout = SFX_SPARKLE_TIMEOUT});
+    // a classic sfx host alongside (C6/P4): it rides the fx section now
+    g_game->spawnFx(FX_SFX_SPARKLE, 9, 11);
 
     CFileMem mem;
     if (!mem.open("tests/out/fx-save.dat", "rw+"))
@@ -416,7 +414,6 @@ bool test_fx_save_roundtrip()
     // mutate live state before restore
     g_game->getFx().clear();
     g_game->spawnFxPx(id, 1, 1);
-    g_game->getSfx().clear();
 
     if (!g_game->read(mem))
     {
@@ -426,7 +423,7 @@ bool test_fx_save_roundtrip()
     }
     mem.close();
 
-    if (!checkEq(static_cast<long>(g_game->getFx().size()), 2, "restored fx count"))
+    if (!checkEq(static_cast<long>(g_game->getFx().size()), 3, "restored fx count"))
         return false;
     const fx_t &a = g_game->getFx()[0];
     const fx_t &b = g_game->getFx()[1];
@@ -437,17 +434,16 @@ bool test_fx_save_roundtrip()
         !checkEq(b.ox, -1, "restored b.ox") || !checkEq(b.oy, -1, "restored b.oy"))
         return false;
 
-    // classic sfx section unaffected
-    if (!checkEq(static_cast<long>(g_game->getSfx().size()), 1, "restored sfx count"))
-        return false;
-    const sfx_t &sfx = g_game->getSfx()[0];
-    if (!checkEq(sfx.x, 9, "restored sfx.x") || !checkEq(sfx.y, 11, "restored sfx.y") ||
-        !checkEq(sfx.timeout, SFX_SPARKLE_TIMEOUT, "restored sfx.timeout"))
+    // the classic sfx host restored inside the fx section
+    const fx_t &host = g_game->getFx()[2];
+    if (!checkEq(host.effectID, FX_SFX_SPARKLE, "restored host effectID") ||
+        !checkEq(host.ox, 9, "restored host ox") || !checkEq(host.oy, 11, "restored host oy"))
         return false;
 
-    // restored instances still end through the table onEnd (4 frames * speed 1)
+    // restored instances still end through the table onEnd (4 frames * speed 1);
+    // the sparkle host survives (ttl 200)
     tick(4);
-    return checkEq(static_cast<long>(g_game->getFx().size()), 0, "restored fx erased") &&
+    return checkEq(static_cast<long>(g_game->getFx().size()), 1, "restored host survives") &&
            checkEq(g_endCount, 2, "restored fx onEnd count");
 }
 

@@ -190,11 +190,6 @@ bool test_engine_gather_sprites()
     monsters.emplace_back(1, 1);            // in viewport, blank tileID
     game->rebuildMonsterGrid();
 
-    auto &sfx = game->getSfx();
-    sfx.clear();
-    sfx.push_back({3, 1, static_cast<Sfx>(MIN_SFX + 1), 10}); // inside
-    sfx.push_back({9, 9, static_cast<Sfx>(MIN_SFX + 2), 10}); // outside
-
     TestEngine engine;
     engine.attach(game, nullptr, game->getAnimator(), nullptr);
     engine.resize(64, 48); // 4 cols x 3 rows visible
@@ -204,24 +199,17 @@ bool test_engine_gather_sprites()
     engine.gatherSprites(sprites, ctx);
 
     monsters.clear();
-    sfx.clear();
     game->rebuildMonsterGrid();
 
-    if (sprites.size() != 2)
+    if (sprites.size() != 1)
     {
-        LOGE("gatherSprites kept %zu sprites; expecting 2", sprites.size());
+        LOGE("gatherSprites kept %zu sprites; expecting 1", sprites.size());
         return false;
     }
     if (sprites[0].tileID != TILES_ZOMBIE || sprites[0].x != 2 || sprites[0].y != 2)
     {
         LOGE("gatherSprites monster sprite (%d,%d) tile 0x%x", sprites[0].x,
              sprites[0].y, sprites[0].tileID);
-        return false;
-    }
-    if (sprites[1].tileID != MIN_SFX + 1 || sprites[1].x != 3 || sprites[1].y != 1)
-    {
-        LOGE("gatherSprites sfx sprite (%d,%d) tile 0x%x", sprites[1].x,
-             sprites[1].y, sprites[1].tileID);
         return false;
     }
 

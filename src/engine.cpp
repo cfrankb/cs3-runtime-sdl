@@ -405,22 +405,6 @@ void Engine::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t
                 });
         }
     }
-
-    const std::vector<sfx_t> &sfxAll = m_game->getSfx();
-    for (const auto &sfx : sfxAll)
-    {
-        if (sfx.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy))
-        {
-            sprites.emplace_back(sprite_t{
-                .x = sfx.x,
-                .y = sfx.y,
-                .tileID = sfx.sfxID,
-                .aim = AIM_NONE,
-                .attr = 0,
-                .frame = 0,
-            });
-        }
-    }
 }
 
 Engine::message_t Engine::getEventText(const int baseY)

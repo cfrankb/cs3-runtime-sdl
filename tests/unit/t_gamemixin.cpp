@@ -622,7 +622,8 @@ bool test_gamemixin_frames_routing()
         }
     }
 
-    // gatherSprites: monsters on special tiles + sfx inside the viewport
+    // gatherSprites: monsters on special tiles inside the viewport (classic
+    // sfx no longer rides this pipeline, C6/P4)
     rt.setWidth(64);
     rt.setHeight(48);
     map.clear();
@@ -635,22 +636,15 @@ bool test_gamemixin_frames_routing()
     monsters.back().setTileID(TILES_ZOMBIE);     // identity lives in the actor (P0)
     monsters.emplace_back(5, 5, TYPE_MONSTERV3); // out of viewport
     monsters.back().setTileID(TILES_ZOMBIE);
-    auto &sfx = game.getSfx();
-    sfx.clear();
-    sfx.push_back({3, 1, static_cast<Sfx>(MIN_SFX + 1), 10}); // inside
-    sfx.push_back({9, 9, static_cast<Sfx>(MIN_SFX + 2), 10}); // outside
 
     std::vector<TestRuntime::sprite_t> sprites;
     const TestRuntime::cameraContext_t ctx{0, 0, 0, 0};
     rt.gatherSprites(sprites, ctx);
     monsters.clear();
-    sfx.clear();
-    if (sprites.size() != 2)
+    if (sprites.size() != 1)
         return fail("gather sprite count");
     if (sprites[0].tileID != TILES_ZOMBIE || sprites[0].x != 2 || sprites[0].y != 2)
         return fail("gather monster sprite");
-    if (sprites[1].aim != AIM_NONE || sprites[1].x != 3)
-        return fail("gather sfx sprite");
 
     game.resetStats();
     game.setUserID(userIDBefore);
@@ -674,7 +668,7 @@ bool test_gamemixin_viewports()
     map.getMainLayer()->set(0, 0, TILES_BRICKS);
     map.getMainLayer()->set(1, 1, TILES_BRICKS_2);
     game.getMonsters().clear();
-    game.getSfx().clear();
+    game.getFx().clear();
     game.getBosses().clear();
     // the player always draws at their position now (P0): park them in a
     // cell outside every viewport this suite renders
@@ -841,7 +835,7 @@ bool test_gamemixin_screen()
     map.resize(10, 10, TILES_BLANK, true);
     map.getMainLayer()->set(0, 0, TILES_BRICKS);
     game.getMonsters().clear();
-    game.getSfx().clear();
+    game.getFx().clear();
     game.getBosses().clear();
     game.player().setPos(Pos{0, 0});
     if (game.health() <= 0)
@@ -1787,7 +1781,7 @@ bool test_gamemixin_fx_draw()
     map.resize(10, 10, TILES_BLANK, true);
     game.getMonsters().clear();
     game.getBosses().clear();
-    game.getSfx().clear();
+    game.getFx().clear();
     game.getFx().clear();
     // the player always draws at their position now (P0): keep them outside
     // every viewport this suite renders

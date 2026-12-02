@@ -9,6 +9,16 @@ mechanics consumed via the boss-skill registry — see
 Complements the classic `sfx_t` (16px tile-aligned, `src/gamesfx.h`), which is
 **frozen**. Extended FX adds:
 
+> **Superseded 2026-12-02 (C6/P4, plan `docs/plans/identity_reconciliation.md`
+> §2):** the classic `sfx_t` dialect was deleted. Its seven effects live in
+> `g_fxData` as `FxSfx` ids (`FX_SFX_SPARKLE .. FX_SFX_FLAME`, appended past
+> `MAX_FX`): 16px entries on the animz frameset (`FxSheet` `FX_SHEET_ANIMZ`)
+> with `FX_REPEATABLE | FX_GLOBAL_PHASE` (frame phase = `CAnimator::offset() %
+> count`, the animator lockstep the retired `calcSpecialFrame` path consulted)
+> and the old `SfxTimeout` constants as `ttl`. Every statement below that
+> treats classic sfx as a live companion (I1 call site, N1/N2 save layout,
+> C1) is superseded; the fx core itself is unchanged.
+
 - varying frame sizes (32x32, 32x48, 48x48, ...) taken from the frames themselves,
 - multi-frame animation sequences on a dedicated sprite sheet,
 - up to two layers per sequence: **back** (drawn before actors) and
@@ -216,7 +226,9 @@ no-ops; `getTile()`/`operator[]` are already null-safe.
   `uint16_t`, then raw 12-byte `fx_t` records, same `_W(&fx, sizeof(fx))`
   convention as the sfx block, see `docs/audits/game.cpp.audit.md` L40).
   `fx_t` is pure POD, so there is no runtime state to restore.
-- N2. Classic `sfx_t` section and its read path are **untouched**.
+- N2. ~~Classic `sfx_t` section and its read path are **untouched**.~~
+  Superseded 2026-12-02 (C6/P4): the sfx section was deleted; its records
+  became `m_fx` entries. `ENGINE_VERSION` re-bumped to `0x02010001`.
 - N3. `ENGINE_VERSION` (`src/game.cpp` L58, bumped to `(0x0200<<16)+0x0012`
   with this implementation) and the mirrored `EXPECTED_VERSION` (`tests/t_game.cpp` L52) are bumped
   together, per AGENTS.md BUG-H12 rule. Old saves stay rejected by the existing
@@ -240,8 +252,11 @@ no-ops; `getTile()`/`operator[]` are already null-safe.
 
 ## 6. Compatibility
 
-- C1. `sfx_t`, the `Sfx`/`SfxTimeout` enums, `CAnimator` special-case path, and
-  the classic draw paths are not modified.
+- C1. ~~`sfx_t`, the `Sfx`/`SfxTimeout` enums, `CAnimator` special-case path,
+  and the classic draw paths are not modified.~~ Superseded 2026-12-02
+  (C6/P4): `sfx_t`/`Sfx`/`SfxTimeout`, the sfx rows of `g_animzSeq` and the
+  ≥`0xf0` tile-id draw branches were deleted; the mob special-case path is
+  untouched.
 - C2. `fx_t` is additive state; nothing is removed or retyped from existing
   serialized structures.
 

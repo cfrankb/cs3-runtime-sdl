@@ -676,7 +676,7 @@ void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
 
 void EngineSW::drawFx(CFrame &bitmap, const bool front, const int viewLeft, const int viewTop)
 {
-    if (!m_fxSheet)
+    if (!m_fxSheet && !m_ctx.m_animz)
         return;
     const fxView_t view{viewLeft, viewTop, viewLeft + getWidth(), viewTop + getHeight()};
     std::vector<fxDraw_t> draws;
@@ -688,7 +688,16 @@ void EngineSW::drawFx(CFrame &bitmap, const bool front, const int viewLeft, cons
             tintTelegraphTile(bitmap, draw.ox, draw.oy, viewLeft, viewTop);
             continue; // hint-only entry: no fx frame yet
         }
-        CFrame *frame = (*m_fxSheet)[draw.frameID];
+        // classic sfx hosts index the animz frameset (FxSheet); everything
+        // else the sfx.png sheet
+        CFrame *frame = nullptr;
+        if (draw.sheet == FX_SHEET_ANIMZ)
+        {
+            if (m_ctx.m_animz)
+                frame = (*m_ctx.m_animz)[draw.frameID];
+        }
+        else if (m_fxSheet)
+            frame = (*m_fxSheet)[draw.frameID];
         if (!frame)
             continue;
         // anchor = frame center; frames exceed TILE_SIZE and may hang off
@@ -929,8 +938,8 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 
     for (const auto &sprite : sprites)
     {
-        if (sprite.tileID >= TILES_TOTAL_COUNT || m_ctx.m_animator->isSpecialCase(sprite.tileID))
-            continue; // special cases and sfx draw after fx-back below
+        if (m_ctx.m_animator->isSpecialCase(sprite.tileID))
+            continue; // special cases draw after fx-back below
         const uint16_t j = m_ctx.m_animator->at(sprite.tileID);
         CFrame *tile = j == CAnimator::NO_ANIMZ ? (*m_tiles)[sprite.tileID] : (*m_ctx.m_animz)[j];
         if (!tile)
@@ -950,8 +959,8 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 
     for (const auto &sprite : sprites)
     {
-        // special case animations and sfx
-        if (sprite.tileID < TILES_TOTAL_COUNT && !m_ctx.m_animator->isSpecialCase(sprite.tileID))
+        // special case animations
+        if (!m_ctx.m_animator->isSpecialCase(sprite.tileID))
             continue; // plain actors drew above fx-back
         rect_t rect;
         int px = 0;
