@@ -76,7 +76,6 @@ public:
     using CRuntime::centerCamera;
     using CRuntime::clearKeyStates;
     using CRuntime::enableHiScore;
-    using CRuntime::gatherSprites;
     using CRuntime::handleFunctionKeys;
     using CRuntime::handleFunctionKeys_Game;
     using CRuntime::handleFunctionKeys_General;
@@ -629,7 +628,7 @@ bool test_gamemixin_frames_routing()
         }
     }
 
-    // gatherSprites: monsters on special tiles inside the viewport (classic
+    // gatherActors: monsters on special tiles inside the viewport (classic
     // sfx no longer rides this pipeline, C6/P4)
     rt.setWidth(64);
     rt.setHeight(48);
@@ -646,7 +645,9 @@ bool test_gamemixin_frames_routing()
 
     std::vector<TestRuntime::sprite_t> sprites;
     const TestRuntime::cameraContext_t ctx{0, 0, 0, 0};
-    rt.gatherSprites(sprites, ctx);
+    // single shared body (P5c): Engine::gatherActors; the mixin's view
+    // geometry here is 64x48 => 4 cols x 3 rows
+    Engine::gatherActors(sprites, game, map, 4, 3, ctx);
     monsters.clear();
     if (sprites.size() != 1)
         return fail("gather sprite count");

@@ -928,11 +928,12 @@ void EngineHW::drawViewPortDynamic()
     // mobs and sfx keep the overlay slot below.
 
     std::vector<sprite_t> sprites;
-    gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
+    gatherActors(sprites, *m_game, m_game->getMap(), g.cols, g.rows,
+                 {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
 
     const CActor &player = m_game->playerConst();
     // P3: gather/draw on the world-px draw position (transit may trail the
-    // committed cell one tile, same rule as gatherSprites)
+    // committed cell one tile, same rule as gatherActors)
     const bool playerInView =
         player.isWithin(g.mx, g.my, g.mx + g.cols + g.ox, g.my + g.rows + g.oy) ||
         ((player.pxDrawX() >> 4) >= g.mx && (player.pxDrawX() >> 4) <= g.mx + g.cols + g.ox &&

@@ -203,27 +203,14 @@ protected:
     uint8_t m_keyStates[Key_Count];
     uint8_t m_keyRepeters[Key_Count];
 
-    struct cameraContext_t
-    {
-        int mx;
-        int ox;
-        int my;
-        int oy;
-    };
+    // single-home the gather types (P5c): the mixin used to redeclare
+    // mirrors of Engine::cameraContext_t / Engine::sprite_t; EngineSW's
+    // using-aliases then resolve to the same types as the base.
+    using cameraContext_t = Engine::cameraContext_t;
 
     using viewGeometry_t = Engine::viewGeometry_t;
 
-    struct sprite_t
-    {
-        // P3 (D30 R3): world-px draw position (CActor::pxDraw*), no longer
-        // a tile index (mirrors Engine::sprite_t)
-        int16_t x;
-        int16_t y;
-        uint16_t tileID;
-        uint8_t aim;
-        uint8_t attr;
-        uint8_t frame;
-    };
+    using sprite_t = Engine::sprite_t;
 
     using visualCues_t = Engine::visualCues_t;
 
@@ -325,7 +312,6 @@ protected:
     // live dynamic-viewport geometry from mixin state (m_cx/m_cy,
     // _WIDTH/_HEIGHT, current map)
     viewGeometry_t viewGeometry() const;
-    void gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context);
     void beginLevelIntro(CGame::GameMode mode);
     void clearVisualStates();
     void initUI();

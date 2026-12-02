@@ -292,6 +292,23 @@ into `CBoss::currentFrame()` before P5 (aims3-mirror plan).
    the core); the shrunk §2.4 deletions (`drawFx`/`tile2Frame`
    frame-math internals; `m_fxTick`, per-system loops). mcxz/D23
    shrinks from a design dependency to a table-data refresh.
+   4c. **Gather merge LANDED 2026-12-02 — P5 CLOSED.**
+       `Engine::gatherActors` (public static, like `calcViewGeometry` —
+       `CGameMixin` is not a derived class) is now the one
+       monster-gather body; the `CGameMixin::gatherSprites` and
+       `Engine::gatherSprites` twins and the `EngineSW` delegate are
+       deleted, and `CGameMixin::sprite_t`/`cameraContext_t` became
+       using-aliases of the Engine types (the "mirrors" comment is
+       gone). Callers pass their own `viewGeometry` bounds (mixin
+       `m_cx/m_cy` on SW, mirrored `m_state` on HW). No wire change.
+       §2.4 closeout audit: every remaining kill-list name is either
+       deleted, ruled out by the mcxz boundary, or load-bearing and
+       stays — `tile2Frame`/`getMainLayerTile` are pure ground-tile
+       routing since P0 stripped the `TILES_ANNIE2` stamp branch (no
+       frame-math left to migrate), and `m_fxTick` still drives the
+       in-code `drawFx` poison-aura layer (game.cpp), which no
+       external-tool input governs. P5 exit is therefore the
+       migration's completion, not further deletions.
 
 ## 3. Maintainer ruling 2026-12-01: pixel-transit movement (D30)
 

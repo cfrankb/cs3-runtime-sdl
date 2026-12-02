@@ -94,48 +94,6 @@ CGameMixin::viewGeometry_t CGameMixin::viewGeometry() const
                                     map.width(), map.height());
 }
 
-void CGameMixin::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context)
-{
-    CGame &game = *m_game;
-    CMap *map = &m_game->getMap();
-    const viewGeometry_t g = viewGeometry();
-    const int &mx = context.mx;
-    const int &ox = context.ox;
-    const int &my = context.my;
-    const int &oy = context.oy;
-    const std::vector<CActor> &monsters = game.getMonsters();
-    for (const auto &monster : monsters)
-    {
-        // identity travels with the actor (P0); every visible monster is
-        // gathered and the backends split plain vs special-case draw passes
-        const uint16_t tileID = monster.tileID();
-        // P3 (D30 R3): gathered position is the world-px draw position; a
-        // transiting actor's px can reach the view while its committed cell
-        // is still one outside, so gather on either cell.
-        const int drawCX = monster.pxDrawX() >> 4;
-        const int drawCY = monster.pxDrawY() >> 4;
-        if (tileID != TILES_BLANK &&
-            (monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy) ||
-             (drawCX >= mx && drawCX <= mx + g.cols + ox &&
-              drawCY >= my && drawCY <= my + g.rows + oy)))
-        {
-            const Pos pos = monster.pos();
-            const uint8_t attr = map->getAttr(pos.x, pos.y);
-            sprites.emplace_back(
-                sprite_t{
-                    .x = static_cast<int16_t>(monster.pxDrawX()),
-                    .y = static_cast<int16_t>(monster.pxDrawY()),
-                    .tileID = tileID,
-                    .aim = monster.getAim(),
-                    .attr = attr,
-                    .frame = monster.frame(),
-                });
-        }
-    }
-    // classic sfx no longer rides the sprite_t pipeline (C6/P4): its hosts
-    // are fx instances drawn by drawFx
-}
-
 // telegraph hint tint and the main-layer tile routing moved to EngineSW
 // (they render into the backend's bitmap).
 

@@ -111,7 +111,6 @@ public:
     // protected seam exposure (t_gamemixin pattern)
     using Engine::bossDraw_t;
     using Engine::cameraContext_t;
-    using Engine::gatherSprites;
     using Engine::getEventText;
     using Engine::message_t;
     using Engine::planBossDraw;
@@ -200,20 +199,20 @@ bool test_engine_gather_sprites()
 
     std::vector<TestEngine::sprite_t> sprites;
     const TestEngine::cameraContext_t ctx{0, 0, 0, 0};
-    engine.gatherSprites(sprites, ctx);
+    engine.gatherActors(sprites, *game, game->getMap(), 4, 3, ctx);
 
     monsters.clear();
     game->rebuildMonsterGrid();
 
     if (sprites.size() != 1)
     {
-        LOGE("gatherSprites kept %zu sprites; expecting 1", sprites.size());
+        LOGE("gatherActors kept %zu sprites; expecting 1", sprites.size());
         return false;
     }
     // P3 (D30 R3): sprite coords are world px (tile << 4 for idle actors)
     if (sprites[0].tileID != TILES_ZOMBIE || sprites[0].x != 2 * 16 || sprites[0].y != 2 * 16)
     {
-        LOGE("gatherSprites monster sprite (%d,%d) tile 0x%x", sprites[0].x,
+        LOGE("gatherActors monster sprite (%d,%d) tile 0x%x", sprites[0].x,
              sprites[0].y, sprites[0].tileID);
         return false;
     }
@@ -221,10 +220,10 @@ bool test_engine_gather_sprites()
     // empty viewport keeps nothing
     std::vector<TestEngine::sprite_t> none;
     const TestEngine::cameraContext_t farCtx{100, 0, 100, 0};
-    engine.gatherSprites(none, farCtx);
+    engine.gatherActors(none, *game, game->getMap(), 4, 3, farCtx);
     if (!none.empty())
     {
-        LOGE("gatherSprites kept %zu sprites off-screen", none.size());
+        LOGE("gatherActors kept %zu sprites off-screen", none.size());
         return false;
     }
     return true;

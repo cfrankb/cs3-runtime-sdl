@@ -464,13 +464,15 @@ Engine::viewGeometry_t Engine::calcViewGeometry(const int cx, const int cy,
     return g;
 }
 
-void Engine::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context)
+// §2.2 gather(), actor dialect (identity_reconciliation.md P5c): the one
+// monster-gather body the backends share. Bounds come from the caller's
+// viewGeometry (the mixin's own m_cx/m_cy on the SW path, the mirrored
+// m_state on HW); game is passed in — EngineSW shadows Engine::m_game
+// with a reference to the mixin's pointer (same rule as
+// resolvePlayerFrame). Classic sfx no longer rides this pipeline (C6/P4).
+void Engine::gatherActors(std::vector<sprite_t> &sprites, CGame &game, const CMap &map,
+                          const int cols, const int rows, const cameraContext_t &context)
 {
-    CGame &game = *m_game;
-    CMap *map = &m_game->getMap();
-    const viewGeometry_t g = calcViewGeometry(m_state.m_cx, m_state.m_cy,
-                                              getWidth(), getHeight(),
-                                              map->width(), map->height());
     const int &mx = context.mx;
     const int &ox = context.ox;
     const int &my = context.my;
@@ -487,12 +489,12 @@ void Engine::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t
         const int drawCX = monster.pxDrawX() >> 4;
         const int drawCY = monster.pxDrawY() >> 4;
         if (tileID != TILES_BLANK &&
-            (monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy) ||
-             (drawCX >= mx && drawCX <= mx + g.cols + ox &&
-              drawCY >= my && drawCY <= my + g.rows + oy)))
+            (monster.isWithin(mx, my, mx + cols + ox, my + rows + oy) ||
+             (drawCX >= mx && drawCX <= mx + cols + ox &&
+              drawCY >= my && drawCY <= my + rows + oy)))
         {
             const Pos pos = monster.pos();
-            const uint8_t attr = map->getAttr(pos.x, pos.y);
+            const uint8_t attr = map.getAttr(pos.x, pos.y);
             sprites.emplace_back(
                 sprite_t{
                     .x = static_cast<int16_t>(monster.pxDrawX()),

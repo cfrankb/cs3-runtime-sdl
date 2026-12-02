@@ -37,6 +37,7 @@ class CAnimator;
 class MenuManager;
 class CGameMixin;
 class CBoss;
+class CMap;
 
 // Single home for the constants Engine and CGameMixin used to redeclare with
 // identical values (renderer split Step 2, exploration plan F3). Values must
@@ -340,6 +341,13 @@ public:
         int fxTop = 0;
     };
 
+    // shared (public static like calcViewGeometry: CGameMixin is not a
+    // derived class but calls these)
+    // §2.2 gather(), actor dialect (P5c): the one monster-gather body the
+    // backends share; bounds come from the caller's viewGeometry.
+    static void gatherActors(std::vector<sprite_t> &sprites, CGame &game, const CMap &map,
+                             int cols, int rows, const cameraContext_t &context);
+
     static viewGeometry_t calcViewGeometry(const int cx, const int cy,
                                            const int viewWidth, const int viewHeight,
                                            const int mapWidth, const int mapHeight);
@@ -462,7 +470,6 @@ protected:
     void initVirtualKeyboard();
 
     // shared
-    void gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context);
     void resizeGameMenu();
     message_t getEventText(const int baseY);
 };

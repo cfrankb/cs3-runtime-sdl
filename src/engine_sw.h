@@ -239,10 +239,6 @@ protected:
             return;
         drawTile(bitmap, px, py, *tile, rect, colorMask, colorMap);
     }
-    void gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context)
-    {
-        m_ctx.gatherSprites(sprites, context);
-    }
     message_t getEventText(const int baseY)
     {
         return m_ctx.getEventText(baseY);
