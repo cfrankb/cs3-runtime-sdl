@@ -9,7 +9,7 @@ mechanics consumed via the boss-skill registry — see
 Complements the classic `sfx_t` (16px tile-aligned, `src/gamesfx.h`), which is
 **frozen**. Extended FX adds:
 
-> **Superseded 2026-12-02 (C6/P4, plan `docs/plans/identity_reconciliation.md`
+> **Superseded 2026-12-02 (C6/P4, plan `docs/plans/archive/identity_reconciliation.md`
 > §2):** the classic `sfx_t` dialect was deleted. Its seven effects live in
 > `g_fxData` as `FxSfx` ids (`FX_SFX_SPARKLE .. FX_SFX_FLAME`, appended past
 > `MAX_FX`): 16px entries on the animz frameset (`FxSheet` `FX_SHEET_ANIMZ`)
