@@ -386,9 +386,11 @@ void Engine::gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t
     const std::vector<CActor> &monsters = game.getMonsters();
     for (const auto &monster : monsters)
     {
-        const uint8_t &tileID = map->at(monster.x(), monster.y());
-        if (monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy) &&
-            m_animator->isSpecialCase(tileID))
+        // identity travels with the actor (P0); every visible monster is
+        // gathered and the backends split plain vs special-case draw passes
+        const uint16_t tileID = monster.tileID();
+        if (tileID != TILES_BLANK &&
+            monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy))
         {
             const Pos pos = monster.pos();
             const uint8_t attr = map->getAttr(pos.x, pos.y);

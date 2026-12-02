@@ -77,7 +77,6 @@ CActor::CActor(const uint8_t x, const uint8_t y, const uint8_t type, const JoyAi
     m_y = y;
     m_type = type;
     m_aim = aim;
-    m_pu = TILES_BLANK;
     m_algo = BossData::Path::NONE;
     m_frame = 0;
     m_ttl = CActor::NoTTL;
@@ -98,7 +97,6 @@ CActor::CActor(CActor &&other) noexcept
       m_frame(other.m_frame),
       m_algo(other.m_algo),
       m_aim(other.m_aim),
-      m_pu(other.m_pu),
       m_tileID(other.m_tileID),
       m_attr(other.m_attr),
       m_ttl(other.m_ttl),
@@ -112,7 +110,6 @@ CActor::CActor(CActor &&other) noexcept
     other.m_type = 0;
     other.m_frame = 0;
     other.m_aim = AIM_UP;
-    other.m_pu = 0;
     other.m_tileID = 0;
     other.m_algo = BossData::Path::NONE;
     other.m_ttl = CActor::NoTTL;
@@ -129,7 +126,6 @@ CActor &CActor::operator=(CActor &&other) noexcept
         m_y = other.m_y;
         m_type = other.m_type;
         m_aim = other.m_aim;
-        m_pu = other.m_pu;
         m_tileID = other.m_tileID;
         m_frame = other.m_frame;
         m_algo = other.m_algo;
@@ -143,7 +139,6 @@ CActor &CActor::operator=(CActor &&other) noexcept
         other.m_type = 0;
         other.m_frame = 0;
         other.m_aim = AIM_UP;
-        other.m_pu = 0;
         other.m_tileID = 0;
         other.m_algo = BossData::Path::NONE;
         other.m_ttl = CActor::NoTTL;
@@ -175,14 +170,12 @@ bool CActor::canMove(const JoyAim aim) const
         return false;
     }
 
-    const CGame *game = CGame::getGame();
+    CGame *game = CGame::getGame();
     // Ghost (TILES_GHOST, TileDef type TYPE_GHOST): phases through solid
     // and granular cells only. Identity is the actor's own type, which
-    // pathfinding probes keep (they teleport the sprite without a map
-    // swap, so map.at(m_x, m_y) would not). Water/deadly, attr-stamped
-    // cells (idles/crushers/spawners (re-)stamp those cells and would
-    // clobber the ghost's own tile) and monster-occupied cells stay
-    // refused.
+    // pathfinding probes keep (they teleport the sprite without touching
+    // the grid). Water/deadly, attr-stamped cells (idles/crushers/spawners
+    // stamp those cells) and monster-occupied cells stay refused.
     const bool ghost = m_type == TYPE_GHOST;
     scan_t result = game->scanPos(newPos, aim);
     if (result.isSolid && !ghost)
@@ -195,13 +188,20 @@ bool CActor::canMove(const JoyAim aim) const
         return false;
 
     const uint16_t c = map.at(newPos.x, newPos.y);
-    const TileDef &def = getTileDef(c);
-    // Never over another monster: the swap model stamps each occupant's
-    // tile into its cell, so isMonsterType() is the occupancy test.
+    const TileDef &def = getTileDef(c); // ground def only: actors are not
+    // stamped in the map (P0 identity detach)
+    // Never over another monster: occupancy comes from the actor grid,
+    // not from a stamped cell tile. Pathfinding probes teleport the sprite
+    // without moving its grid entry, so the entry pointing back at the
+    // probing actor itself must not self-block.
+    const int occupant = game->findMonsterAt(newPos.x, newPos.y);
+    if (occupant != CGame::INVALID && &game->getMonsters()[occupant] != this)
+        return false;
+    // The player's identity is their position, not a stamped tile.
+    const bool playerThere = game->playerConst().pos() == newPos;
     if (ghost &&
         def.type != TYPE_SWAMP &&
-        def.type != TYPE_PLAYER &&
-        !game->isMonsterType(def.type))
+        !playerThere)
     {
         return true;
     }
@@ -228,30 +228,29 @@ bool CActor::canMove(const JoyAim aim) const
     }
     else if (RANGE(m_type, ATTR_CRUSHER_MIN, ATTR_CRUSHER_MAX))
     {
-        if (def.type == TYPE_PLAYER)
+        if (playerThere)
             return true;
     }
     else if (m_type == TYPE_MONSTERV3 || m_type == TYPE_GHOST)
     {
-        // The player's tile is stamped on the map at their cell, so without
-        // this the A* goal is unreachable and the monster never paths to
-        // the player (it stood still firing forever). CPath::followPath
-        // refuses the actual final step and shadowActorMove guards the same
-        // cell; the contact damage in handleMonsterV3 is what halts the
-        // monster at the player.
-        if (def.type == TYPE_PLAYER)
+        // The A* goal is the player's cell: admit it or the monster never
+        // paths to the player (it stood still firing forever).
+        // CPath::followPath refuses the actual final step and
+        // shadowActorMove guards the same cell; the contact damage in
+        // handleMonsterV3 is what halts the monster at the player.
+        if (playerThere)
             return true;
     }
     else if (CGame::isMoveableType(m_type) || CGame::isBulletType(m_type))
     {
         if (def.type == TYPE_STOP)
             return true;
-        // Same goal-reachability rule as TYPE_MONSTERV3 above: the player's
-        // stamped tile must admit LOS/A* pathing or a tracking bullet (harpy
-        // LOS bolt) rejects its whole path and stands still. CPath::followPath
-        // still refuses the final step; handleBullet's expiry branch deals the
+        // Same goal-reachability rule as TYPE_MONSTERV3 above: a tracking
+        // bullet (harpy LOS bolt) must admit the player's cell or it
+        // rejects its whole path and stands still. CPath::followPath still
+        // refuses the final step; handleBullet's expiry branch deals the
         // player hit from the adjacent cell.
-        if (CGame::isBulletType(m_type) && def.type == TYPE_PLAYER)
+        if (CGame::isBulletType(m_type) && playerThere)
             return true;
     }
     return false;
@@ -260,54 +259,42 @@ bool CActor::canMove(const JoyAim aim) const
 /**
  * @brief Move Sprite in given Direction
  *
+ * Actor state only: since the P0 identity detach the map cells are not
+ * touched (no ground/identity rotation). Callers that relocate grid-tracked
+ * monsters route through CGame::shadowActorMove / updateMonsterGrid.
+ *
  * @param aim
  */
 
 void CActor::move(const JoyAim aim)
 {
-    CMap &map = CGame::getMap();
-    const uint16_t c = map.at(m_x, m_y);
-    map.set(m_x, m_y, m_pu);
-
     const Pos pos = CGame::translate(Pos{m_x, m_y}, aim);
     m_x = pos.x;
     m_y = pos.y;
-
-    m_pu = map.at(m_x, m_y);
-    map.set(m_x, m_y, c);
     m_aim = aim;
 }
 
 /**
- * @brief Get TileID under sprite position
+ * @brief Get ground tileID under sprite position
  *
- * @return uint8_t
+ * Derived from the map cell: the retired m_pu field used to carry this
+ * through move()'s cell rotation (P0 identity detach).
+ *
+ * @return uint16_t
  */
 
 uint16_t CActor::getPU() const
 {
-    return m_pu;
-}
-
-/**
- * @brief Set TileID under sprite position
- *
- * @param c
- */
-
-void CActor::setPU(const uint16_t c)
-{
-    m_pu = c;
+    return CGame::getMap().at(m_x, m_y);
 }
 
 /**
  * @brief Set Sprite Position
  *
  * Moves the actor only: deliberately does NOT touch the map. Distinct
- * use case from move() -- repositioning (camera placement, actor setup)
- * where the cells must stay put. If a caller needs move()-style cell
- * bookkeeping (the occupied cell holds `m_pu`), it performs that swap
- * itself. Maintainer ruling 2026-11-18.
+ * use case from callers that also edit the ground (e.g. consume()).
+ * Since the P0 identity detach, move() itself no longer swaps map
+ * cells: actors never stamp ground. Maintainer ruling 2026-11-18.
  *
  * @param pos
  */
@@ -377,9 +364,9 @@ void CActor::setAim(const JoyAim aim)
 
 bool CActor::isPlayerThere(JoyAim aim) const
 {
-    const uint16_t c = tileAt(aim);
-    const TileDef &def = getTileDef(c);
-    return def.type == TYPE_PLAYER;
+    // the player's identity is their position, not a stamped tile (P0)
+    return CGame::getGame()->playerConst().pos() ==
+           CGame::translate(Pos{m_x, m_y}, aim);
 }
 
 /**
@@ -502,8 +489,8 @@ bool CActor::readCommon(ReadFunc readfile)
         LOGE("CActor::read: invalid aim %.2x", m_aim);
         return false;
     }
-    if (!readfile(&m_pu, sizeof(m_pu)))
-        return false;
+    // m_pu retired with the tile-swap model (P0 identity detach);
+    // ENGINE_VERSION 0x02000014 drops it from the wire record.
     if (!readfile(&m_algo, sizeof(m_algo)))
         return false;
     if (!readfile(&m_frame, sizeof(m_frame)))
@@ -565,8 +552,7 @@ bool CActor::writeCommon(WriteFunc writefile) const
         return false;
     if (!writefile(&m_aim, sizeof(m_aim)))
         return false;
-    if (!writefile(&m_pu, sizeof(m_pu)))
-        return false;
+    // m_pu retired from the wire record (P0 identity detach, 0x02000014)
     if (!writefile(&m_algo, sizeof(m_algo)))
         return false;
     if (!writefile(&m_frame, sizeof(m_frame)))

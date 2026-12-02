@@ -73,6 +73,8 @@ private:
     void flashScreen();
     void drawKeys();
     const Tile *getMainLayerTile(const uint16_t tileID);
+    // player frame + tints, drawn from the player actor (P0 identity detach)
+    const Tile *player2Frame();
     const Tile *calcSpecialFrame(const sprite_t &sprite);
     SDL_Texture *createTexture(CFrame *frame);
     CFrame *getFrame(const std::string &filename);

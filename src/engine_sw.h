@@ -158,7 +158,9 @@ public:
     void flashScreen(CFrame &bitmap);
     void plotLine(CFrame &bitmap, int x0, int y0, const int x1, const int y1, const Color color);
     void tintTelegraphTile(CFrame &bitmap, const int tx, const int ty, const int viewLeft, const int viewTop);
-    CFrame *tile2Frame(const uint16_t tileID, ColorMask &colorMask, std::unordered_map<uint32_t, uint32_t> *&colorMap);
+    CFrame *tile2Frame(const uint16_t tileID);
+    // player frame + tints, drawn from the player actor (P0 identity detach)
+    CFrame *player2Frame(ColorMask &colorMask, std::unordered_map<uint32_t, uint32_t> *&colorMap);
 
 protected:
     // the host-stashed CFrame (setSceneTarget) or our own frame

@@ -31,7 +31,6 @@ bool test_actor()
     constexpr const char *OUT_FILE = "tests/out/actor.dat";
 
     CActor actor(10, 20, 0x31, AIM_LEFT);
-    actor.setPU(0x77);
     actor.setTileID(0x166); // monster stamp identity (P0)
     actor.setAttr(0x40);
     actor.setAlgo(BossData::ASTAR);
@@ -84,7 +83,6 @@ bool test_actor()
         {"y", clone.y(), actor.y()},
         {"type", clone.type(), actor.type()},
         {"aim", clone.getAim(), actor.getAim()},
-        {"pu", clone.getPU(), actor.getPU()},
         {"tileID", clone.tileID(), actor.tileID()},
         {"algo", clone.algo(), actor.algo()},
         {"frame", clone.frame(), actor.frame()},

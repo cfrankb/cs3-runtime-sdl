@@ -1,6 +1,8 @@
 # Renderer interface split — implementation plan
 
-Status: **active, pre-implementation**. Derived from
+Status: **active, largely landed** (updated 2026-12-01: `engine.h`
+interface + `EngineSW`/`EngineHW` in place; steps 1–8 of this plan
+done — check the step checklist below for the remainder). Derived from
 `docs/plans/exploration_plan.md` phase P-1, rulings D27 (static viewport
 removed), D28 (both renderer backends are permanent), D29 (split
 mechanism: `engine.h` interface, `engine_sw` + `engine_hw` implement it).

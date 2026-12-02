@@ -183,9 +183,11 @@ bool test_engine_gather_sprites()
 
     auto &monsters = game->getMonsters();
     monsters.clear();
-    monsters.emplace_back(2, 2, TILES_ZOMBIE); // in viewport, special tile
-    monsters.emplace_back(5, 5, TILES_ZOMBIE); // out of viewport
-    monsters.emplace_back(1, 1, TILES_BLANK);  // in viewport, plain tile
+    monsters.emplace_back(2, 2, TYPE_MONSTERV3); // in viewport, special tile
+    monsters.back().setTileID(TILES_ZOMBIE);     // identity lives in the actor (P0)
+    monsters.emplace_back(5, 5, TYPE_MONSTERV3); // out of viewport
+    monsters.back().setTileID(TILES_ZOMBIE);
+    monsters.emplace_back(1, 1);            // in viewport, blank tileID
     game->rebuildMonsterGrid();
 
     auto &sfx = game->getSfx();

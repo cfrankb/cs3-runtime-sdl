@@ -68,8 +68,9 @@ public:
     {
         m_attr = attr;
     }
+    // ground tile under the actor: derived from the map cell (P0 identity
+    // detach; the retired m_pu wire field, ENGINE_VERSION 0x02000014).
     uint16_t getPU() const;
-    void setPU(const uint16_t c);
     // actor's own tile identity (exploration plan P0: identity detaches
     // from the map stamp into the actor). Populated at spawn/load; the
     // wire record carries it (ENGINE_VERSION 0x02000013).
@@ -82,11 +83,11 @@ public:
         m_tileID = tileID;
     }
     /**
-     * @brief Move the actor only -- does NOT touch the map
+     * @brief Reposition the actor -- does NOT touch the map
      *
-     * Deliberate use case, distinct from move(): reposition where cells
-     * must stay put. Callers needing move()-style map/`m_pu` bookkeeping
-     * perform the cell swap themselves.
+     * Since the P0 identity detach, move() no longer touches the map
+     * either; setPos stays for callers that also must not advance the
+     * facing direction.
      */
     void setPos(const Pos &pos);
     JoyAim getAim() const override;
@@ -171,14 +172,11 @@ private:
     JoyAim m_aim = AIM_NONE;
     // tileID widened to uint16_t (matches uint16_t layer tiles; maintainer
     // ruling 2026-11-18). Wire record widened; ENGINE_VERSION bumped.
-    // m_pu is the tile UNDER the actor (cell content that move() restores
-    // to the vacated cell) -- NOT the actor's own tile. The actor's tile
-    // is the map tile at map.at(m_x, m_y) while it stands (tile-swap
-    // model, see move()). Never derive actor identity (TileDef, AI flags)
-    // from m_pu.
-    uint16_t m_pu = 0;
+    // m_pu (ground under the actor, tile-swap bookkeeping) retired with
+    // move()'s cell rotation: the map cell is the single source for
+    // ground; wire record dropped, ENGINE_VERSION 0x02000014.
     // the actor's own tile identity (P0 identity detach); 0 until a spawn
-    // site supplies it. Distinct from m_pu (ground under the actor).
+    // site supplies it.
     uint16_t m_tileID = 0;
     uint8_t m_attr = 0;
     int32_t m_ttl = 0;

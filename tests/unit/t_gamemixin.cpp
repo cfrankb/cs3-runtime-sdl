@@ -450,24 +450,31 @@ bool test_gamemixin_frames_routing()
     TestRuntime rt;
     installFixture(rt);
     CGame &game = *CGame::getGame();
+    // standalone runs start with an empty map: the boat check reads/writes
+    // the player's ground cell (ground identity is map-derived, P0)
+    CMap &map = game.getMap();
+    map.clear();
+    map.resize(16, 16, TILES_BLANK, true);
     const auto modeBefore = game.mode();
     const int userIDBefore = game.getUserID();
-    const uint8_t puBefore = game.playerConst().getPU();
+    const uint16_t puBefore = game.playerConst().getPU();
     game.resetStats(); // isolate from stats leaked by earlier suites
     rt.animator_()->reloadTileData(); // NO_ANIMZ baseline for the main layer
 
     auto call = [&](uint16_t tileID)
     {
+        return rt.sw().tile2Frame(tileID); // plain tiles never tint
+    };
+    // player draws from the player actor now (P0): player2Frame, no tileID
+    auto play = [&]()
+    {
         ColorMask mask = COLOR_NOCHANGE;
         std::unordered_map<uint32_t, uint32_t> *map = nullptr;
-        CFrame *f = rt.sw().tile2Frame(tileID, mask, map);
-        if (mask != COLOR_NOCHANGE || map != nullptr)
-            return static_cast<CFrame *>(nullptr); // plain tiles must not tint
-        return f;
+        return rt.sw().player2Frame(mask, map);
     };
 
-    if (call(TILES_BLANK) || call(TILES_STOP))
-        return fail("blank/stop not skipped");
+    if (call(TILES_BLANK) || call(TILES_STOP) || call(TILES_ANNIE2))
+        return fail("blank/stop/stripped annie not skipped");
     if (call(TILES_ZOMBIE))
         return fail("special case not skipped");
     if (call(TILES_BRICKS) != rt.tiles_()->operator[](TILES_BRICKS))
@@ -485,14 +492,14 @@ bool test_gamemixin_frames_routing()
     game.stats().set(S_CLOSURE, 0);
     game.player().setAim(AIM_UP);
 
-    if (call(TILES_ANNIE2) != users->operator[](AIM_UP * 8 + 2 + base))
+    if (play() != users->operator[](AIM_UP * 8 + 2 + base))
         return fail("annie normal aim");
 
     // closure: no diamonds left + closure flag -> down pose
     if (game.goalCount() == 0)
     {
         game.stats().set(S_CLOSURE, 1);
-        if (call(TILES_ANNIE2) != users->operator[](AIM_DOWN * 8 + 2 + base))
+        if (play() != users->operator[](AIM_DOWN * 8 + 2 + base))
             return fail("annie closure");
         game.stats().set(S_CLOSURE, 0);
     }
@@ -500,42 +507,42 @@ bool test_gamemixin_frames_routing()
     // idle animation (aim DOWN)
     game.player().setAim(AIM_DOWN);
     game.stats().set(S_IDLE_TIME, 0x41); // bit 3 clear -> down index
-    if (call(TILES_ANNIE2) != users->operator[](TestRuntime::PLAYER_DOWN_INDEX + base))
+    if (play() != users->operator[](TestRuntime::PLAYER_DOWN_INDEX + base))
         return fail("annie idle 0x41");
     game.stats().set(S_IDLE_TIME, 0x58); // bit 3 set -> idle base + ((t>>4)&3)
     const int idleIdx = TestRuntime::PLAYER_IDLE_BASE + ((0x58 >> 4) & 3);
-    if (call(TILES_ANNIE2) != users->operator[](idleIdx + base))
+    if (play() != users->operator[](idleIdx + base))
         return fail("annie idle 0x58");
 
     // boat
     game.player().setAim(AIM_UP);
     game.stats().set(S_IDLE_TIME, 0);
     game.stats().set(S_BOAT, 1);
-    game.player().setPU(TILES_SWAMP);
-    if (call(TILES_ANNIE2) != users->operator[](TestRuntime::PLAYER_BOAT_FRAME + base))
+    CGame::getMap().set(game.player().x(), game.player().y(), TILES_SWAMP);
+    if (play() != users->operator[](TestRuntime::PLAYER_BOAT_FRAME + base))
         return fail("annie boat");
     game.resetStats();
-    game.player().setPU(puBefore);
+    CGame::getMap().set(game.player().x(), game.player().y(), puBefore);
 
     // hurt color masks
     game.stats().set(S_PLAYER_HURT, CGame::HurtFlash);
     {
         ColorMask mask = COLOR_NOCHANGE;
         std::unordered_map<uint32_t, uint32_t> *map = nullptr;
-        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().player2Frame(mask, map);
         if (mask != COLOR_ALL_WHITE)
             return fail("hurt flash mask");
         game.stats().set(S_PLAYER_HURT, CGame::HurtInv);
-        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().player2Frame(mask, map);
         if (mask != COLOR_INVERTED)
             return fail("hurt inv mask");
         game.stats().set(S_PLAYER_HURT, CGame::HurtFaz);
-        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().player2Frame(mask, map);
         if (mask != COLOR_FADE)
             return fail("hurt faz mask");
         // freeze wins over hurt
         game.stats().set(S_FREEZE_TIMER, 1);
-        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().player2Frame(mask, map);
         if (mask != COLOR_GRAYSCALE || map != nullptr)
             return fail("freeze mask");
         game.resetStats(); // now clears S_PLAYER_HURT / S_BOAT too
@@ -546,17 +553,17 @@ bool test_gamemixin_frames_routing()
     {
         ColorMask mask = COLOR_NOCHANGE;
         std::unordered_map<uint32_t, uint32_t> *map = nullptr;
-        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().player2Frame(mask, map);
         if (map != &rt.colormaps_().sugarRush)
             return fail("sugar rush map");
         game.resetStats();
         game.stats().set(S_GOD_MODE_TIMER, 1);
-        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().player2Frame(mask, map);
         if (map != &rt.colormaps_().godMode)
             return fail("god mode map");
         game.resetStats();
         game.stats().set(S_RAGE_TIMER, 1);
-        rt.sw().tile2Frame(TILES_ANNIE2, mask, map);
+        rt.sw().player2Frame(mask, map);
         if (map != &rt.colormaps_().rage)
             return fail("rage map");
         game.resetStats();
@@ -565,7 +572,7 @@ bool test_gamemixin_frames_routing()
     // dead player: tile2Frame keys off health()==0 (killPlayer only spends lives)
     game.player().setAim(AIM_UP);
     game.addHealth(-1000);
-    if (call(TILES_ANNIE2) !=
+    if (play() !=
         users->operator[](TestRuntime::INDEX_PLAYER_DEAD * 8 + 2 + base))
         return fail("annie dead");
     game.addHealth(1000);
@@ -618,15 +625,16 @@ bool test_gamemixin_frames_routing()
     // gatherSprites: monsters on special tiles + sfx inside the viewport
     rt.setWidth(64);
     rt.setHeight(48);
-    CMap &map = game.getMap();
     map.clear();
     map.resize(10, 10, TILES_BLANK, true);
     map.getMainLayer()->set(2, 2, TILES_ZOMBIE);
     map.getMainLayer()->set(5, 5, TILES_ZOMBIE);
     auto &monsters = game.getMonsters();
     monsters.clear();
-    monsters.emplace_back(2, 2, TILES_ZOMBIE); // in viewport, special
-    monsters.emplace_back(5, 5, TILES_ZOMBIE); // out of viewport
+    monsters.emplace_back(2, 2, TYPE_MONSTERV3); // in viewport, special
+    monsters.back().setTileID(TILES_ZOMBIE);     // identity lives in the actor (P0)
+    monsters.emplace_back(5, 5, TYPE_MONSTERV3); // out of viewport
+    monsters.back().setTileID(TILES_ZOMBIE);
     auto &sfx = game.getSfx();
     sfx.clear();
     sfx.push_back({3, 1, static_cast<Sfx>(MIN_SFX + 1), 10}); // inside
@@ -668,7 +676,9 @@ bool test_gamemixin_viewports()
     game.getMonsters().clear();
     game.getSfx().clear();
     game.getBosses().clear();
-    game.player().setPos(Pos{0, 0});
+    // the player always draws at their position now (P0): park them in a
+    // cell outside every viewport this suite renders
+    game.player().setPos(Pos{0, 9});
 
     CFrame bmp(64, 64);
 
@@ -684,6 +694,7 @@ bool test_gamemixin_viewports()
         return fail("viewport blank tile");
 
     // centerCamera follows the player, clamped to map bounds
+    game.player().setPos(Pos{0, 0});
     rt.centerCamera();
     if (rt.camX() != 0 || rt.camY() != 0)
         return fail("centerCamera origin");
@@ -704,6 +715,7 @@ bool test_gamemixin_viewports()
     auto &monsters = game.getMonsters();
     monsters.clear();
     monsters.emplace_back(2, 2, TILES_ZOMBIE);
+    monsters.back().setTileID(TILES_ZOMBIE); // identity lives in the actor (P0)
     game.rebuildMonsterGrid();
     {
         const auto info = rt.animator_()->getSpecialInfo(TILES_ZOMBIE);
@@ -736,6 +748,7 @@ bool test_gamemixin_viewports()
     // column/row is clipped, map->at(width) is never read (used to throw
     // std::out_of_range).
     map.getMainLayer()->set(9, 9, TILES_BRICKS_2);
+    game.player().setPos(Pos{9, 0}); // off the [6..9]² view: the player draws (P0)
     rt.camX() = 13; // mx = 6, ox = 1: x == cols would read at(10)
     rt.camY() = 13;
     bmp.fill(BLACK);
@@ -1776,7 +1789,9 @@ bool test_gamemixin_fx_draw()
     game.getBosses().clear();
     game.getSfx().clear();
     game.getFx().clear();
-    game.player().setPos(Pos{0, 0});
+    // the player always draws at their position now (P0): keep them outside
+    // every viewport this suite renders
+    game.player().setPos(Pos{0, 9});
     rt.animator_()->reloadTileData();
 
     // synthetic single-layer entry appended on top of the seeded table

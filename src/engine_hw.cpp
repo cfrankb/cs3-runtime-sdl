@@ -592,17 +592,42 @@ void EngineHW::drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL
     SDL_SetRenderDrawColor(renderer, oldR, oldG, oldB, oldA);
 }
 
+// main-layer tile routing: blank tiles, stripped Annie tiles (the player
+// draws from the player actor via player2Frame, P0) and special cases skip;
+// everything else is plain or animated via the animator
 const Tile *EngineHW::getMainLayerTile(const uint16_t tileID)
+{
+    const Tile *tile;
+    if (tileID == TILES_STOP || tileID == TILES_BLANK || tileID == TILES_ANNIE2 ||
+        m_animator->isSpecialCase(tileID))
+    {
+        // skip blank tiles, stripped player stamps and special cases
+        tile = nullptr;
+    }
+    else
+    {
+        const uint16_t j = m_animator->at(tileID);
+        if (j == CAnimator::NO_ANIMZ)
+        {
+            // tile = tiles[tileID];
+            tile = m_tileset_tiles.getTile(tileID);
+        }
+        else
+        {
+            // tile = animz[j];
+            tile = m_tileset_animz.getTile(j);
+        }
+    }
+    return tile;
+}
+
+// the player's frame selection and hurt/mode tints (was the TILES_ANNIE2
+// branch of getMainLayerTile; the player is an actor now, P0 identity detach)
+const Tile *EngineHW::player2Frame()
 {
     ColorMask colorMask = COLOR_NOCHANGE;
     const CGame &game = *m_game;
     const Tile *tile;
-    if (tileID == TILES_STOP || tileID == TILES_BLANK || m_animator->isSpecialCase(tileID))
-    {
-        // skip blank tiles and special cases
-        tile = nullptr;
-    }
-    else if (tileID == TILES_ANNIE2)
     {
         const int hurtStage = game.statsConst().at(S_PLAYER_HURT);
         if (hurtStage == CGame::HurtFlash)
@@ -669,20 +694,6 @@ const Tile *EngineHW::getMainLayerTile(const uint16_t tileID)
         {
             // tile = annie[aim * PLAYER_FRAMES + m_playerFrameOffset + userBaseFrame];
             tile = m_tileset_users.getTile(aim * PLAYER_FRAMES + m_state.m_playerFrameOffset + userBaseFrame, colorMask);
-        }
-    }
-    else
-    {
-        const uint16_t j = m_animator->at(tileID);
-        if (j == CAnimator::NO_ANIMZ)
-        {
-            // tile = tiles[tileID];
-            tile = m_tileset_tiles.getTile(tileID);
-        }
-        else
-        {
-            // tile = animz[j];
-            tile = m_tileset_animz.getTile(j);
         }
     }
     return tile;
@@ -937,19 +948,62 @@ void EngineHW::drawViewPortDynamic()
     }
 
     /////////////////////////////////////////////////////////////////////////////
-    // overlay special case monsters and sfx
+    // player and plain-tile actors (crushers, boulders, bullets, ghosts,
+    // vamps, barrels...) are no longer stamped in the main layer (P0): they
+    // draw here, holding the old tile-pass slot below fx-back; special-case
+    // mobs and sfx keep the overlay slot below.
+
+    std::vector<sprite_t> sprites;
+    gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
+
+    auto spriteOrigin = [&g](int cx, int cy, int &px, int &py) {
+        px = cx * TILE_SIZE;
+        py = cy * TILE_SIZE;
+        if (cx && g.ox)
+            px -= g.halfOffset;
+        if (cy && g.oy)
+            py -= g.halfOffset;
+    };
+
+    const CActor &player = m_game->playerConst();
+    if (player.isWithin(g.mx, g.my, g.mx + g.cols + g.ox, g.my + g.rows + g.oy))
+    {
+        if (const Tile *tile = player2Frame())
+        {
+            int px, py;
+            spriteOrigin(player.x() - g.mx, player.y() - g.my, px, py);
+            drawTile(tile, px, py);
+        }
+    }
+
+    for (const auto &sprite : sprites)
+    {
+        if (sprite.tileID >= TILES_TOTAL_COUNT || m_animator->isSpecialCase(sprite.tileID))
+            continue; // special cases and sfx draw after fx-back below
+        const uint16_t j = m_animator->at(sprite.tileID);
+        const Tile *tile = j == CAnimator::NO_ANIMZ
+                               ? m_tileset_tiles.getTile(sprite.tileID)
+                               : m_tileset_animz.getTile(j);
+        if (!tile)
+            continue; // BUG-C8 guard mirrors the tile pass
+        int px, py;
+        spriteOrigin(sprite.x - g.mx, sprite.y - g.my, px, py);
+        drawTile(tile, px, py);
+    }
 
     // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
     drawFx(false, g.fxLeft, g.fxTop);
 
-    std::vector<sprite_t> sprites;
-    gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
     for (const auto &sprite : sprites)
     {
-        // special case animations
+        // special case animations and sfx
+        if (sprite.tileID < TILES_TOTAL_COUNT && !m_animator->isSpecialCase(sprite.tileID))
+            continue; // plain actors drew above fx-back
         const int x = sprite.x - g.mx;
         const int y = sprite.y - g.my;
         const Tile *tile = calcSpecialFrame(sprite);
+        if (!tile)
+            continue; // BUG-C8 guard mirrors the SW pass
         int px = x * TILE_SIZE;
         int py = y * TILE_SIZE;
         if (x && g.ox)

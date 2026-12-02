@@ -719,19 +719,41 @@ void EngineSW::drawFx(CFrame &bitmap, const bool front, const int viewLeft, cons
     }
 }
 
-// main-layer tile routing: blank/special cases skip, TILES_ANNIE2 selects a
-// player frame (and applies hurt/mode tints), everything else is plain or
-// animated via the animator
-CFrame *EngineSW::tile2Frame(const uint16_t tileID, ColorMask &colorMask, std::unordered_map<uint32_t, uint32_t> *&colorMap)
+// main-layer tile routing: blank tiles, stripped Annie tiles (the player
+// draws from the actor list via player2Frame, P0) and special cases skip;
+// everything else is plain or animated via the animator
+CFrame *EngineSW::tile2Frame(const uint16_t tileID)
+{
+    CFrame *tile;
+    if (tileID == TILES_STOP || tileID == TILES_BLANK || tileID == TILES_ANNIE2 ||
+        m_ctx.m_animator->isSpecialCase(tileID))
+    {
+        // skip blank tiles, stripped player stamps and special cases
+        tile = nullptr;
+    }
+    else
+    {
+        const uint16_t j = m_ctx.m_animator->at(tileID);
+        if (j == CAnimator::NO_ANIMZ)
+        {
+            const CFrameSet &tiles = *m_tiles;
+            tile = tiles[tileID];
+        }
+        else
+        {
+            const CFrameSet &animz = *m_ctx.m_animz;
+            tile = animz[j];
+        }
+    }
+    return tile;
+}
+
+// the player's frame selection and hurt/mode tints (was the TILES_ANNIE2
+// branch of tile2Frame; the player is an actor now, P0 identity detach)
+CFrame *EngineSW::player2Frame(ColorMask &colorMask, std::unordered_map<uint32_t, uint32_t> *&colorMap)
 {
     const CGame &game = *m_game;
     CFrame *tile;
-    if (tileID == TILES_STOP || tileID == TILES_BLANK || m_ctx.m_animator->isSpecialCase(tileID))
-    {
-        // skip blank tiles and special cases
-        tile = nullptr;
-    }
-    else if (tileID == TILES_ANNIE2)
     {
         const uint8_t userID = game.getUserID();
         const uint32_t userBaseFrame = PLAYER_TOTAL_FRAMES * userID;
@@ -790,20 +812,6 @@ CFrame *EngineSW::tile2Frame(const uint16_t tileID, ColorMask &colorMask, std::u
         else if (m_game->isPoisoned())
         {
             colorMap = &m_ctx.m_colormaps.poison;
-        }
-    }
-    else
-    {
-        const uint16_t j = m_ctx.m_animator->at(tileID);
-        if (j == CAnimator::NO_ANIMZ)
-        {
-            const CFrameSet &tiles = *m_tiles;
-            tile = tiles[tileID];
-        }
-        else
-        {
-            const CFrameSet &animz = *m_ctx.m_animz;
-            tile = animz[j];
         }
     }
     return tile;
@@ -867,7 +875,7 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
                 bool foreground = false;
                 if (mainLayer)
                 {
-                    tile = tile2Frame(tileID, colorMask, colorMap);
+                    tile = tile2Frame(tileID);
                 }
                 else if (tileID)
                 {
@@ -892,16 +900,59 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         }
     }
     /////////////////////////////////////////////////////////////////////////////
-    // overlay special case monsters and sfx
+    // player and plain-tile actors (crushers, boulders, bullets, ghosts,
+    // vamps, barrels...) are no longer stamped in the main layer (P0): they
+    // draw here, holding the old tile-pass slot below fx-back; special-case
+    // mobs and sfx keep the overlay slot below.
+
+    std::vector<sprite_t> sprites;
+    gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
+
+    const CActor &player = m_game->playerConst();
+    if (player.isWithin(g.mx, g.my, g.mx + g.cols + g.ox, g.my + g.rows + g.oy))
+    {
+        ColorMask colorMask = COLOR_NOCHANGE;
+        std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
+        CFrame *tile = player2Frame(colorMask, colorMap);
+        if (tile)
+        {
+            rect_t rect;
+            int px = 0;
+            int py = 0;
+            const bool clipped = viewportEdgeRect(g, player.x() - g.mx, player.y() - g.my, rect, px, py);
+            if (clipped)
+                drawTile(bitmap, px, py, *tile, rect, colorMask, colorMap);
+            else
+                drawTile(bitmap, px, py, *tile, true, colorMask, colorMap);
+        }
+    }
+
+    for (const auto &sprite : sprites)
+    {
+        if (sprite.tileID >= TILES_TOTAL_COUNT || m_ctx.m_animator->isSpecialCase(sprite.tileID))
+            continue; // special cases and sfx draw after fx-back below
+        const uint16_t j = m_ctx.m_animator->at(sprite.tileID);
+        CFrame *tile = j == CAnimator::NO_ANIMZ ? (*m_tiles)[sprite.tileID] : (*m_ctx.m_animz)[j];
+        if (!tile)
+            continue; // BUG-C8 guard mirrors the tile pass
+        rect_t rect;
+        int px = 0;
+        int py = 0;
+        const bool clipped = viewportEdgeRect(g, sprite.x - g.mx, sprite.y - g.my, rect, px, py);
+        if (clipped)
+            drawTile(bitmap, px, py, *tile, rect);
+        else
+            drawTile(bitmap, px, py, *tile, true);
+    }
 
     // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
     drawFx(bitmap, false, g.fxLeft, g.fxTop);
 
-    std::vector<sprite_t> sprites;
-    gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
     for (const auto &sprite : sprites)
     {
-        // special case animations
+        // special case animations and sfx
+        if (sprite.tileID < TILES_TOTAL_COUNT && !m_ctx.m_animator->isSpecialCase(sprite.tileID))
+            continue; // plain actors drew above fx-back
         rect_t rect;
         int px = 0;
         int py = 0;

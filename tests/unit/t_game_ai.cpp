@@ -92,10 +92,9 @@ namespace
     {
         if (tile != TILES_BLANK && getTileDef(tile).type != type)
             LOGE("tile 0x%.2x type 0x%.2x; expecting 0x%.2x", tile, getTileDef(tile).type, type);
-        CGame::getMap().set(x, y, tile);
         auto &monsters = g_game->getMonsters();
         monsters.emplace_back(CActor(Pos{static_cast<int16_t>(x), static_cast<int16_t>(y)}, type, aim));
-        monsters.back().setTileID(tile); // mirrors the production import stamp loop (P0)
+        monsters.back().setTileID(tile); // identity travels with the actor (P0)
         g_game->rebuildMonsterGrid();
         return monsters.back();
     }
@@ -171,7 +170,7 @@ namespace
         resetWorld();
         const uint16_t tile = tileOf(TYPE_MONSTER, 2, AI_STICKY);
         CActor &monster = spawn(tile, TYPE_MONSTER, 5, 5, AIM_RIGHT);
-        CGame::getMap().set(6, 5, TILES_ANNIE2); // player tile right next to it
+        g_game->player().move(6, 5); // player right next to it (P0: position, not stamp)
 
         g_game->manageMonsters(TICKS_ALL); // damage + contact path, cannot enter player tile
         if (g_game->getMonsters().size() != 1)
@@ -305,6 +304,10 @@ namespace
         }
         CActor &v3 = spawn(tile, TYPE_MONSTERV3, 5, 5, AIM_DOWN);
         g_game->player().move(5, 8); // distance 3 < range
+        // wall straight ahead: the A* stair keeps the dragon off the player's
+        // column so the rate-tick bullet has a free target cell (a bullet
+        // facing the player detonates in the same pass)
+        CGame::getMap().set(5, 7, TILES_STOP);
 
         g_game->manageMonsters(16); // in range: startPath (follows one step)
         if (g_game->getMonsters().size() != 1 || v3.path() == nullptr ||
@@ -334,33 +337,32 @@ namespace
             return false;
         }
 
-        // In the real game the player's cell is stamped with their tile
-        // (loadLevel + CActor::move); the search must still reach the goal
-        // instead of returning an empty path (dragon stuck firing).
+        // The search must reach the player's cell as a goal (the player is
+        // position identity now, P0) instead of returning an empty path
+        // (dragon stuck firing).
         resetWorld();
         CActor &v3b = spawn(tile, TYPE_MONSTERV3, 5, 5, AIM_DOWN);
         g_game->player().move(5, 8); // distance 3 < range
-        CGame::getMap().set(5, 8, TILES_ANNIE2);
         g_game->manageMonsters(16); // in range: startPath follows one step
-        if (!expectPos("monsterV3: paths onto stamped player tile", v3b, 5, 6))
+        if (!expectPos("monsterV3: paths toward the player cell", v3b, 5, 6))
             return false;
         g_game->manageMonsters(24); // (5,7), adjacent from here on
         g_game->manageMonsters(32);
         g_game->manageMonsters(40);
-        // must halt adjacent: never step onto the player's stamped cell
+        // must halt adjacent: never step onto the player's cell
         if (!expectPos("monsterV3: halts before player cell", v3b, 5, 7) ||
-            CGame::getMap().at(5, 8) != TILES_ANNIE2)
+            g_game->playerConst().pos() != Pos{5, 8})
         {
             LOGE("monsterV3: overran player cell from (%d,%d)", v3b.x(), v3b.y());
             return false;
         }
-        // chokepoint: shadowActorMove itself refuses the stamped player cell
+        // chokepoint: shadowActorMove itself refuses the player's cell
         // (also covers the out-of-range wander route, findNextDir target)
         if (g_game->shadowActorMove(v3b, AIM_DOWN) ||
             !expectPos("monsterV3: shadowActorMove refuses player cell", v3b, 5, 7) ||
-            CGame::getMap().at(5, 8) != TILES_ANNIE2)
+            g_game->playerConst().pos() != Pos{5, 8})
         {
-            LOGE("monsterV3: shadowActorMove stamped over the player");
+            LOGE("monsterV3: shadowActorMove entered the player cell");
             return false;
         }
         return true;
@@ -399,11 +401,11 @@ namespace
             return false;
         }
 
-        // never steps onto a monster-occupied cell (occupancy is the
-        // stamped tile under the swap model)
+        // never steps onto a monster-occupied cell (occupancy is the actor
+        // grid, P0)
         resetWorld();
         CActor &ghost3 = spawn(TILES_GHOST, TYPE_GHOST, 5, 5, AIM_DOWN);
-        CGame::getMap().set(5, 6, TILES_ZOMBIE);
+        spawn(TILES_ZOMBIE, TYPE_MONSTERV3, 5, 6, AIM_UP);
         if (ghost3.canMove(AIM_DOWN))
         {
             LOGE("ghost: steps onto monster-occupied tile");
@@ -429,7 +431,7 @@ namespace
         g_game->player().move(5, 7); // distance 2 < range 7
         g_game->manageMonsters(TICKS_ALL);
         if (!expectPos("ghost: paths through wall", ghost5, 5, 6) ||
-            CGame::getMap().at(5, 6) != TILES_GHOST)
+            CGame::getMap().at(5, 6) != TILES_STOP)
         {
             LOGE("ghost: did not phase into wall cell from (5,5) (tile 0x%.2x)",
                  CGame::getMap().at(5, 6));
@@ -610,7 +612,7 @@ namespace
         map.set(1, 0, wall);
         map.set(0, 1, wall);
         map.set(1, 1, wall);
-        map.set(11, 11, TILES_ANNIE2); // player stamp
+        g_game->player().move(11, 11); // player far corner (P0: position)
         CActor &zombie = spawn(TILES_ZOMBIE, TYPE_MONSTERV3, 0, 0, AIM_RIGHT);
         for (int i = 1; i <= 300; ++i)
         {
@@ -622,10 +624,15 @@ namespace
                      zombie.x(), zombie.y());
                 return false;
             }
+            if (zombie.pos() == Pos{11, 11})
+            {
+                LOGE("patrol edge: monster entered the player cell");
+                return false;
+            }
         }
-        if (map.at(11, 11) != TILES_ANNIE2)
+        if (g_game->playerConst().pos() != Pos{11, 11})
         {
-            LOGE("patrol edge: stamped player tile overwritten (0x%.2x)", map.at(11, 11));
+            LOGE("patrol edge: player displaced");
             return false;
         }
         return true;
@@ -647,9 +654,8 @@ namespace
         return true;
     }
 
-    // P0 identity invariant: while the map stamp is authoritative for drawing,
-    // every live actor's m_tileID must equal the stamp of the cell it stands on
-    // (spawn sites pair them, move() carries both).
+    // P0 identity invariant: identity lives in the actor (tileID constant
+    // from spawn) and the map cell under a live actor stays plain ground.
     bool testIdentityFollowsStamp()
     {
         resetWorld();
@@ -658,9 +664,10 @@ namespace
             g_game->manageMonsters(TICKS_ALL);
         for (const auto &m : g_game->getMonsters())
         {
-            if (m.tileID() != CGame::getMap().at(m.x(), m.y()))
+            if (m.tileID() != TILES_ZOMBIE ||
+                CGame::getMap().at(m.x(), m.y()) != TILES_BLANK)
             {
-                LOGE("identity: type 0x%.2x tileID 0x%.2x != stamp 0x%.2x at (%d,%d)",
+                LOGE("identity: type 0x%.2x tileID 0x%.2x ground 0x%.2x at (%d,%d)",
                      m.type(), m.tileID(), CGame::getMap().at(m.x(), m.y()), m.x(), m.y());
                 return false;
             }
@@ -677,9 +684,9 @@ namespace
         CGame::getMap().set(5, 4, tileOf(TYPE_SWAMP)); // g_dirs scans AIM_UP first
         g_game->manageMonsters(TICKS_ALL);
         if (g_game->getMonsters().size() != 2 ||
-            CGame::getMap().at(5, 4) != TILES_VAMPLANT)
+            CGame::getMap().at(5, 4) != TILES_BLANK) // ground cleared for the plant (P0)
         {
-            LOGE("vamplant: swamp not seeded (count %zu tile 0x%.2x)",
+            LOGE("vamplant: swamp not seeded (count %zu ground 0x%.2x)",
                  g_game->getMonsters().size(), CGame::getMap().at(5, 4));
             return false;
         }
@@ -696,11 +703,10 @@ namespace
         spawn(plantTile, TYPE_VAMPLANT, 5, 5, AIM_DOWN);
         CActor &monster = spawn(tileOf(TYPE_MONSTER, 2, AI_STICKY), TYPE_MONSTER, 5, 6, AIM_UP);
         g_game->manageMonsters(TICKS_ALL);
-        if (monster.type() != TYPE_VAMPLANT || CGame::getMap().at(5, 6) != TILES_VAMPLANT ||
-            monster.tileID() != TILES_VAMPLANT)
+        if (monster.type() != TYPE_VAMPLANT || monster.tileID() != TILES_VAMPLANT)
         {
             LOGE("vamplant: monster not converted (type 0x%.2x tile 0x%.2x)",
-                 monster.type(), CGame::getMap().at(5, 6));
+                 monster.type(), monster.tileID());
             return false;
         }
         return true;
@@ -729,8 +735,8 @@ namespace
         g_game->manageMonsters(TICKS_ALL); // final frame: hatch
         if (g_game->getMonsters().size() != 1 ||
             egg.type() != getTileDef(hatchTile).type ||
-            CGame::getMap().at(5, 5) != hatchTile ||
-            egg.tileID() != hatchTile || // identity follows the hatch stamp (P0)
+            CGame::getMap().at(5, 5) != TILES_EGG_CRACKED || // shell becomes ground (P0)
+            egg.tileID() != hatchTile || // identity follows the hatchling (P0)
             egg.getPU() != TILES_EGG_CRACKED)
         {
             LOGE("egg: hatch did not swap actor/map (0x%.2x / 0x%.2x)",
@@ -791,9 +797,9 @@ namespace
     bool testBulletLOSTrack()
     {
         // harpy-style bullet: LOS algo, must home in on the player's cell.
-        // The player's tile is stamped on the map at their cell; like the
-        // MONSTERV3 goal fix, canMove must admit it or LineOfSight rejects
-        // the whole path and the bolt stands still until its TTL expires.
+        // The player's identity is their position (P0); like the MONSTERV3
+        // goal fix, canMove must admit it or LineOfSight rejects the whole
+        // path and the bolt stands still until its TTL expires.
         // On contact it must detonate (damage the player), not idle.
         resetWorld();
         g_game->addHealth(100); // health boots at 0; make the hit observable
@@ -802,7 +808,6 @@ namespace
         g_game->stats().set(S_CLOSURE, 0);
         const int base = g_game->health();
         g_game->player().move(8, 5);
-        CGame::getMap().set(8, 5, TILES_ANNIE2); // player stamp
         const uint16_t boltTile = tileOf(TYPE_LIGHTNING_BOLT);
         CActor &bolt = spawn(boltTile, TYPE_LIGHTNING_BOLT, 5, 5, AIM_RIGHT);
         bolt.startPath(g_game->player().pos(), BossData::LOS, 20);
@@ -823,14 +828,14 @@ namespace
             LOGE("bullet LOS: player health %d unchanged from %d", g_game->health(), base);
             return false;
         }
-        if (CGame::getMap().at(8, 5) != TILES_ANNIE2)
+        if (g_game->playerConst().pos() != Pos{8, 5})
         {
-            LOGE("bullet LOS: stamped over the player tile (0x%.2x)", CGame::getMap().at(8, 5));
+            LOGE("bullet LOS: entered the player cell");
             return false;
         }
 
         // straight-shot bolt (no path algo) must likewise burst against the
-        // player instead of stamping over the cell or idling
+        // player instead of entering the cell or idling
         spawn(boltTile, TYPE_LIGHTNING_BOLT, 5, 5, AIM_RIGHT);
         for (uint32_t t = 1; t <= 5; ++t)
             g_game->manageMonsters(t * 4);
@@ -839,9 +844,9 @@ namespace
             LOGE("bullet straight: not detonated on player contact");
             return false;
         }
-        if (CGame::getMap().at(8, 5) != TILES_ANNIE2)
+        if (g_game->playerConst().pos() != Pos{8, 5})
         {
-            LOGE("bullet straight: stamped over the player tile (0x%.2x)", CGame::getMap().at(8, 5));
+            LOGE("bullet straight: entered the player cell");
             return false;
         }
         return true;
@@ -960,7 +965,8 @@ namespace
         const CActor &born = g_game->getMonsters().front();
         const uint16_t iceTile = tileOf(TYPE_ICECUBE);
         if (born.type() != TYPE_ICECUBE || born.pos() != Pos{6, 5} ||
-            CGame::getMap().at(6, 5) != iceTile)
+            born.tileID() != iceTile || // identity travels with the actor (P0)
+            CGame::getMap().at(6, 5) != TILES_BLANK) // cell keeps ground only
         {
             LOGE("spawns: respawn misplaced (type 0x%.2x at (%d,%d) tile 0x%.2x)",
                  born.type(), born.x(), born.y(), CGame::getMap().at(6, 5));
@@ -1511,7 +1517,7 @@ namespace
             g_hitboxes = &hbTable;
             g_hitboxCount = 1;
             g_game->addHealth(100);
-            g_game->getMap().set(6, 6, TILES_ANNIE2); // contact is map-tile driven
+            g_game->player().move(6, 6); // contact is player-position driven (P0)
             const int before = g_game->health();
             g_game->manageBosses(1);
             const int after = g_game->health();
@@ -1651,7 +1657,7 @@ namespace
         bosses.emplace_back(12, 12, data); // MAIN hitbox covers world tile (6,6)
         // pending goal boss keeps checkClosure off after addHealth
         g_game->addHealth(100); // health boots at 0; make the hit observable
-        g_game->getMap().set(6, 6, TILES_ANNIE2); // contact is map-tile driven
+        g_game->player().move(6, 6); // contact is player-position driven (P0)
         const int before = g_game->health();
         g_game->manageBosses(1); // contact runs ahead of the speed gate
         if (g_game->health() >= before)

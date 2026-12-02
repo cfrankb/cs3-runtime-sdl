@@ -57,7 +57,7 @@ namespace GamePrivate
     // after the union split, see actor.h); old saves are rejected.
     // extended fx section added (m_fx save block after the sfx block);
     // old saves are rejected by the version gate (spec N3).
-    constexpr uint32_t ENGINE_VERSION = (0x0200 << 16) + 0x0013; // + CActor::m_tileID (identity detach P0); old saves rejected.
+    constexpr uint32_t ENGINE_VERSION = (0x0200 << 16) + 0x0014; // - CActor::m_pu from the wire record (identity detach P0); old saves rejected.
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -200,8 +200,11 @@ bool CGame::move(const JoyAim aim)
     if (pos == m_player.pos())
         return false;
     const uint16_t tileID = m_player.tileAt(aim);
-    const TileDef &def = getTileDef(tileID);
-    if (isPushable(def.type))
+    const TileDef &def = getTileDef(tileID); // ground def only (P0)
+    // push/fuse targets come from the actor grid, not from a cell stamp
+    const int occupant = findMonsterAt(pos.x, pos.y);
+    const uint8_t occupantType = occupant == INVALID ? 0 : m_monsters[occupant].type();
+    if (isPushable(occupantType))
     {
         if (pushChain(pos.x, pos.y, aim))
         {
@@ -209,7 +212,7 @@ bool CGame::move(const JoyAim aim)
             return true;
         }
     }
-    else if (def.type == TYPE_BARREL)
+    else if (occupantType == TYPE_BARREL)
     {
         fuseBarrel(pos);
     }
@@ -255,14 +258,14 @@ void CGame::consume()
     if (def.type == TYPE_PICKUP)
     {
         addPoints(def.score);
-        m_player.setPU(TILES_BLANK);
+        m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
         addHealth(def.health);
         playTileSound(pu);
     }
     else if (def.type == TYPE_KEY)
     {
         addPoints(def.score);
-        m_player.setPU(TILES_BLANK);
+        m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
         addKey(pu);
         addHealth(def.health);
         playSound(SOUND_KEY);
@@ -270,7 +273,7 @@ void CGame::consume()
     else if (def.type == TYPE_DIAMOND)
     {
         addPoints(def.score);
-        m_player.setPU(TILES_BLANK);
+        m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
         --m_diamonds;
         checkClosure();
         addHealth(def.health);
@@ -522,21 +525,19 @@ bool CGame::loadLevel(const GameMode mode)
         {
             pos = m_map.findFirst(TILES_ANNIE2);
         }
-        else
-        {
-            m_map.replaceTile(TILES_ANNIE2, TILES_BLANK);
-            m_map.set(pos.x, pos.y, TILES_ANNIE2);
-        }
     }
     else if (origin != 0)
     {
         pos = CMap::toPos(origin);
-        m_map.set(pos.x, pos.y, TILES_ANNIE2);
     }
     else
     {
         pos = m_map.findFirst(TILES_ANNIE2);
     }
+    // Player identity detaches from the stamp (P0): the authored Annie cell
+    // is only a spawn marker, so every Annie tile is stripped once the spawn
+    // position is resolved (stray Annie tiles draw nothing anymore).
+    m_map.replaceTile(TILES_ANNIE2, TILES_BLANK);
     if (!m_quiet)
         LOGI("Player at: %d %d", pos.x, pos.y);
     m_player = CActor(pos, TYPE_PLAYER, AIM_DOWN);
@@ -757,6 +758,9 @@ bool CGame::spawnMonsters()
                                                      : m_monsters.emplace_back(CActor(x, y, def.type));
                 actor.setAttr(attr);
                 actor.setTileID(c); // identity detaches from the stamp (P0)
+                // the cell keeps ground only: strip the stamp (matches the
+                // m_pu=BLANK vacate the old move() produced on first step)
+                m_map.set(x, y, TILES_BLANK);
             }
         }
     }
@@ -769,8 +773,10 @@ bool CGame::spawnMonsters()
         {
             const JoyAim aim = attr < ATTR_CRUSHERH_MIN ? AIM_UP : AIM_LEFT;
             m_monsters.emplace_back(CActor(pos, attr, aim));
-            // crusher identity is its cell stamp (idles/crushers re-stamp it)
+            // crusher identity travels with the actor now (P0), captured
+            // from the authored cell before it is stripped to ground
             m_monsters.back().setTileID(m_map.at(pos.x, pos.y));
+            m_map.set(pos.x, pos.y, TILES_BLANK);
             removed.emplace_back(pos);
         }
         else if (RANGE(attr, ATTR_BOSS_MIN, ATTR_BOSS_MAX))
@@ -2326,16 +2332,14 @@ bool CGame::isOneTimeItem(const uint8_t tileID)
 
 bool CGame::shadowActorMove(CActor &actor, const JoyAim aim)
 {
-    // MONSTERV3 and bullets may target the player's stamped cell for
-    // pathfinding goal reachability (CActor::canMove), but must never stamp
-    // over the player's map identity: CActor::move() would carry the
-    // player's tile away with the actor. handleBullet detonates the bullet
-    // against the refused cell.
+    // MONSTERV3 and bullets may target the player's cell for pathfinding
+    // goal reachability (CActor::canMove), but must never occupy it: the
+    // grid move below would put the actor on the player's cell.
+    // handleBullet detonates the bullet against the refused cell.
     if (actor.type() == TYPE_MONSTERV3 || isBulletType(actor.type()))
     {
         const Pos dest = CGame::translate(actor.pos(), aim);
-        if (m_map.isValid(dest.x, dest.y) &&
-            getTileDef(m_map.at(dest.x, dest.y)).type == TYPE_PLAYER)
+        if (dest == m_player.pos())
             return false;
     }
 
