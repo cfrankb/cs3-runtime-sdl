@@ -57,7 +57,7 @@ namespace GamePrivate
     // after the union split, see actor.h); old saves are rejected.
     // extended fx section added (m_fx save block after the sfx block);
     // old saves are rejected by the version gate (spec N3).
-    constexpr uint32_t ENGINE_VERSION = (0x0200 << 16) + 0x0014; // - CActor::m_pu from the wire record (identity detach P0); old saves rejected.
+    constexpr uint32_t ENGINE_VERSION = 0x02010000; // P1: CActor wire coords widened to uint16_t px anchors (D30 R2); old saves rejected.
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common

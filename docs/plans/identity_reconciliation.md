@@ -232,7 +232,9 @@ gameplay capability fields.
 1. **P0 remainder** (identity detach, §1 items 1–4) — recId gains a
    single mutable home. **LANDED 2026-12-02** — see
    `identity_reconciliation_p0_notes.md` for the accepted micro-diffs.
-2. P1 coordinate widening (§3): actor anchors become px.
+2. P1 coordinate widening (§3): actor anchors become px. **LANDED
+   2026-12-02** (additive px anchor ruling) — see
+   `identity_reconciliation_p1_notes.md`.
 3. C6/P4 sfx→fx port: deletes one dialect entirely; proves the core
    covers the "static + ttl" corner cheapest.
 4. P5: generate records (D23); extract the three functions; migrate

@@ -108,7 +108,7 @@ CActor *CGame::spawnBullet(int x, int y, JoyAim aim, uint8_t tile)
         return nullptr;
     // never spawn a bullet on the player's cell (their stamp rejected it
     // in the old model; identity is the position now, P0)
-    if (m_player.pos() == Pos{x, y})
+    if (m_player.pos() == Pos{static_cast<int16_t>(x), static_cast<int16_t>(y)})
         return nullptr;
 
     const TileDef &def = getTileDef(tile);
@@ -825,7 +825,7 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                 blastPositions.emplace_back(blastPos_t{Pos{x, y}, std::abs(radiusDamage)});
 
                 // check player for splash danage
-                if (m_player.pos() == Pos{x, y})
+                if (m_player.pos() == Pos{static_cast<int16_t>(x), static_cast<int16_t>(y)})
                 {
                     addHealth(radiusDamage);
                     continue;

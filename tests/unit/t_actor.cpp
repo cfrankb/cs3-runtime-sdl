@@ -38,6 +38,13 @@ bool test_actor()
     actor.setTTL(99);
     actor.setOrigin(Pos{1, 2});
 
+    // P1 exit bar: px anchor is exactly tile << 4 (no transit yet)
+    if (actor.pxX() != 10 * 16 || actor.pxY() != 20 * 16)
+    {
+        LOGE("px anchor not tile<<4: got (%d,%d)", actor.pxX(), actor.pxY());
+        return false;
+    }
+
     CFileWrap tfile;
     if (!tfile.open(OUT_FILE, "wb"))
     {
@@ -81,6 +88,8 @@ bool test_actor()
     const Check checks[] = {
         {"x", clone.x(), actor.x()},
         {"y", clone.y(), actor.y()},
+        {"pxX", clone.pxX(), actor.pxX()},
+        {"pxY", clone.pxY(), actor.pxY()},
         {"type", clone.type(), actor.type()},
         {"aim", clone.getAim(), actor.getAim()},
         {"tileID", clone.tileID(), actor.tileID()},
@@ -184,7 +193,7 @@ bool test_path_algos()
     auto reload_with_aim = [&record](uint8_t aim)
     {
         std::vector<uint8_t> forged = record;
-        forged[3] = aim; // record layout: x, y, type, aim, ...
+        forged[5] = aim; // record layout: x.px(2), y.px(2), type, aim, ...
         CFileMem fm;
         fm.replace(forged.data(), forged.size());
         if (!fm.open("", "rb"))

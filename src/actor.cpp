@@ -75,6 +75,8 @@ CActor::CActor(const uint8_t x, const uint8_t y, const uint8_t type, const JoyAi
         throw std::invalid_argument("Invalid aim value");
     m_x = x;
     m_y = y;
+    m_px = static_cast<uint16_t>(x << 4);
+    m_py = static_cast<uint16_t>(y << 4);
     m_type = type;
     m_aim = aim;
     m_algo = BossData::Path::NONE;
@@ -93,6 +95,8 @@ CActor::CActor(const Pos &pos, uint8_t type, JoyAim aim)
 CActor::CActor(CActor &&other) noexcept
     : m_x(other.m_x),
       m_y(other.m_y),
+      m_px(other.m_px),
+      m_py(other.m_py),
       m_type(other.m_type),
       m_frame(other.m_frame),
       m_algo(other.m_algo),
@@ -107,6 +111,8 @@ CActor::CActor(CActor &&other) noexcept
     // If ISprite has internal state, you may need a reset/init method
     other.m_x = 0;
     other.m_y = 0;
+    other.m_px = 0;
+    other.m_py = 0;
     other.m_type = 0;
     other.m_frame = 0;
     other.m_aim = AIM_UP;
@@ -124,6 +130,8 @@ CActor &CActor::operator=(CActor &&other) noexcept
         // No ISprite::operator= — skip base move
         m_x = other.m_x;
         m_y = other.m_y;
+        m_px = other.m_px;
+        m_py = other.m_py;
         m_type = other.m_type;
         m_aim = other.m_aim;
         m_tileID = other.m_tileID;
@@ -136,6 +144,8 @@ CActor &CActor::operator=(CActor &&other) noexcept
 
         other.m_x = 0;
         other.m_y = 0;
+        other.m_px = 0;
+        other.m_py = 0;
         other.m_type = 0;
         other.m_frame = 0;
         other.m_aim = AIM_UP;
@@ -269,8 +279,7 @@ bool CActor::canMove(const JoyAim aim) const
 void CActor::move(const JoyAim aim)
 {
     const Pos pos = CGame::translate(Pos{m_x, m_y}, aim);
-    m_x = pos.x;
-    m_y = pos.y;
+    setTileAnchor(pos.x, pos.y);
     m_aim = aim;
 }
 
@@ -301,8 +310,7 @@ uint16_t CActor::getPU() const
 
 void CActor::setPos(const Pos &pos)
 {
-    m_x = pos.x;
-    m_y = pos.y;
+    setTileAnchor(pos.x, pos.y);
 }
 
 /**
@@ -473,10 +481,14 @@ bool CActor::read(IFile &sfile)
 template <typename ReadFunc>
 bool CActor::readCommon(ReadFunc readfile)
 {
-    if (!readfile(&m_x, sizeof(m_x)))
+    // P1 (D30 R2): the wire carries the uint16_t px anchor; the committed
+    // tile anchor is derived (px >> 4). ENGINE_VERSION 0x02010000.
+    if (!readfile(&m_px, sizeof(m_px)))
         return false;
-    if (!readfile(&m_y, sizeof(m_y)))
+    if (!readfile(&m_py, sizeof(m_py)))
         return false;
+    m_x = static_cast<uint8_t>(m_px >> 4);
+    m_y = static_cast<uint8_t>(m_py >> 4);
     if (!readfile(&m_type, sizeof(m_type)))
         return false;
     if (!readfile(&m_aim, sizeof(m_aim)))
@@ -544,9 +556,10 @@ bool CActor::write(IFile &tfile) const
 template <typename WriteFunc>
 bool CActor::writeCommon(WriteFunc writefile) const
 {
-    if (!writefile(&m_x, sizeof(m_x)))
+    // P1 (D30 R2): px anchor on the wire (see readCommon)
+    if (!writefile(&m_px, sizeof(m_px)))
         return false;
-    if (!writefile(&m_y, sizeof(m_y)))
+    if (!writefile(&m_py, sizeof(m_py)))
         return false;
     if (!writefile(&m_type, sizeof(m_type)))
         return false;
@@ -615,8 +628,8 @@ void CActor::move(const int16_t x, const int16_t y)
 {
     // coordinates are capped to the representable cell range, never
     // wrapped (maintainer ruling 2026-11-18)
-    m_x = static_cast<uint8_t>(std::clamp<int16_t>(x, 0, UINT8_MAX));
-    m_y = static_cast<uint8_t>(std::clamp<int16_t>(y, 0, UINT8_MAX));
+    setTileAnchor(std::clamp<int16_t>(x, 0, UINT8_MAX),
+                  std::clamp<int16_t>(y, 0, UINT8_MAX));
 }
 
 void CActor::move(const Pos pos)

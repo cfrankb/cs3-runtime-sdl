@@ -56,6 +56,23 @@ public:
     {
         return static_cast<int16_t>(m_y);
     }
+    // P1 px anchor (D30 R2, additive seam per maintainer ruling
+    // 2026-12-02): px = committed tile << 4; the wire record carries the
+    // px anchor. x()/y() stay the tile-space ISprite/physics space so
+    // ai_path and getGranularFactor()==1 are untouched. P3 pixel transit
+    // lets the anchor lead the tile during a transition.
+    uint16_t pxX() const
+    {
+        return m_px;
+    }
+    uint16_t pxY() const
+    {
+        return m_py;
+    }
+    Pos pxPos() const
+    {
+        return Pos{static_cast<int16_t>(m_px), static_cast<int16_t>(m_py)};
+    }
     inline uint8_t type() const override
     {
         return m_type;
@@ -162,6 +179,20 @@ public:
 private:
     uint8_t m_x = 0;
     uint8_t m_y = 0;
+    // P1 px anchor (16 px per tile; D30 R2): wire + future draw truth,
+    // kept in lockstep with the committed tile until P3 pixel transit
+    // (docs/plans/identity_reconciliation.md §3). Maps are uint8-keyed
+    // (<=255 tiles = <=4080 px) so uint16_t carries them losslessly.
+    uint16_t m_px = 0;
+    uint16_t m_py = 0;
+    // single funnel: every tile-position mutation refreshes the anchor
+    void setTileAnchor(int x, int y)
+    {
+        m_x = static_cast<uint8_t>(x);
+        m_y = static_cast<uint8_t>(y);
+        m_px = static_cast<uint16_t>(m_x << 4);
+        m_py = static_cast<uint16_t>(m_y << 4);
+    }
     uint8_t m_type = 0;
     // was a uint16_t union shared with m_algo: startPath() clobbered the
     // rendered frame index with the path-algo id (actor.cpp startPath).
