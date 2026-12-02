@@ -40,6 +40,8 @@
 #include "../../src/gameui.h"
 #include "../../src/theme.h"
 #include "../../src/summary.h"
+#include "../../src/boss.h"
+#include "../../src/bossdata.h"
 #include "../../src/logger.h"
 
 namespace
@@ -107,10 +109,12 @@ public:
     }
 
     // protected seam exposure (t_gamemixin pattern)
+    using Engine::bossDraw_t;
     using Engine::cameraContext_t;
     using Engine::gatherSprites;
     using Engine::getEventText;
     using Engine::message_t;
+    using Engine::planBossDraw;
     using Engine::resizeGameMenu;
     using Engine::sprite_t;
 
@@ -829,6 +833,99 @@ bool test_engine_screens()
     if (engine.fazes != 0 || engine.menuDraws != 0 || engine.fonts.size() != 2)
     {
         LOGE("inactive title screen still drew menu");
+        return false;
+    }
+    return true;
+}
+
+// P5b (identity_reconciliation.md §2.2 gather, boss dialect): the shared
+// Engine::planBossDraw anchor/cull math both backends' drawBossses consume.
+bool test_engine_boss_draw_plan()
+{
+    bossData_t d{};
+    d.name = "planner";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.moving.base = 0;
+    d.moving.lenght = 1;
+    d.hitbox = hitbox_t{4, 2, 2, 2, 0}; // main doubles as draw anchor
+    d.show_details = true;
+    d.hpbar_off_x = 3;
+    d.hpbar_off_y = -1;
+    d.sheet = 0;
+
+    CBoss boss(10, 20, &d);
+    boss.setAim(AIM_UP); // normalises to slot 0, not mirrored
+
+    const auto plain = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (plain.mirrored || plain.bRect.x != 48 || plain.bRect.y != 144 ||
+        plain.bRect.width != 16 || plain.bRect.height != 32)
+    {
+        LOGE("boss plan plain anchor (%d, %d) %dx%d mirrored %d; expecting (48, 144) 16x32 mirrored 0",
+             plain.bRect.x, plain.bRect.y, plain.bRect.width, plain.bRect.height,
+             plain.mirrored);
+        return false;
+    }
+    if (plain.sRect.x != 40 || plain.sRect.y != 80 || plain.sRect.width != 320 ||
+        plain.sRect.height != 240)
+    {
+        LOGE("boss plan screen rect (%d, %d) %dx%d; expecting (40, 80) 320x240",
+             plain.sRect.x, plain.sRect.y, plain.sRect.width, plain.sRect.height);
+        return false;
+    }
+    if (plain.hRect.x != 51 || plain.hRect.y != 133 || plain.hRect.width != 64 ||
+        plain.hRect.height != 8)
+    {
+        LOGE("boss plan hp rect (%d, %d) %dx%d; expecting (51, 133) 64x8",
+             plain.hRect.x, plain.hRect.y, plain.hRect.width, plain.hRect.height);
+        return false;
+    }
+    if (!plain.visible || !plain.hpVisible)
+    {
+        LOGE("boss plan plain in-camera case culled");
+        return false;
+    }
+
+    // aims-3 mirrored twin: anchor mirrored about the boss centre
+    boss.setAim(AIM_LEFT);
+    const auto mirror = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (!mirror.mirrored || mirror.bRect.x != 96 || mirror.bRect.y != 144)
+    {
+        LOGE("boss plan mirror anchor (%d, %d) mirrored %d; expecting (96, 144) mirrored 1",
+             mirror.bRect.x, mirror.bRect.y, mirror.mirrored);
+        return false;
+    }
+
+    // extents cull: far right of the camera window
+    CBoss away(500, 20, &d);
+    away.setAim(AIM_UP);
+    const auto culled = TestEngine::planBossDraw(away, 16, 32, 5, 10, 40, 30);
+    if (culled.visible)
+    {
+        LOGE("boss plan failed to cull off-screen bRect x %d", culled.bRect.x);
+        return false;
+    }
+
+    // show_details=false gates hpVisible
+    d.show_details = false;
+    if (TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30).hpVisible)
+    {
+        LOGE("boss plan hpVisible without show_details");
+        return false;
+    }
+    d.show_details = true;
+
+    // healthbar block culled on its own (boss low, gauge above window top)
+    CBoss low(10, 11, &d);
+    low.setAim(AIM_UP);
+    const auto hpOut = TestEngine::planBossDraw(low, 16, 32, 5, 12, 40, 30);
+    if (!hpOut.visible || hpOut.hpVisible)
+    {
+        LOGE("boss plan hp-cull case: sprite %d hp %d; expecting visible 1 hp 0",
+             hpOut.visible, hpOut.hpVisible);
         return false;
     }
     return true;

@@ -36,6 +36,7 @@ class CFrame;
 class CAnimator;
 class MenuManager;
 class CGameMixin;
+class CBoss;
 
 // Single home for the constants Engine and CGameMixin used to redeclare with
 // identical values (renderer split Step 2, exploration plan F3). Values must
@@ -408,6 +409,24 @@ protected:
     // Engine base copy only tracks the HW backend (engine_hw.cpp ctor).
     PlayerState playerAnimState(const CGame &game) const;
     uint16_t resolvePlayerFrame(const CGame &game, int phase) const;
+
+    // §2.2 gather(), boss dialect: the per-frame draw plan shared by both
+    // backends — aims-3 mirror anchor + camera cull + healthbar block. The
+    // boss resolveFrame is already single-homed in
+    // CBoss::currentFrame()/getCurrentSeq() (state -> boss_seq_t select,
+    // aim-slot, phase); frameW/frameH are the resolved frame's pixel size
+    // from the backend's sheet store (SW CFrame, HW Tile).
+    struct bossDraw_t
+    {
+        bool mirrored;  // aims-3 twin: renderer flips horizontally
+        bool visible;   // bRect overlaps sRect
+        bool hpVisible; // hRect overlaps sRect
+        rect_t bRect;   // sprite rect in the 8px boss-grid space
+        rect_t sRect;   // camera window in the same space
+        rect_t hRect;   // healthbar/name block (bosses.ini offsets)
+    };
+    static bossDraw_t planBossDraw(const CBoss &boss, int frameW, int frameH,
+                                   int mx, int my, int sx, int sy);
 
     static bool s_cameraSimulDiagonal; // see setCameraSimulDiagonal
     uint64_t m_ticks = 0;

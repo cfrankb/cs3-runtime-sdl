@@ -220,12 +220,16 @@ over one core beats one class with a collider switch.
 
 ### 2.4 What dies
 
-`sfx_t` + `Sfx` enum + `≥0xf0` tile-ID overload; `g_animzSeq` mob/sfx
-rows (D18/D23); `calcSpecialFrame`; `drawFx`/`drawBossses`/`tile2Frame`
-frame-math internals; `m_fxTick` (Q1); per-system spawn/erase/tick
-loops. What survives untouched: `CAnimator` as global tile animator
-(D18), both renderer backends (D28), boss data + clock (D8), actor
-gameplay capability fields.
+`sfx_t` + `Sfx` enum + `≥0xf0` tile-ID overload (P4); `g_animzSeq`
+**sfx** rows (D18/D23); `drawFx`/`tile2Frame` frame-math internals;
+`m_fxTick` (Q1); per-system spawn/erase/tick loops. What survives
+untouched: `CAnimator` as global tile animator (D18), both renderer
+backends (D28), boss data + clock (D8), actor gameplay capability
+fields. **Struck by the mcxz boundary ruling 2026-12-02 (Ordering
+item 4):** `calcSpecialFrame` and the `g_animzSeq` mob rows — the
+CAnimator mob dialect is mcxz territory and stays. Boss frame-math
+was never a deletion target in practice: it had already consolidated
+into `CBoss::currentFrame()` before P5 (aims3-mirror plan).
 
 ### Ordering
 
@@ -251,6 +255,16 @@ gameplay capability fields.
    mob, player, boss instances onto the core; delete §2.4. D17
    pre-sub-task (player state enumeration) **done 2026-12-02** — see
    `identity_reconciliation_p5_player_states.md`.
+   **Maintainer ruling 2026-12-02 (mcxz boundary):** mcxz owns the
+   `TILES_*`/`ANIMZ_*` constants, the `tiles.obl`/`animz.obl` sheets,
+   and the CAnimator-driven mob/mound animation path
+   (`getSpecialInfo` → `calcSpecialFrame` slot math). That zone does
+   not change — mob migration is off the table and the §2.4 kill-list
+   loses `calcSpecialFrame` and the `g_animzSeq` mob rows (they
+   survive as the mcxz-side dialect). `CAnimator` itself is not
+   out-of-bounds; only the constants are immutable. The core
+   legitimately serves the mcxz-free families only: player, `fx_t`,
+   `CBoss`.
    4a. **Player half LANDED 2026-12-02** (hand-authored records):
        `resolveFrame` extracted as `Engine::resolvePlayerFrame` +
        `Engine::playerAnimState` (both backends' branch chains replaced;
@@ -261,9 +275,23 @@ gameplay capability fields.
        as bit-exact defaults — see the end of the enumeration doc; no
        wire change (phase stays the mirrored `m_playerFrameOffset`, no
        `ENGINE_VERSION` bump). `gather()` extraction deferred to the
-       mob/boss migration where several record families consume it.
-   Remaining P5 inputs: the mcxz-generated record file (D23) for the
-   mob/boss migration; the §2.4 deletions ride along with it.
+       boss migration where several record families consume it.
+   4b. **Boss half LANDED 2026-12-02.** Boss `resolveFrame` was already
+       single-homed pre-P5 in `CBoss::currentFrame()`/
+       `getCurrentSeq()` (state → `boss_seq_t` select, aim-slot, phase;
+       the aims3-mirror refactor consolidated what §2.2 described as
+       "drawBossses frame-math"), so nothing moved there. The §2.2
+       `gather()` boss dialect landed: `Engine::planBossDraw` — aims-3
+       mirror anchor, world/screen/healthbar rects, overlap cull —
+       replaces the identical math the SW/HW `drawBossses` twins
+       duplicated (pinned by `test_engine_boss_draw_plan`). Sheet-store
+       lookup, frame-bounds handling and the per-backend hpRatio guard
+       stay backend-specific. No wire change, no `ENGINE_VERSION` bump.
+   Remaining P5 inputs: the generic `gather()` merge of the two
+   `gatherSprites` copies (now that player+boss have both been through
+   the core); the shrunk §2.4 deletions (`drawFx`/`tile2Frame`
+   frame-math internals; `m_fxTick`, per-system loops). mcxz/D23
+   shrinks from a design dependency to a table-data refresh.
 
 ## 3. Maintainer ruling 2026-12-01: pixel-transit movement (D30)
 

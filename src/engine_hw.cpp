@@ -1026,15 +1026,6 @@ void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
 
 void EngineHW::drawBossses(const int mx, const int my, const int sx, const int sy)
 {
-    auto between = [](int a1, int a2, int b1, int b2) {
-        return a1 < b2 && a2 > b1;
-    };
-
-    auto betweenRect = [&between](const rect_t &bRect, const rect_t &sRect) {
-        return between(bRect.x, bRect.x + bRect.width, sRect.x, sRect.x + sRect.width) &&
-               between(bRect.y, bRect.y + bRect.height, sRect.y, sRect.y + sRect.height);
-    };
-
     auto printRect = [](const rect_t &rect, const std::string_view &name) {
         LOGI("%s (%d, %d) w:%d h: %d", name.data(), rect.x, rect.y, rect.width, rect.height);
     };
@@ -1043,8 +1034,6 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
 
     constexpr int MAX_HP_GAUGE = 64;
     constexpr int GRID_SIZE = 8;
-    constexpr int HP_BAR_HEIGHT = 8;
-    constexpr int HP_BAR_SPACING = 2;
 
     // bosses are drawn on a 8x8 grid overlayed on top of the regular 16x16 grid
     for (const auto &boss : m_game->bosses())
@@ -1076,38 +1065,20 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
         const Tile *tile = tileset->getTile(num);
         if (!tile)
             continue;
-        const hitbox_t &hitbox = boss.hitbox();
 
-        // Logical coordonates comverted to screen positions
-        // (using GRID_SIZE)
+        // shared draw plan: aims-3 mirror anchor + rects + cull
+        // (Engine::planBossDraw, identity_reconciliation.md §2.2 gather)
+        const bossDraw_t draw =
+            planBossDraw(boss, (int)tile->rect.w, (int)tile->rect.h, mx, my, sx, sy);
 
-        // Boss Rect; the aims-3 mirrored aim draws the shared frame
-        // flipped, its anchor mirrored about the boss centre (plan
-        // docs/plans/boss-aims3-mirror-plan.md §3)
-        const bool mirrored = boss.isMirrored();
-        const rect_t bRect{
-            mirrored ? GRID_SIZE * (boss.x() + hitbox.x) - (int)tile->rect.w
-                     : GRID_SIZE * (boss.x() - hitbox.x),
-            GRID_SIZE * (boss.y() - hitbox.y),
-            (int)tile->rect.w,
-            (int)tile->rect.h};
-
-        // Screen Rect
-        const rect_t sRect{
-            .x = GRID_SIZE * mx,
-            .y = GRID_SIZE * my,
-            .width = GRID_SIZE * sx,
-            .height = GRID_SIZE * sy,
-        };
-
-        if (betweenRect(bRect, sRect))
+        if (draw.visible)
         {
-            if (mirrored)
+            if (draw.mirrored)
                 boss.warnAsymAnchor((int)tile->rect.w, GRID_SIZE);
-            const int x = bRect.x - sRect.x;
-            const int y = bRect.y - sRect.y;
+            const int x = draw.bRect.x - draw.sRect.x;
+            const int y = draw.bRect.y - draw.sRect.y;
             // draw boss
-            drawTile(tile, x, y, mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            drawTile(tile, x, y, draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
         }
 
         // skip drawing the healthbar and name
@@ -1116,30 +1087,22 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
 
         // Hp Rect
         const float hpRatio = (float)boss.maxHp() / MAX_HP_GAUGE;
-        // healthbar/name block shifted by the bosses.ini healthbar_offset
-        // (plan docs/plans/boss-healthbar-offset-plan.md §3)
-        const rect_t hRect{
-            .x = bRect.x + boss.data()->hpbar_off_x,
-            .y = bRect.y - HP_BAR_HEIGHT - HP_BAR_SPACING + boss.data()->hpbar_off_y,
-            .width = MAX_HP_GAUGE, // boss.maxHp(),
-            .height = HP_BAR_HEIGHT,
-        };
-        if (betweenRect(hRect, sRect))
+        if (draw.hpVisible)
         {
-            const float x = hRect.x - sRect.x;
-            const float y = hRect.y - sRect.y;
-            SDL_FRect rect{x * SCALEF, y * SCALEF, hRect.width * SCALEF, hRect.height * SCALEF};
+            const float x = draw.hRect.x - draw.sRect.x;
+            const float y = draw.hRect.y - draw.sRect.y;
+            SDL_FRect rect{x * SCALEF, y * SCALEF, draw.hRect.width * SCALEF, draw.hRect.height * SCALEF};
             if (hpRatio <= 0.0f) // boss data with maxHp()==0: skip gauge (hp()/hpRatio would be inf)
                 continue;
-            SDL_FRect rectH{x * SCALEF, y * SCALEF, static_cast<int>(boss.hp() / hpRatio) * SCALEF, hRect.height * SCALEF};
+            SDL_FRect rectH{x * SCALEF, y * SCALEF, static_cast<int>(boss.hp() / hpRatio) * SCALEF, draw.hRect.height * SCALEF};
             drawRect(m_renderer, rect, SColor::BLACK, true);
             drawRect(m_renderer, rectH, SColor::toSColor(boss.data()->color_hp), true);
             drawRect(m_renderer, rect, SColor::WHITE, false);
         }
 
         // draw Boss Name
-        const int x = hRect.x - sRect.x;
-        const int y = hRect.y - sRect.y - FONT_SIZE;
+        const int x = draw.hRect.x - draw.sRect.x;
+        const int y = draw.hRect.y - draw.sRect.y - FONT_SIZE;
         m_font.drawText(m_renderer, boss.name(), SColor::toSColor(boss.data()->color_name), nullptr, x * SCALE, y * SCALE, 1, 1);
     }
 }

@@ -33,6 +33,7 @@
 #include "joyaim.h"
 #include "theme.h"
 #include "tilesdata.h"
+#include "boss.h"
 
 namespace Engine_Private
 {
@@ -83,6 +84,51 @@ uint16_t Engine::resolvePlayerFrame(const CGame &game, const int phase) const
         return static_cast<uint16_t>(static_cast<int>(game.playerConst().getAim()) * PLAYER_FRAMES +
                                      phase);
     }
+}
+
+// §2.2 gather() (identity_reconciliation.md), boss dialect: the aims-3
+// mirror anchor, world/screen rects and overlap cull that both backends'
+// drawBossses were duplicating. Frame resolution already single-homes in
+// CBoss::currentFrame() (resolveFrame dialect); sheet store lookup, frame
+// bounds handling and the hpRatio guard stay backend-specific.
+Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, const int frameH,
+                                        const int mx, const int my, const int sx, const int sy)
+{
+    constexpr int GRID_SIZE = 8; // 8x8 overlay grid on the regular 16x16 grid
+    constexpr int MAX_HP_GAUGE = 64;
+    constexpr int HP_BAR_HEIGHT = 8;
+    constexpr int HP_BAR_SPACING = 2;
+
+    auto between = [](const int a1, const int a2, const int b1, const int b2) {
+        return a1 < b2 && a2 > b1;
+    };
+    auto betweenRect = [&between](const rect_t &r1, const rect_t &r2) {
+        return between(r1.x, r1.x + r1.width, r2.x, r2.x + r2.width) &&
+               between(r1.y, r1.y + r1.height, r2.y, r2.y + r2.height);
+    };
+
+    bossDraw_t plan;
+    const hitbox_t &hitbox = boss.hitbox();
+    plan.mirrored = boss.isMirrored();
+    // the aims-3 mirrored aim draws the shared frame flipped with its
+    // anchor mirrored about the boss centre (boss-aims3-mirror plan §3/§4)
+    plan.bRect = rect_t{
+        plan.mirrored ? GRID_SIZE * (boss.x() + hitbox.x) - frameW
+                      : GRID_SIZE * (boss.x() - hitbox.x),
+        GRID_SIZE * (boss.y() - hitbox.y),
+        frameW,
+        frameH};
+    plan.sRect = rect_t{GRID_SIZE * mx, GRID_SIZE * my, GRID_SIZE * sx, GRID_SIZE * sy};
+    // healthbar/name block shifted by the bosses.ini healthbar_offset
+    // (boss-healthbar-offset plan §3)
+    plan.hRect = rect_t{
+        plan.bRect.x + boss.data()->hpbar_off_x,
+        plan.bRect.y - HP_BAR_HEIGHT - HP_BAR_SPACING + boss.data()->hpbar_off_y,
+        MAX_HP_GAUGE,
+        HP_BAR_HEIGHT};
+    plan.visible = betweenRect(plan.bRect, plan.sRect);
+    plan.hpVisible = boss.data()->show_details && betweenRect(plan.hRect, plan.sRect);
+    return plan;
 }
 
 ////////////////////////////////////////////////////////////////////

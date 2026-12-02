@@ -952,15 +952,6 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 
 void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int sx, const int sy)
 {
-    auto between = [](int a1, int a2, int b1, int b2) {
-        return a1 < b2 && a2 > b1;
-    };
-
-    auto betweenRect = [&between](const rect_t &bRect, const rect_t &sRect) {
-        return between(bRect.x, bRect.x + bRect.width, sRect.x, sRect.x + sRect.width) &&
-               between(bRect.y, bRect.y + bRect.height, sRect.y, sRect.y + sRect.height);
-    };
-
     auto calcSize = [](const auto _x, const auto _wu, const auto _sx) {
         if (_x < 0)
             return _wu + _x;
@@ -971,8 +962,6 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
 
     constexpr int MAX_HP_GAUGE = 64;
     constexpr int GRID_SIZE = 8;
-    constexpr int HP_BAR_HEIGHT = 8;
-    constexpr int HP_BAR_SPACING = 2;
 
     // bosses are drawn on a 8x8 grid overlayed on top of the regular 16x16 grid
     for (const auto &boss : m_game->bosses())
@@ -1012,42 +1001,22 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
             continue;
         }
         CFrame &frame = *(*frames)[num];
-        const hitbox_t &hitbox = boss.hitbox();
 
-        // Logical coordonates comverted to screen positions
-        // (using GRID_SIZE)
+        // shared draw plan: aims-3 mirror anchor + rects + cull
+        // (Engine::planBossDraw, identity_reconciliation.md §2.2 gather)
+        const bossDraw_t draw = planBossDraw(boss, frame.width(), frame.height(), mx, my, sx, sy);
 
-        // Boss Rect; an aims-3 mirrored aim draws the shared frame
-        // flipped, its anchor mirrored about the boss centre (plan
-        // docs/plans/boss-aims3-mirror-plan.md §4)
-        const bool mirrored = boss.isMirrored();
-        const rect_t bRect{
-            mirrored ? GRID_SIZE * (boss.x() + hitbox.x) - frame.width()
-                     : GRID_SIZE * (boss.x() - hitbox.x),
-            GRID_SIZE * (boss.y() - hitbox.y),
-            frame.width(),
-            frame.height(),
-        };
-
-        // Screen Rect
-        const rect_t sRect{
-            .x = GRID_SIZE * mx,
-            .y = GRID_SIZE * my,
-            .width = GRID_SIZE * sx,
-            .height = GRID_SIZE * sy,
-        };
-
-        if (betweenRect(bRect, sRect))
+        if (draw.visible)
         {
-            if (mirrored)
+            if (draw.mirrored)
                 boss.warnAsymAnchor(frame.width(), GRID_SIZE);
-            const int x = bRect.x - sRect.x;
-            const int y = bRect.y - sRect.y;
+            const int x = draw.bRect.x - draw.sRect.x;
+            const int y = draw.bRect.y - draw.sRect.y;
             const rect_t rect{
                 .x = x < 0 ? std::abs(x) : 0,
                 .y = y < 0 ? std::abs(y) : 0,
-                .width = calcSize(x, bRect.width, sRect.width),
-                .height = calcSize(y, bRect.height, sRect.height),
+                .width = calcSize(x, draw.bRect.width, draw.sRect.width),
+                .height = calcSize(y, draw.bRect.height, draw.sRect.height),
             };
             // draw boss
             drawTile(bitmap,
@@ -1057,7 +1026,7 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
                      rect,
                      COLOR_NOCHANGE,
                      nullptr,
-                     mirrored);
+                     draw.mirrored);
         }
 
         // skip drawing the healthbar and name
@@ -1067,29 +1036,21 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
         // Hp Rect
         // data with maxHp == 0 would make the bar width hp()/0.0f (audit 1016)
         const float hpRatio = boss.maxHp() > 0 ? (float)boss.maxHp() / MAX_HP_GAUGE : 1.0f;
-        // healthbar/name block shifted by the bosses.ini healthbar_offset
-        // (plan docs/plans/boss-healthbar-offset-plan.md §3)
-        const rect_t hRect{
-            .x = bRect.x + boss.data()->hpbar_off_x,
-            .y = bRect.y - HP_BAR_HEIGHT - HP_BAR_SPACING + boss.data()->hpbar_off_y,
-            .width = MAX_HP_GAUGE, // boss.maxHp(),
-            .height = HP_BAR_HEIGHT,
-        };
-        if (betweenRect(hRect, sRect))
+        if (draw.hpVisible)
         {
-            const int x = hRect.x - sRect.x;
-            const int y = hRect.y - sRect.y;
+            const int x = draw.hRect.x - draw.sRect.x;
+            const int y = draw.hRect.y - draw.sRect.y;
             const rect_t rectFullHp{
                 .x = std::max(0, x),
                 .y = std::max(0, y),
-                .width = calcSize(x, hRect.width, sRect.width),
-                .height = calcSize(y, hRect.height, sRect.height),
+                .width = calcSize(x, draw.hRect.width, draw.sRect.width),
+                .height = calcSize(y, draw.hRect.height, draw.sRect.height),
             };
             const rect_t rectHp{
                 .x = std::max(0, x),
                 .y = std::max(0, y),
-                .width = calcSize(x, static_cast<int>(boss.hp() / hpRatio), sRect.width),
-                .height = calcSize(y, hRect.height, sRect.height),
+                .width = calcSize(x, static_cast<int>(boss.hp() / hpRatio), draw.sRect.width),
+                .height = calcSize(y, draw.hRect.height, draw.sRect.height),
             };
             // draw healthbar
             drawRect(bitmap, rectFullHp, BLACK, true);             // black background
@@ -1098,8 +1059,8 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
         }
 
         // draw Boss Name
-        const int x = hRect.x - sRect.x;
-        const int y = hRect.y - sRect.y - FONT_SIZE;
+        const int x = draw.hRect.x - draw.sRect.x;
+        const int y = draw.hRect.y - draw.sRect.y - FONT_SIZE;
         drawFont6x6(bitmap, x, y, boss.name(), boss.data()->color_name, CLEAR);
     }
 }
