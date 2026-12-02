@@ -715,6 +715,20 @@ void CGame::handleVamPlant(CActor &actor, const TileDef &def, std::vector<CActor
     }
 }
 
+uint8_t CGame::transitN(const CActor &actor)
+{
+    // Mirrors this file's commit cadence (manageMonsters speeds[] gate for
+    // dispatcher-driven movers, handleCrusher's speed bits): N ticks per
+    // committed tile, so the P3 slide lands exactly on the next commit
+    // boundary. N<=1 means every-tick commits -- today's snap, unchanged.
+    if (RANGE(actor.type(), ATTR_CRUSHER_MIN, ATTR_CRUSHER_MAX))
+        return static_cast<uint8_t>((actor.type() & CRUSHER_SPEED_MASK) + SPEED_VERYFAST);
+    if (isMoveableType(actor.type()) || isBulletType(actor.type()))
+        return 1; // pushed boulders/ice slides/bullets commit at player or per-tick pace
+    const uint16_t speed = getTileDef(actor.tileID()).speed;
+    return (speed >= 2 && speed < 9) ? static_cast<uint8_t>(speed) : 1;
+}
+
 void CGame::handleCrusher(CActor &actor, const bool speeds[])
 {
     const uint8_t speed = (actor.type() & CRUSHER_SPEED_MASK) + SPEED_VERYFAST;

@@ -517,6 +517,27 @@ bool CActor::readCommon(ReadFunc readfile)
         return false;
     if (!readfile(&m_tileID, sizeof(m_tileID)))
         return false;
+    // P3 pixel transit (D30 R3): resume a mid-transition move; ENGINE_VERSION
+    // 0x02010002. Out-of-range counters would only mis-animate, so sanitize
+    // to landed rather than reject the save.
+    if (!readfile(&m_transitN, sizeof(m_transitN)))
+        return false;
+    if (!readfile(&m_transitE, sizeof(m_transitE)))
+        return false;
+    if (!readfile(&m_transitDX, sizeof(m_transitDX)))
+        return false;
+    if (!readfile(&m_transitDY, sizeof(m_transitDY)))
+        return false;
+    if (m_transitN > 8 || m_transitE > m_transitN ||
+        (m_transitDX < -1 || m_transitDX > 1) || (m_transitDY < -1 || m_transitDY > 1))
+    {
+        LOGW("CActor::read: invalid transit state n=%d e=%d; snapped to landing",
+             m_transitN, m_transitE);
+        m_transitN = 0;
+        m_transitE = 0;
+        m_transitDX = 0;
+        m_transitDY = 0;
+    }
     return true;
 }
 
@@ -579,6 +600,15 @@ bool CActor::writeCommon(WriteFunc writefile) const
     if (!writefile(&m_origin.y, sizeof(m_origin.y)))
         return false;
     if (!writefile(&m_tileID, sizeof(m_tileID)))
+        return false;
+    // P3 pixel transit fields (see readCommon)
+    if (!writefile(&m_transitN, sizeof(m_transitN)))
+        return false;
+    if (!writefile(&m_transitE, sizeof(m_transitE)))
+        return false;
+    if (!writefile(&m_transitDX, sizeof(m_transitDX)))
+        return false;
+    if (!writefile(&m_transitDY, sizeof(m_transitDY)))
         return false;
     return true;
 }

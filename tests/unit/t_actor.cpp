@@ -45,6 +45,42 @@ bool test_actor()
         return false;
     }
 
+    // P3 pixel transit (D30 R3): Bresenham spread pxAt(e) = (e * 16) / N
+    // must land exactly on the committed tile and never touch the anchor
+    CActor mover(5, 5, 0x31, AIM_RIGHT);
+    if (mover.pxDrawX() != mover.pxX() || mover.pxDrawY() != mover.pxY())
+    {
+        LOGE("pxDraw*() diverges from the anchor outside transit");
+        return false;
+    }
+    mover.beginTransit(4, 1, 0); // committed east: anchor 80, draws from 64
+    static const int wantX[] = {64, 68, 72, 76, 80};
+    for (int e = 0; e <= 4; ++e)
+    {
+        if (mover.pxDrawX() != wantX[e] || mover.pxDrawY() != 80 || mover.pxX() != 80)
+        {
+            LOGE("transit e=%d: pxDrawX %d expecting %d", e, mover.pxDrawX(), wantX[e]);
+            return false;
+        }
+        mover.stepTransit();
+    }
+    if (mover.pxDrawX() != 80)
+    {
+        LOGE("transit did not land on the committed tile");
+        return false;
+    }
+    // a reposition wins over a pending slide (setTileAnchor funnel)
+    mover.beginTransit(4, 0, 1);
+    mover.setPos(Pos{5, 9});
+    if (mover.pxDrawY() != mover.pxY())
+    {
+        LOGE("setPos left a stale transit");
+        return false;
+    }
+    // mid-transit state rides the wire (ENGINE_VERSION 0x02010002)
+    actor.beginTransit(3, 0, -1);
+    actor.stepTransit();
+
     CFileWrap tfile;
     if (!tfile.open(OUT_FILE, "wb"))
     {
@@ -90,6 +126,8 @@ bool test_actor()
         {"y", clone.y(), actor.y()},
         {"pxX", clone.pxX(), actor.pxX()},
         {"pxY", clone.pxY(), actor.pxY()},
+        {"pxDrawX", clone.pxDrawX(), actor.pxDrawX()},
+        {"pxDrawY", clone.pxDrawY(), actor.pxDrawY()},
         {"type", clone.type(), actor.type()},
         {"aim", clone.getAim(), actor.getAim()},
         {"tileID", clone.tileID(), actor.tileID()},

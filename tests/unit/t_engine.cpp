@@ -206,7 +206,8 @@ bool test_engine_gather_sprites()
         LOGE("gatherSprites kept %zu sprites; expecting 1", sprites.size());
         return false;
     }
-    if (sprites[0].tileID != TILES_ZOMBIE || sprites[0].x != 2 || sprites[0].y != 2)
+    // P3 (D30 R3): sprite coords are world px (tile << 4 for idle actors)
+    if (sprites[0].tileID != TILES_ZOMBIE || sprites[0].x != 2 * 16 || sprites[0].y != 2 * 16)
     {
         LOGE("gatherSprites monster sprite (%d,%d) tile 0x%x", sprites[0].x,
              sprites[0].y, sprites[0].tileID);

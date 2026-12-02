@@ -60,7 +60,9 @@ namespace GamePrivate
     // P1 (D30 R2): CActor wire coords widened to uint16_t px anchors.
     // C6/P4: classic sfx save section deleted (fx list carries the ported
     // hosts); old saves are rejected either way.
-    constexpr uint32_t ENGINE_VERSION = 0x02010001;
+    // 0x02010002: P3 pixel transit adds the {n, e, dx, dy} move-animation
+    // fields to the CActor wire record (D30 R3)
+    constexpr uint32_t ENGINE_VERSION = 0x02010002;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -189,7 +191,7 @@ bool CGame::move(const JoyAim aim)
 {
     if (m_player.canMove(aim))
     {
-        m_player.move(aim);
+        playerMove(aim);
         consume();
         return true;
     }
@@ -206,7 +208,7 @@ bool CGame::move(const JoyAim aim)
     {
         if (pushChain(pos.x, pos.y, aim))
         {
-            m_player.move(aim);
+            playerMove(aim);
             return true;
         }
     }
@@ -2354,7 +2356,33 @@ bool CGame::shadowActorMove(CActor &actor, const JoyAim aim)
     removeFromGrid(oldPos.x, oldPos.y, monsterIndex);
     m_monsterGrid[CMap::toKey(newPos.x, newPos.y)].push_back(monsterIndex);
     actor.move(aim);
+    // P3 (D30 R3): the commit above is the logical arrival; start the
+    // visual slide over the mover's own commit cadence. N<=1 lands on the
+    // tick of commit -- today's snap, unchanged.
+    const uint8_t n = transitN(actor);
+    if (n > 1)
+        actor.beginTransit(n,
+                           static_cast<int8_t>(newPos.x - oldPos.x),
+                           static_cast<int8_t>(newPos.y - oldPos.y));
     return true;
+}
+
+void CGame::stepActorTransits()
+{
+    m_player.stepTransit();
+    for (auto &actor : m_monsters)
+        actor.stepTransit();
+}
+
+void CGame::playerMove(const JoyAim aim)
+{
+    const Pos oldPos = m_player.pos();
+    m_player.move(aim);
+    const int n = playerSpeed();
+    if (n > 1)
+        m_player.beginTransit(static_cast<uint8_t>(n),
+                              static_cast<int8_t>(m_player.x() - oldPos.x),
+                              static_cast<int8_t>(m_player.y() - oldPos.y));
 }
 
 void CGame::rebuildMonsterGrid()

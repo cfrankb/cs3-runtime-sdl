@@ -956,22 +956,19 @@ void EngineHW::drawViewPortDynamic()
     std::vector<sprite_t> sprites;
     gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
 
-    auto spriteOrigin = [&g](int cx, int cy, int &px, int &py) {
-        px = cx * TILE_SIZE;
-        py = cy * TILE_SIZE;
-        if (cx && g.ox)
-            px -= g.halfOffset;
-        if (cy && g.oy)
-            py -= g.halfOffset;
-    };
-
     const CActor &player = m_game->playerConst();
-    if (player.isWithin(g.mx, g.my, g.mx + g.cols + g.ox, g.my + g.rows + g.oy))
+    // P3: gather/draw on the world-px draw position (transit may trail the
+    // committed cell one tile, same rule as gatherSprites)
+    const bool playerInView =
+        player.isWithin(g.mx, g.my, g.mx + g.cols + g.ox, g.my + g.rows + g.oy) ||
+        ((player.pxDrawX() >> 4) >= g.mx && (player.pxDrawX() >> 4) <= g.mx + g.cols + g.ox &&
+         (player.pxDrawY() >> 4) >= g.my && (player.pxDrawY() >> 4) <= g.my + g.rows + g.oy);
+    if (playerInView)
     {
         if (const Tile *tile = player2Frame())
         {
             int px, py;
-            spriteOrigin(player.x() - g.mx, player.y() - g.my, px, py);
+            spritePxOrigin(g, player.pxDrawX(), player.pxDrawY(), px, py);
             drawTile(tile, px, py);
         }
     }
@@ -987,7 +984,7 @@ void EngineHW::drawViewPortDynamic()
         if (!tile)
             continue; // BUG-C8 guard mirrors the tile pass
         int px, py;
-        spriteOrigin(sprite.x - g.mx, sprite.y - g.my, px, py);
+        spritePxOrigin(g, sprite.x, sprite.y, px, py);
         drawTile(tile, px, py);
     }
 
@@ -999,17 +996,11 @@ void EngineHW::drawViewPortDynamic()
         // special case animations
         if (!m_animator->isSpecialCase(sprite.tileID))
             continue; // plain actors drew above fx-back
-        const int x = sprite.x - g.mx;
-        const int y = sprite.y - g.my;
         const Tile *tile = calcSpecialFrame(sprite);
         if (!tile)
             continue; // BUG-C8 guard mirrors the SW pass
-        int px = x * TILE_SIZE;
-        int py = y * TILE_SIZE;
-        if (x && g.ox)
-            px -= g.halfOffset;
-        if (y && g.oy)
-            py -= g.halfOffset;
+        int px, py;
+        spritePxOrigin(g, sprite.x, sprite.y, px, py);
         drawTile(tile, px, py);
     }
 

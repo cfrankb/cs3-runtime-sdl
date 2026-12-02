@@ -243,6 +243,10 @@ gameplay capability fields.
 3. C6/P4 sfx→fx port: deletes one dialect entirely; proves the core
    covers the "static + ttl" corner cheapest. **LANDED 2026-12-02** —
    see `identity_reconciliation_p4_notes.md`.
+3b. P3 pixel-transit movement (D30 R3): presentation-only slide over
+    the commit funnel; all movers interpolate, none snap. **LANDED
+    2026-12-02** (`ENGINE_VERSION` 0x02010002) — see
+    `identity_reconciliation_p3_notes.md`.
 4. P5: generate records (D23); extract the three functions; migrate
    mob, player, boss instances onto the core; delete §2.4. D17
    pre-sub-task (player state enumeration) **done 2026-12-02** — see
@@ -355,8 +359,9 @@ points, which is exactly where the deferred sequencer would hook).
 
 ### 3.4 Open items this ruling creates (reviewed 2026-12-01)
 
-1. **In-transit hit resolution — recommended: commit-time** (maintainer
-   to confirm). The code already decides this: hazard checks run at the
+1. **In-transit hit resolution — confirmed by maintainer go-ahead
+   2026-12-02 (P3 landing): commit-time.** The code already decides
+   this: hazard checks run at the
    *top* of `managePlayer` (game.cpp L867–872) and in `consume()`
    (L253) via `scanPos(m_player.pos())`, i.e. on the first tick whose
    **logical tile** is the hazard tile. Today logical and visual tile
@@ -376,8 +381,8 @@ points, which is exactly where the deferred sequencer would hook).
    are already prevented by sequential grid updates in the
    `manageMonsters` loop. No both-tiles-occupied state; D26 buckets
    stay scoped to spawn overlap.
-3. **Snap movers — recommended: interpolate everything at P3, no
-   knob** (maintainer to confirm if any family must snap). Crushers,
+3. **Snap movers — confirmed by maintainer go-ahead 2026-12-02 (P3
+   landing): interpolate everything, no knob.** Crushers,
    boulders, ice cubes move through the same `shadowActorMove` path as
    mobs — no separate machinery exists to preserve. If field feedback
    says a family must keep the chunky snap, it lands as one flag bit

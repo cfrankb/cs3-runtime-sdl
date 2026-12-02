@@ -284,6 +284,8 @@ public:
 
     struct sprite_t
     {
+        // P3 (D30 R3): world-px draw position (CActor::pxDraw*), no longer
+        // a tile index; tile-space consumers (attr lookups) use the actor
         int16_t x = 0;
         int16_t y = 0;
         uint16_t tileID = 0;
@@ -340,6 +342,26 @@ public:
     static viewGeometry_t calcViewGeometry(const int cx, const int cy,
                                            const int viewWidth, const int viewHeight,
                                            const int mapWidth, const int mapHeight);
+
+    // P3 pixel transit (D30 R3): screen origin for a mover's world-px draw
+    // position (CActor::pxDraw*). Applies the same half-tile parity rule as
+    // the tile loop's viewportEdgeRect/spriteOrigin on the sprite's CURRENT
+    // cell, so a non-transiting actor's pixels are identical to the old
+    // cell-based placement. Micro-diff (accepted, P3 notes): mid-transit an
+    // actor entering the first visible cell at odd parity steps by the
+    // parity half-tile like any tile-locked sprite did.
+    static void spritePxOrigin(const viewGeometry_t &g, const int worldX, const int worldY,
+                               int &sx, int &sy)
+    {
+        const int cx = (worldX >> 4) - g.mx;
+        sx = cx * TILE_SIZE + (worldX & 15);
+        if (cx && g.ox)
+            sx -= g.halfOffset;
+        const int cy = (worldY >> 4) - g.my;
+        sy = cy * TILE_SIZE + (worldY & 15);
+        if (cy && g.oy)
+            sy -= g.halfOffset;
+    }
 
     // camera scroll model toggle (camera plan Step 4): off (default) =
     // faithful single-axis Y-priority staircase; on = X and Y step

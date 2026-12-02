@@ -60,7 +60,7 @@ public:
     // 2026-12-02): px = committed tile << 4; the wire record carries the
     // px anchor. x()/y() stay the tile-space ISprite/physics space so
     // ai_path and getGranularFactor()==1 are untouched. P3 pixel transit
-    // lets the anchor lead the tile during a transition.
+    // draws from pxDraw*() (below), never by leading the anchor.
     uint16_t pxX() const
     {
         return m_px;
@@ -72,6 +72,37 @@ public:
     Pos pxPos() const
     {
         return Pos{static_cast<int16_t>(m_px), static_cast<int16_t>(m_py)};
+    }
+    // P3 pixel transit (D30 R3): presentation-only transit state layered on
+    // the committed tile. The anchor keeps the P1 invariant (px = tile << 4);
+    // the DRAW position is derived: while a committed move counts down, the
+    // sprite draws (16 - pxAt(e)) px behind the committed tile, Bresenham
+    // spread pxAt(e) = (e * 16) / N (docs/plans/identity_reconciliation.md
+    // §3.1). Logic never reads these fields.
+    void beginTransit(const uint8_t n, const int8_t dx, const int8_t dy)
+    {
+        m_transitN = n;
+        m_transitE = 0;
+        m_transitDX = dx;
+        m_transitDY = dy;
+    }
+    // one advance per game tick, called by CGame::stepActorTransits()
+    void stepTransit()
+    {
+        if (m_transitN && ++m_transitE >= m_transitN)
+            m_transitN = 0; // landed: pxDraw*() now return the anchor verbatim
+    }
+    int pxDrawX() const
+    {
+        if (!m_transitN)
+            return m_px;
+        return m_px - m_transitDX * (16 - static_cast<int>(m_transitE) * 16 / m_transitN);
+    }
+    int pxDrawY() const
+    {
+        if (!m_transitN)
+            return m_py;
+        return m_py - m_transitDY * (16 - static_cast<int>(m_transitE) * 16 / m_transitN);
     }
     inline uint8_t type() const override
     {
@@ -179,9 +210,9 @@ public:
 private:
     uint8_t m_x = 0;
     uint8_t m_y = 0;
-    // P1 px anchor (16 px per tile; D30 R2): wire + future draw truth,
-    // kept in lockstep with the committed tile until P3 pixel transit
-    // (docs/plans/identity_reconciliation.md §3). Maps are uint8-keyed
+    // P1 px anchor (16 px per tile; D30 R2): wire + draw truth, kept in
+    // lockstep with the committed tile (the P3 transit is derived on top,
+    // see m_transitN). Maps are uint8-keyed
     // (<=255 tiles = <=4080 px) so uint16_t carries them losslessly.
     uint16_t m_px = 0;
     uint16_t m_py = 0;
@@ -192,7 +223,15 @@ private:
         m_y = static_cast<uint8_t>(y);
         m_px = static_cast<uint16_t>(m_x << 4);
         m_py = static_cast<uint16_t>(m_y << 4);
+        m_transitN = 0; // a teleport/reposition wins over a pending slide
     }
+    // P3 pixel transit (D30 R3): ticks-per-tile N, elapsed e, and the
+    // committed step direction; wire-recorded (ENGINE_VERSION 0x02010002)
+    // so a save resumes mid-transition.
+    uint8_t m_transitN = 0; // 0 = not in transit
+    uint8_t m_transitE = 0;
+    int8_t m_transitDX = 0;
+    int8_t m_transitDY = 0;
     uint8_t m_type = 0;
     // was a uint16_t union shared with m_algo: startPath() clobbered the
     // rendered frame index with the path-algo id (actor.cpp startPath).

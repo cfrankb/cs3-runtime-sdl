@@ -215,6 +215,8 @@ protected:
 
     struct sprite_t
     {
+        // P3 (D30 R3): world-px draw position (CActor::pxDraw*), no longer
+        // a tile index (mirrors Engine::sprite_t)
         int16_t x;
         int16_t y;
         uint16_t tileID;

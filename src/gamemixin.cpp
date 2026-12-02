@@ -109,15 +109,22 @@ void CGameMixin::gatherSprites(std::vector<sprite_t> &sprites, const cameraConte
         // identity travels with the actor (P0); every visible monster is
         // gathered and the backends split plain vs special-case draw passes
         const uint16_t tileID = monster.tileID();
+        // P3 (D30 R3): gathered position is the world-px draw position; a
+        // transiting actor's px can reach the view while its committed cell
+        // is still one outside, so gather on either cell.
+        const int drawCX = monster.pxDrawX() >> 4;
+        const int drawCY = monster.pxDrawY() >> 4;
         if (tileID != TILES_BLANK &&
-            monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy))
+            (monster.isWithin(mx, my, mx + g.cols + ox, my + g.rows + oy) ||
+             (drawCX >= mx && drawCX <= mx + g.cols + ox &&
+              drawCY >= my && drawCY <= my + g.rows + oy)))
         {
             const Pos pos = monster.pos();
             const uint8_t attr = map->getAttr(pos.x, pos.y);
             sprites.emplace_back(
                 sprite_t{
-                    .x = monster.x(),
-                    .y = monster.y(),
+                    .x = static_cast<int16_t>(monster.pxDrawX()),
+                    .y = static_cast<int16_t>(monster.pxDrawY()),
                     .tileID = tileID,
                     .aim = monster.getAim(),
                     .attr = attr,
@@ -417,6 +424,9 @@ void CGameMixin::manageGamePlay()
         game.manageBosses(m_ticks);
         game.manageSpawns(m_ticks);
         game.tickFx();
+        // P3 pixel transit (D30 R3): one visual step per tick, after the
+        // manage* commits so a tick-T commit draws pxAt(1) in tick T.
+        game.stepActorTransits();
     }
     const uint16_t exitKey = m_game->getMap().states().getU(POS_EXIT);
     if (game.isClosure())

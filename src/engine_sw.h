@@ -209,6 +209,36 @@ protected:
     {
         return m_ctx.calcSpecialFrame(sprite);
     }
+    // P3 (D30 R3): blit a mover sprite at its world-px draw position with
+    // viewport-edge clipping (the old cell path clipped via
+    // viewportEdgeRect; transit offsets need the general edge clip)
+    void drawActorSprite(CFrame &bitmap, const viewGeometry_t &g, CFrame *tile,
+                         int worldX, int worldY,
+                         ColorMask colorMask = COLOR_NOCHANGE,
+                         std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr)
+    {
+        int px = 0;
+        int py = 0;
+        spritePxOrigin(g, worldX, worldY, px, py);
+        rect_t rect{.x = 0, .y = 0, .width = tile->width(), .height = tile->height()};
+        if (px < 0)
+        {
+            rect.x = -px;
+            rect.width += px;
+            px = 0;
+        }
+        if (py < 0)
+        {
+            rect.y = -py;
+            rect.height += py;
+            py = 0;
+        }
+        rect.width = std::min(rect.width, getWidth() - px);
+        rect.height = std::min(rect.height, getHeight() - py);
+        if (rect.width <= 0 || rect.height <= 0)
+            return;
+        drawTile(bitmap, px, py, *tile, rect, colorMask, colorMap);
+    }
     void gatherSprites(std::vector<sprite_t> &sprites, const cameraContext_t &context)
     {
         m_ctx.gatherSprites(sprites, context);

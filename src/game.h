@@ -226,6 +226,13 @@ public:
     static bool isPushable(const uint8_t typeID);
 
     bool shadowActorMove(CActor &actor, const JoyAim aim);
+    // P3 pixel transit (D30 R3): presentation-only move animation.
+    // transitN = the mover's commit cadence (ticks per committed tile);
+    // stepActorTransits() advances every transit exactly once per tick.
+    static uint8_t transitN(const CActor &actor);
+    void stepActorTransits();
+    // player commit point: m_player.move + transit start at playerSpeed()
+    void playerMove(const JoyAim aim);
     scan_t scanPos(const Pos &pos, const uint8_t aim) const;
     bool isGranularSolidFromPos(const Pos &pos, const uint8_t aim) const;
     CAnimator *getAnimator() { return m_animator.get(); }

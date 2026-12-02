@@ -918,22 +918,19 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
     gatherSprites(sprites, {.mx = g.mx, .ox = g.ox, .my = g.my, .oy = g.oy});
 
     const CActor &player = m_game->playerConst();
-    if (player.isWithin(g.mx, g.my, g.mx + g.cols + g.ox, g.my + g.rows + g.oy))
+    // P3: gather/draw on the world-px draw position (transit may trail the
+    // committed cell one tile, same rule as gatherSprites)
+    const bool playerInView =
+        player.isWithin(g.mx, g.my, g.mx + g.cols + g.ox, g.my + g.rows + g.oy) ||
+        ((player.pxDrawX() >> 4) >= g.mx && (player.pxDrawX() >> 4) <= g.mx + g.cols + g.ox &&
+         (player.pxDrawY() >> 4) >= g.my && (player.pxDrawY() >> 4) <= g.my + g.rows + g.oy);
+    if (playerInView)
     {
         ColorMask colorMask = COLOR_NOCHANGE;
         std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
         CFrame *tile = player2Frame(colorMask, colorMap);
         if (tile)
-        {
-            rect_t rect;
-            int px = 0;
-            int py = 0;
-            const bool clipped = viewportEdgeRect(g, player.x() - g.mx, player.y() - g.my, rect, px, py);
-            if (clipped)
-                drawTile(bitmap, px, py, *tile, rect, colorMask, colorMap);
-            else
-                drawTile(bitmap, px, py, *tile, true, colorMask, colorMap);
-        }
+            drawActorSprite(bitmap, g, tile, player.pxDrawX(), player.pxDrawY(), colorMask, colorMap);
     }
 
     for (const auto &sprite : sprites)
@@ -944,14 +941,7 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         CFrame *tile = j == CAnimator::NO_ANIMZ ? (*m_tiles)[sprite.tileID] : (*m_ctx.m_animz)[j];
         if (!tile)
             continue; // BUG-C8 guard mirrors the tile pass
-        rect_t rect;
-        int px = 0;
-        int py = 0;
-        const bool clipped = viewportEdgeRect(g, sprite.x - g.mx, sprite.y - g.my, rect, px, py);
-        if (clipped)
-            drawTile(bitmap, px, py, *tile, rect);
-        else
-            drawTile(bitmap, px, py, *tile, true);
+        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y);
     }
 
     // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
@@ -962,17 +952,10 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         // special case animations
         if (!m_ctx.m_animator->isSpecialCase(sprite.tileID))
             continue; // plain actors drew above fx-back
-        rect_t rect;
-        int px = 0;
-        int py = 0;
         CFrame *tile = calcSpecialFrame(sprite);
         if (tile == nullptr)
             continue; // BUG-C8: bad animz/tile index; skip like base tiles
-        const bool clipped = viewportEdgeRect(g, sprite.x - g.mx, sprite.y - g.my, rect, px, py);
-        if (clipped)
-            drawTile(bitmap, px, py, *tile, rect);
-        else
-            drawTile(bitmap, px, py, *tile, true);
+        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y);
     }
 
     drawFx(bitmap, true, g.fxLeft, g.fxTop);

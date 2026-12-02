@@ -643,7 +643,8 @@ bool test_gamemixin_frames_routing()
     monsters.clear();
     if (sprites.size() != 1)
         return fail("gather sprite count");
-    if (sprites[0].tileID != TILES_ZOMBIE || sprites[0].x != 2 || sprites[0].y != 2)
+    // P3 (D30 R3): sprite coords are world px (tile << 4 for idle actors)
+    if (sprites[0].tileID != TILES_ZOMBIE || sprites[0].x != 2 * 16 || sprites[0].y != 2 * 16)
         return fail("gather monster sprite");
 
     game.resetStats();
