@@ -853,11 +853,36 @@ bool CGame::spawnMonsters()
  */
 int CGame::findMonsterAt(const int x, const int y) const
 {
+    // first occupant of the D26 bucket; the grid still holds at most one
+    // actor per cell (every move/spawn refusal enforces it), so this is
+    // verdict-identical to the old single-index lookup.
+    // Out-of-range coords are rejected before toKey: uint8 key packing
+    // would alias them onto valid cells.
     if (!m_map.isValid(x, y))
         return INVALID;
-    uint16_t key = CMap::toKey(x, y);
-    auto it = m_monsterGrid.find(key);
-    return it != m_monsterGrid.end() ? it->second : INVALID;
+    const auto *bucket = findMonstersAt(x, y);
+    return (bucket && !bucket->empty()) ? bucket->front() : INVALID;
+}
+
+const std::vector<int> *CGame::findMonstersAt(const int x, const int y) const
+{
+    if (!m_map.isValid(x, y))
+        return nullptr;
+    auto it = m_monsterGrid.find(CMap::toKey(x, y));
+    return it != m_monsterGrid.end() ? &it->second : nullptr;
+}
+
+void CGame::removeFromGrid(const int x, const int y, const int monsterIndex)
+{
+    if (!m_map.isValid(x, y))
+        return;
+    auto it = m_monsterGrid.find(CMap::toKey(x, y));
+    if (it == m_monsterGrid.end())
+        return;
+    auto &bucket = it->second;
+    bucket.erase(std::remove(bucket.begin(), bucket.end(), monsterIndex), bucket.end());
+    if (bucket.empty())
+        m_monsterGrid.erase(it);
 }
 
 /**
@@ -2343,24 +2368,35 @@ bool CGame::shadowActorMove(CActor &actor, const JoyAim aim)
             return false;
     }
 
-    uint16_t oldKey = CMap::toKey(actor.x(), actor.y());
-    auto it = m_monsterGrid.find(oldKey);
+    // D26: the moving actor's OWN grid index (the old code adopted
+    // whatever the old key held -- single-occupant only, and it erased
+    // the whole bucket).
     int monsterIndex = INVALID;
-    if (it != m_monsterGrid.end())
+    for (size_t i = 0; i < m_monsters.size(); ++i)
     {
-        monsterIndex = it->second;
-        m_monsterGrid.erase(it);
+        if (&m_monsters[i] == &actor)
+        {
+            monsterIndex = static_cast<int>(i);
+            break;
+        }
     }
+    // ponytail: linear scan to find the actor's index; give CActor a
+    // grid-slot back-pointer if move volume ever matters
+    if (monsterIndex == INVALID)
+        return false;
+
+    // the actor must be registered at its own cell (the old code refused
+    // to move when the old key held no entry for it)
+    const Pos oldPos = actor.pos();
+    const auto *oldBucket = findMonstersAt(oldPos.x, oldPos.y);
+    if (!oldBucket || std::find(oldBucket->begin(), oldBucket->end(), monsterIndex) == oldBucket->end())
+        return false;
 
     const Pos newPos = CGame::translate(actor.pos(), aim);
-    if (monsterIndex == INVALID || !m_map.isValid(newPos.x, newPos.y))
-    {
-        // put back the entry we removed above, otherwise the actor stays in
-        // m_monsters but is invisible to findMonsterAt()
-        updateMonsterGrid(actor, monsterIndex);
-        return false;
-    }
-    m_monsterGrid[CMap::toKey(newPos.x, newPos.y)] = monsterIndex;
+    if (!m_map.isValid(newPos.x, newPos.y))
+        return false; // entry untouched; actor keeps its grid slot
+    removeFromGrid(oldPos.x, oldPos.y, monsterIndex);
+    m_monsterGrid[CMap::toKey(newPos.x, newPos.y)].push_back(monsterIndex);
     actor.move(aim);
     return true;
 }
@@ -2379,8 +2415,13 @@ void CGame::rebuildMonsterGrid()
 void CGame::updateMonsterGrid(const CActor &actor, const int monsterIndex)
 {
     const Pos pos = actor.pos();
-    if (monsterIndex != INVALID && m_map.isValid(pos.x, pos.y))
-        m_monsterGrid[CMap::toKey(pos.x, pos.y)] = monsterIndex;
+    if (monsterIndex == INVALID || !m_map.isValid(pos.x, pos.y))
+        return;
+    // D26 add-op: insert, never overwrite (the old [key]=idx clobber made
+    // a displaced occupant invisible to findMonsterAt).
+    auto &bucket = m_monsterGrid[CMap::toKey(pos.x, pos.y)];
+    if (std::find(bucket.begin(), bucket.end(), monsterIndex) == bucket.end())
+        bucket.push_back(monsterIndex);
 }
 
 scan_t CGame::scanPos(const Pos &pos, const uint8_t aim) const

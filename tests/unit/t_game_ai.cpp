@@ -1709,6 +1709,52 @@ namespace
         }
         return true;
     }
+
+    // D26/P2: key->bucket ops: co-located actors, per-index add/remove,
+    // no overwrite-displacement
+    bool testGridBuckets()
+    {
+        resetWorld();
+        auto &mons = g_game->getMonsters();
+        const uint16_t cube = tileOf(TYPE_ICECUBE);
+        mons.emplace_back(Pos{5, 5}, getTileDef(cube).type);
+        mons.emplace_back(Pos{5, 5}, getTileDef(cube).type);
+        g_game->rebuildMonsterGrid();
+
+        const auto *bucket = g_game->findMonstersAt(5, 5);
+        if (!bucket || bucket->size() != 2)
+        {
+            LOGE("grid buckets: co-located actors not both keyed");
+            return false;
+        }
+        if (g_game->findMonsterAt(5, 5) != bucket->front())
+        {
+            LOGE("grid buckets: findMonsterAt is not the bucket front");
+            return false;
+        }
+
+        // moving one occupant relocates only its own index; the other
+        // stays keyed (the old single-index overwrite made it invisible)
+        if (!g_game->shadowActorMove(mons[0], AIM_DOWN))
+        {
+            LOGE("grid buckets: shadowActorMove refused");
+            return false;
+        }
+        if (g_game->findMonsterAt(5, 5) != 1 || g_game->findMonsterAt(5, 6) != 0)
+        {
+            LOGE("grid buckets: move displaced the co-located actor");
+            return false;
+        }
+
+        // removing the last occupant prunes the key entirely
+        g_game->deleteMonster(1);
+        if (g_game->findMonstersAt(5, 5) != nullptr)
+        {
+            LOGE("grid buckets: empty bucket not pruned");
+            return false;
+        }
+        return true;
+    }
 }
 
 bool test_game_ai()
@@ -1749,6 +1795,7 @@ bool test_game_ai()
         {testBossSkillCast, "boss skill cast"},
         {testBossSkillEndToEnd, "boss skill end-to-end"},
         {testBossHalfTileEdge, "boss half-tile edge"},
+        {testGridBuckets, "grid buckets"},
     };
 
     int failed = 0;

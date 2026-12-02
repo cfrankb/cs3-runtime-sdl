@@ -235,6 +235,11 @@ gameplay capability fields.
 2. P1 coordinate widening (§3): actor anchors become px. **LANDED
    2026-12-02** (additive px anchor ruling) — see
    `identity_reconciliation_p1_notes.md`.
+2b. Cache-grid buckets (exploration plan P2, D26): grid keys hold
+    occupant lists; add/remove replace the single-index overwrite.
+    **LANDED 2026-12-02** — see `identity_reconciliation_p2_notes.md`.
+    Per-site multi-occupant victim/chain rules stay open until P3
+    creates shared cells.
 3. C6/P4 sfx→fx port: deletes one dialect entirely; proves the core
    covers the "static + ttl" corner cheapest.
 4. P5: generate records (D23); extract the three functions; migrate

@@ -213,6 +213,9 @@ public:
     bool write(IFile &tfile);
     const std::vector<CBoss> &bosses();
     int findMonsterAt(const int x, const int y) const;
+    // D26/P2: plural bucket accessor (key -> actor indices). The pointer
+    // is valid until the next grid mutation; nullptr when the cell is empty.
+    const std::vector<int> *findMonstersAt(const int x, const int y) const;
     void deleteMonster(const int i);
     static Random &getRandom();
     static bool validateSignature(const char *signature, const uint32_t version);
@@ -264,7 +267,11 @@ private:
     std::vector<std::string> m_hints;
     std::unique_ptr<CGameStats> m_gameStats;
     std::vector<Pos> m_usedItems;
-    std::unordered_map<uint16_t, int> m_monsterGrid;
+    // D26/P2 buckets: key -> list of occupant indices; add/remove ops
+    // replace the old single-index overwrite (which made displaced
+    // actors invisible to findMonsterAt).
+    std::unordered_map<uint16_t, std::vector<int>> m_monsterGrid;
+    void removeFromGrid(const int x, const int y, const int monsterIndex);
     MapReport m_report = {};
     std::unique_ptr<CAnimator> m_animator;
     std::vector<automator_t> m_automators;
