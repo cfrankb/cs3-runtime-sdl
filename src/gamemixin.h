@@ -301,6 +301,7 @@ protected:
     void clearJoyStates();
     void clearButtonStates();
     void manageGamePlay();
+    void stepGamePlay(const uint8_t *joyState); // one MODE_PLAY sim tick
     void advancePlayerPhase(const uint8_t *joyState); // P5a §2.2 advance()
     void handleFunctionKeys();
     void handleFunctionKeys_Game(int k);

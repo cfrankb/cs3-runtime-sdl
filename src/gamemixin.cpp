@@ -301,7 +301,6 @@ void CGameMixin::advancePlayerPhase(const uint8_t *joyState)
 
 void CGameMixin::manageGamePlay()
 {
-    CGame &game = *m_game;
     uint8_t joyState[JOY_AIMS];
     // merge joystick and virtual joystick
     for (size_t i = 0; i < sizeof(joyState); ++i)
@@ -353,6 +352,17 @@ void CGameMixin::manageGamePlay()
         return;
     }
 
+    stepGamePlay(joyState);
+}
+
+// One MODE_PLAY simulation tick, moved verbatim out of manageGamePlay()
+// (determinism_harness.md §3.1): the single authoritative tick sequence
+// for the live loop and the t_trace golden harness alike. joyState is the
+// caller-merged (and recorder-overwritten) aim array; m_ticks is the
+// caller-owned tick clock, already incremented for this tick.
+void CGameMixin::stepGamePlay(const uint8_t *joyState)
+{
+    CGame &game = *m_game;
     manageCurrentEvent();
     manageTimer();
     game.decTimers();
