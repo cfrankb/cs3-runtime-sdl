@@ -997,6 +997,13 @@ namespace
                  g_game->getMonsters().size(), CGame::getMap().at(6, 5), CGame::getMap().at(6, 6));
             return false;
         }
+        // screen flash must survive a paint-skipped tick (24Hz tick vs 12Hz
+        // paint, main.cpp g_paintToggle): value <2 dies in decTimers() unseen
+        if (g_game->stats().get(S_FLASH) < 2)
+        {
+            LOGE("barrel fuse: S_FLASH %d; expecting >= 2", g_game->stats().get(S_FLASH));
+            return false;
+        }
         return true;
     }
 

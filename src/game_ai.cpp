@@ -940,7 +940,11 @@ void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::se
         queueRespawn(actor);
         m_map.set(pos.x, pos.y, TILES_BARREL2EX); // ground decoration residue (P0)
         playSound(SOUND_EXPLOSION1);
-        m_gameStats->set(S_FLASH, 1);
+        // 2 ticks, not 1: ticks run at 24Hz but paint() only every other
+        // tick (main.cpp g_paintToggle), and decTimers() runs ahead of paint
+        // within the tick. A value of 1 dies in decTimers() before the next
+        // paint() sees it whenever the blast lands on a paint-skipped tick.
+        m_gameStats->set(S_FLASH, 2);
         blastRadius(pos, 2, def.health, deletedMonsters);
     }
 }
