@@ -179,6 +179,7 @@ void CRuntime::paint()
         m_cx,
         m_cy,
         m_countdown,
+        m_pendingSwitch != PENDING_NONE,
     };
     m_engine->updateEngineState(engineState);
     m_engine->setTicks(m_ticks);
@@ -1937,6 +1938,42 @@ void CRuntime::initOptions()
     }
 
     m_trace = isTrue(m_config["trace"]);
+
+    // level transition fx (docs/plans/level-transition-fx-plan.md Step 5):
+    // Engine statics are written here, before the game loop starts, and
+    // are read-only afterwards on both threads
+    const std::string transition = m_config["transition"];
+    if (transition.empty() || transition == "none")
+        Engine::setScreenFx(Engine::FX_NONE);
+    else if (transition == "shutter")
+        Engine::setScreenFx(Engine::FX_SHUTTER);
+    else if (transition == "dissolve")
+        Engine::setScreenFx(Engine::FX_DISSOLVE);
+    else
+    {
+        LOGW("config 'transition=%s' unknown (none|shutter|dissolve)", transition.c_str());
+        Engine::setScreenFx(Engine::FX_NONE);
+    }
+    auto fxKnob = [this](const char *key, const int def) {
+        const std::string v = m_config[key];
+        if (v.empty())
+            return def;
+        const int n = std::atoi(v.c_str());
+        if (n <= 0)
+        {
+            LOGW("config '%s=%s' invalid; using %d", key, v.c_str(), def);
+            return def;
+        }
+        return n;
+    };
+    Engine::setScreenFxShutter(fxKnob("shutter_open", 8),
+                               fxKnob("shutter_close", 8),
+                               fxKnob("shutter_slats", 6));
+    Engine::setScreenFxDissolve(fxKnob("dissolve_reveal", 20),
+                                fxKnob("dissolve_cover", 20),
+                                fxKnob("dissolve_churn", 12));
+    // cover-tile stand-in during the dissolve churn hold (off by default)
+    Engine::setScreenFxChurnAnim(isTrue(m_config["dissolve_churn_anim"]));
 }
 
 #ifdef __EMSCRIPTEN__

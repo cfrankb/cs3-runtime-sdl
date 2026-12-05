@@ -397,6 +397,12 @@ void EngineHW::drawScreen()
     // draw timeout
     drawTimeout();
 
+    // level transition overlay: painted after every per-level decoration
+    // (status HUD, hearts, keys, event text, timeout) so a fully-covered
+    // window is a plain black screen — the HUD's thin white elements
+    // (hearts row, status text) must not float over the cover
+    drawScreenFx();
+
     if (m_menus->isMenuActive(MENUID_GAMEMENU))
     {
         fazeScreen(0xb0);
@@ -986,6 +992,117 @@ void EngineHW::drawViewPortDynamic()
 
     // draw Bosses
     drawBossses(m_state.m_cx, m_state.m_cy, g.maxCols * CBoss::BOSS_GRANULAR_FACTOR, g.maxRows * CBoss::BOSS_GRANULAR_FACTOR);
+}
+
+// level transition overlay (docs/plans/level-transition-fx-plan.md Steps
+// 3-4): MM-style shutter slats or BD-style scatter dissolve over the
+// playfield, driven by the mixin's frozen-window countdown. Game-unit
+// coords scaled by SCALEF, same convention as drawTile; the field cover
+// spans the full logical view and is painted after the HUD passes so a
+// covered window is a plain black screen (see drawScreen).
+void EngineHW::drawScreenFx()
+{
+    const ScreenFx fx = screenFx();
+    if (fx == FX_NONE || m_state.m_countdown <= 0)
+        return;
+    const bool closing = m_state.m_fxClosing;
+    const int total = screenFxTicks(!closing);
+    if (total <= 0)
+        return;
+    const int elapsed = total - m_state.m_countdown;
+    const int W = getWidth();
+    const int H = getHeight();
+
+    if (fx == FX_SHUTTER)
+    {
+        // blinds: prog/total = covered fraction (grows closing, shrinks opening)
+        const int slats = screenFxSlats(); // >= 1 (knob clamped)
+        const int prog = closing ? elapsed : total - elapsed;
+        for (int s = 0; s < slats; ++s)
+        {
+            const int y0 = (H * s) / slats;
+            const int y1 = (H * (s + 1)) / slats;
+            const int coverH = (int)((int64_t)(y1 - y0) * prog / total);
+            if (coverH <= 0)
+                continue;
+            // closing sweeps downward, opening retracts upward
+            const int y = closing ? y0 : y1 - coverH;
+            const SDL_FRect rect{0, (float)(y * SCALEF),
+                                 (float)(W * SCALEF), (float)(coverH * SCALEF)};
+            drawRect(m_renderer, rect, SColor::BLACK, true);
+        }
+        return;
+    }
+
+    // FX_DISSOLVE: screen-grid scatter (same full-view extent as the
+    // shutter cover, so edge tiles can never leak through); the per-cell
+    // pass index comes from the per-row permutations (fx-local seed =
+    // level, never g_randomz). Window ticks map linearly onto the cols
+    // discrete steps so the configured window length alone controls pacing.
+    const int rows = std::max(1, (H + (int)TILE_SIZE - 1) / (int)TILE_SIZE);
+    const int cols = std::max(1, (W + (int)TILE_SIZE - 1) / (int)TILE_SIZE);
+    const int level = m_game->level();
+    if (rows != m_fxRows || cols != m_fxCols || level != m_fxLevel)
+    {
+        // ponytail: rebuilds on a mid-window resize; one stale frame is
+        // invisible at these sizes
+        m_fxRows = rows;
+        m_fxCols = cols;
+        m_fxLevel = level;
+        buildFxPermutations(rows, cols, (uint32_t)level * 7919u + 12345u,
+                            m_fxCoverPass, m_fxRevealPass);
+    }
+
+    bool churn = false;
+    int pass = 0;
+    if (closing)
+    {
+        const int coverTicks = screenFxDissolveCoverTicks(); // >= 1 (knob clamped)
+        churn = elapsed >= coverTicks;
+        pass = (int)((int64_t)std::min(elapsed, coverTicks) * cols / coverTicks);
+    }
+    else
+    {
+        pass = (int)((int64_t)elapsed * cols / total);
+    }
+
+    if (churn)
+    {
+        // fully covered hold: plain black; optional cover-tile stand-in
+        // (scrolling dark rows), off by default
+        const SDL_FRect full{0, 0, (float)(W * SCALEF), (float)(H * SCALEF)};
+        drawRect(m_renderer, full, SColor::BLACK, true);
+        if (screenFxChurnAnim())
+        {
+            const int off = (int)(m_ticks & 3);
+            for (int y = off; y < H; y += 4)
+            {
+                const SDL_FRect line{0, (float)(y * SCALEF), (float)(W * SCALEF), SCALEF};
+                drawRect(m_renderer, line, SColor::DARKGRAY, true);
+            }
+        }
+        return;
+    }
+
+    const std::vector<uint16_t> &pattern = closing ? m_fxCoverPass : m_fxRevealPass;
+    if (pattern.size() < (size_t)rows * cols)
+        return; // BUG-C8-style guard: no pattern for this geometry yet
+    for (int row = 0; row < rows; ++row)
+    {
+        for (int col = 0; col < cols; ++col)
+        {
+            const int p = pattern[(size_t)row * cols + col];
+            // closing: cell is covered once its pass arrived;
+            // opening: cell stays covered until its reveal pass arrives
+            const bool covered = closing ? (p < pass) : (p >= pass);
+            if (!covered)
+                continue;
+            const SDL_FRect cell{SCALEF * (col * (int)TILE_SIZE),
+                                 SCALEF * (row * (int)TILE_SIZE),
+                                 SCALEF * (int)TILE_SIZE, SCALEF * (int)TILE_SIZE};
+            drawRect(m_renderer, cell, SColor::BLACK, true);
+        }
+    }
 }
 
 void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)

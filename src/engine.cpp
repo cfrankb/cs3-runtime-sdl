@@ -34,6 +34,7 @@
 #include "theme.h"
 #include "tilesdata.h"
 #include "boss.h"
+#include "randomz.h"
 
 namespace Engine_Private
 {
@@ -441,6 +442,82 @@ void Engine::resizeGameMenu()
 }
 
 bool Engine::s_cameraSimulDiagonal = false;
+
+// level transition fx switch + knobs (level-transition-fx-plan Step 1);
+// defaults per plan Step 5 (24 Hz ticks)
+Engine::ScreenFx Engine::s_screenFx = Engine::FX_NONE;
+int Engine::s_shutterOpen = 8;
+int Engine::s_shutterClose = 8;
+int Engine::s_shutterSlats = 6;
+int Engine::s_dissolveReveal = 20;
+int Engine::s_dissolveCover = 20;
+int Engine::s_dissolveChurn = 12;
+bool Engine::s_churnAnim = false; // cover-tile stand-in off by default
+
+void Engine::setScreenFxShutter(const int openTicks, const int closeTicks, const int slats)
+{
+    s_shutterOpen = openTicks > 0 ? openTicks : 1;
+    s_shutterClose = closeTicks > 0 ? closeTicks : 1;
+    s_shutterSlats = slats > 0 ? slats : 1;
+}
+
+void Engine::setScreenFxDissolve(const int revealTicks, const int coverTicks, const int churnTicks)
+{
+    s_dissolveReveal = revealTicks > 0 ? revealTicks : 1;
+    s_dissolveCover = coverTicks > 0 ? coverTicks : 1;
+    s_dissolveChurn = churnTicks > 0 ? churnTicks : 1;
+}
+
+int Engine::screenFxTicks(const bool opening)
+{
+    switch (s_screenFx)
+    {
+    case FX_SHUTTER:
+        return opening ? s_shutterOpen : s_shutterClose;
+    case FX_DISSOLVE:
+        return opening ? s_dissolveReveal : s_dissolveCover + s_dissolveChurn;
+    default:
+        return 0;
+    }
+}
+
+// per-row Fisher-Yates permutation of column indices, emitted inverted as
+// the pass index each cell is touched on (see buildFxPermutations decl)
+void Engine::buildFxPermutations(const int rows, const int cols, const uint32_t seed,
+                                 std::vector<uint16_t> &coverPass, std::vector<uint16_t> &revealPass)
+{
+    if (rows <= 0 || cols <= 0)
+    {
+        coverPass.clear();
+        revealPass.clear();
+        return;
+    }
+    coverPass.assign((size_t)rows * cols, 0);
+    revealPass.assign((size_t)rows * cols, 0);
+    Random rng(seed);
+    std::vector<uint16_t> perm((size_t)cols);
+    std::vector<uint16_t> pos((size_t)cols);
+    for (int row = 0; row < rows; ++row)
+    {
+        for (int which = 0; which < 2; ++which)
+        {
+            for (int i = 0; i < cols; ++i)
+                perm[i] = (uint16_t)i;
+            for (int i = cols - 1; i > 0; --i)
+            {
+                const int j = rng.range(0, i + 1);
+                const uint16_t t = perm[i];
+                perm[i] = perm[j];
+                perm[j] = t;
+            }
+            for (int p = 0; p < cols; ++p)
+                pos[perm[p]] = (uint16_t)p; // inverted: cell -> pass
+            uint16_t *dst = (which ? revealPass : coverPass).data() + (size_t)row * cols;
+            for (int c = 0; c < cols; ++c)
+                dst[c] = pos[c];
+        }
+    }
+}
 
 Engine::viewGeometry_t Engine::calcViewGeometry(const int cx, const int cy,
                                                 const int viewWidth, const int viewHeight,

@@ -62,6 +62,8 @@ private:
     void drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled);
 
     void drawViewPortDynamic();
+    // level transition overlay (level-transition-fx plan Steps 3-4)
+    void drawScreenFx();
     void drawFx(const bool front, const int viewLeft, const int viewTop);
     void drawBossses(const int mx, const int my, const int sx, const int sy);
     void drawScroll();
@@ -79,6 +81,14 @@ private:
     SDL_Texture *createTexture(CFrame *frame);
     CFrame *getFrame(const std::string &filename);
     SDL_Texture *loadTextureAsset(const std::string &filepath);
+
+    // dissolve scatter cache (level-transition-fx plan Step 4): per-cell
+    // pass indices for the current window geometry + level
+    int m_fxRows = 0;
+    int m_fxCols = 0;
+    int m_fxLevel = -1;
+    std::vector<uint16_t> m_fxCoverPass;
+    std::vector<uint16_t> m_fxRevealPass;
 
     // overloaded
     void preloadAssets();

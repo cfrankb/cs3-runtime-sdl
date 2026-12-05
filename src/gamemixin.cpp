@@ -177,6 +177,13 @@ void CGameMixin::mainLoop()
         {
             game.setMode(CGame::MODE_PLAY);
             m_timer = TICK_RATE;
+            // level transition fx: open the level behind a reveal window
+            // (input/logic frozen while m_countdown drains, see the
+            // MODE_PLAY dispatch below)
+            if (Engine::screenFx() != Engine::FX_NONE)
+            {
+                m_countdown = Engine::screenFxTicks(/*opening*/ true);
+            }
         }
         break;
     case CGame::MODE_IDLE:
@@ -209,6 +216,18 @@ void CGameMixin::mainLoop()
         manageUserMenu();
         return;
     case CGame::MODE_PLAY:
+        // level transition fx windows: the hide window (pending switch
+        // armed) and the reveal window freeze all gameplay logic and
+        // input while m_countdown drains; the backend paints the overlay.
+        if (m_pendingSwitch != PENDING_NONE)
+        {
+            if (m_countdown > 0)
+                return;
+            runPendingSwitch();
+            return;
+        }
+        if (m_countdown > 0 && Engine::screenFx() != Engine::FX_NONE)
+            return;
         manageGamePlay();
         return;
     case CGame::MODE_LEVEL_SUMMARY:
@@ -437,9 +456,7 @@ void CGameMixin::stepGamePlay(const uint8_t *joyState)
         {
             clearButtonStates();
             clearJoyStates();
-            nextLevel();
-            m_game->setMode(CGame::MODE_CHUTE);
-            startCountdown(1 * COUNTDOWN_INTRO);
+            armExitTransition(PENDING_CHUTE);
             return;
         }
 
@@ -451,13 +468,11 @@ void CGameMixin::stepGamePlay(const uint8_t *joyState)
                 {
                     clearButtonStates();
                     clearJoyStates();
-                    initLevelSummary();
-                    m_game->setMode(CGame::MODE_LEVEL_SUMMARY);
-                    startCountdown(1 * COUNTDOWN_INTRO);
+                    armExitTransition(PENDING_SUMMARY);
                 }
                 else
                 {
-                    nextLevel();
+                    armExitTransition(PENDING_NEXT);
                 }
             }
         }
@@ -465,6 +480,42 @@ void CGameMixin::stepGamePlay(const uint8_t *joyState)
     else if (game.goalCount() == 0 && exitKey != 0)
     {
         game.checkClosure();
+    }
+}
+
+void CGameMixin::armExitTransition(const int action)
+{
+    if (Engine::screenFx() == Engine::FX_NONE)
+    {
+        m_pendingSwitch = action;
+        runPendingSwitch();
+        return;
+    }
+    m_pendingSwitch = action;
+    m_countdown = Engine::screenFxTicks(/*opening*/ false);
+}
+
+void CGameMixin::runPendingSwitch()
+{
+    const int action = m_pendingSwitch;
+    m_pendingSwitch = PENDING_NONE;
+    switch (action)
+    {
+    case PENDING_CHUTE:
+        nextLevel();
+        m_game->setMode(CGame::MODE_CHUTE);
+        startCountdown(1 * COUNTDOWN_INTRO);
+        break;
+    case PENDING_SUMMARY:
+        initLevelSummary();
+        m_game->setMode(CGame::MODE_LEVEL_SUMMARY);
+        startCountdown(1 * COUNTDOWN_INTRO);
+        break;
+    case PENDING_NEXT:
+        nextLevel();
+        break;
+    default:
+        break;
     }
 }
 
@@ -827,6 +878,10 @@ bool CGameMixin::read(IFile &sfile, std::string &name)
     _R(&m_playerFrameOffset, sizeof(m_playerFrameOffset));
     _R(&m_healthRef, sizeof(m_healthRef));
     _R(&m_countdown, sizeof(m_countdown));
+    // m_pendingSwitch is deliberately not on the wire: a save taken
+    // mid-hide-window restores with the window draining to plain play,
+    // then the still-true closure re-arms it (self-heal, plan Step 2)
+    m_pendingSwitch = PENDING_NONE;
 
     uint32_t ptr = 0;
     sfile.seek(SAVENAME_PTR_OFFSET);
@@ -1242,6 +1297,9 @@ void CGameMixin::beginLevelIntro(CGame::GameMode mode)
         // docs/bugs/event-queue-level-switch-2026-12-05.md).
         m_currentEvent = EVENT_NONE;
         m_eventCountdown = 0;
+        // a stale deferred completion (e.g. fx toggled off mid-window)
+        // must not ride into the freshly loaded level
+        m_pendingSwitch = PENDING_NONE;
         startCountdown(COUNTDOWN_INTRO);
         m_game->loadLevel(mode);
     }

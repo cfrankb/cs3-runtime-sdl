@@ -106,6 +106,9 @@ struct EngineState
     int m_cx = 0;
     int m_cy = 0;
     int m_countdown = 0;
+    // true while the level-transition hide window is armed (closing over
+    // the completed level); false while the reveal window opens
+    bool m_fxClosing = false;
 };
 
 class Engine
@@ -378,6 +381,44 @@ public:
     static void setCameraSimulDiagonal(const bool on) { s_cameraSimulDiagonal = on; }
     static bool cameraSimulDiagonal() { return s_cameraSimulDiagonal; }
 
+    // Level transition effects (docs/plans/level-transition-fx-plan.md):
+    // tri-state switch for the playfield window that opens a level
+    // (reveal, armed at MODE_PLAY entry) and closes it (hide, armed at
+    // level completion). Default FX_NONE = today's behavior.
+    enum ScreenFx : uint8_t
+    {
+        FX_NONE,
+        FX_SHUTTER,
+        FX_DISSOLVE,
+    };
+    static void setScreenFx(const ScreenFx fx) { s_screenFx = fx; }
+    static ScreenFx screenFx() { return s_screenFx; }
+
+    // calibration knobs, ticks of TICK_RATE (spec 50 Hz counts converted
+    // once at config parse; see plan Step 5). Clamped to >= 1 so an armed
+    // window can never be zero-length.
+    static void setScreenFxShutter(const int openTicks, const int closeTicks, const int slats);
+    static void setScreenFxDissolve(const int revealTicks, const int coverTicks, const int churnTicks);
+    // armed window length for the direction: opening = reveal, closing = hide
+    static int screenFxTicks(const bool opening);
+    // dissolve closing window: ticks spent scattering cover before the churn hold
+    static int screenFxDissolveCoverTicks() { return s_dissolveCover; }
+    static int screenFxSlats() { return s_shutterSlats; }
+    // churn hold animation (cover-tile stand-in: scrolling dark rows);
+    // off by default — the stand-in reads as stray lines without real
+    // cover tiles
+    static void setScreenFxChurnAnim(const bool on) { s_churnAnim = on; }
+    static bool screenFxChurnAnim() { return s_churnAnim; }
+
+    // scatter pattern for the dissolve: per-row pass index (0..cols-1) at
+    // which each cell is painted (cover) or uncovered (reveal); each row
+    // is a permutation, so the field is fully covered after cols steps
+    // with no cell twice (scatter, never a wipe). Seeded RNG is fx-local,
+    // never g_randomz (gameplay determinism untouched).
+    static void buildFxPermutations(int rows, int cols, uint32_t seed,
+                                    std::vector<uint16_t> &coverPass,
+                                    std::vector<uint16_t> &revealPass);
+
     // single camera bound rule (camera plan Step 2), shared by
     // centerCamera/moveCamera: dimTiles/viewTiles are tile counts,
     // pos is a half-tile camera coordinate clamped to [0, cameraMaxPos]
@@ -437,6 +478,15 @@ protected:
                                    int mx, int my, int sx, int sy);
 
     static bool s_cameraSimulDiagonal; // see setCameraSimulDiagonal
+    // level transition fx switch + knobs (see setScreenFx)
+    static ScreenFx s_screenFx;
+    static int s_shutterOpen;
+    static int s_shutterClose;
+    static int s_shutterSlats;
+    static int s_dissolveReveal;
+    static int s_dissolveCover;
+    static int s_dissolveChurn;
+    static bool s_churnAnim; // see setScreenFxChurnAnim
     uint64_t m_ticks = 0;
     CGame *m_game = nullptr;
     visualStates_t m_visualStates;

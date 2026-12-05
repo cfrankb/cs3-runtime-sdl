@@ -180,6 +180,16 @@ protected:
         JOY_AIMS = 4,
     };
 
+    // level-transition hide window: the completion action deferred until
+    // the closing overlay finishes (docs/plans/level-transition-fx-plan.md)
+    enum PendingSwitch : int
+    {
+        PENDING_NONE = 0,
+        PENDING_NEXT,
+        PENDING_CHUTE,
+        PENDING_SUMMARY,
+    };
+
     enum Button
     {
         BUTTON_A = 0,
@@ -255,6 +265,10 @@ protected:
     int m_playerFrameOffset = 0;
     int m_healthRef = 0;
     int m_countdown = 0;
+    // deferred level-completion switch during the transition hide window;
+    // deliberately NOT serialized (restore self-heals: the still-true
+    // closure re-arms the window)
+    int m_pendingSwitch = PENDING_NONE;
     int m_scoreRank = INVALID;
     bool m_recordScore = false;
     bool m_zoom = false;
@@ -289,6 +303,9 @@ protected:
     void nextLevel();
     void restartLevel();
     void restartGame();
+    // level transition fx: defer/run the completion action (plan Step 2)
+    void armExitTransition(int action);
+    void runPendingSwitch();
     void startCountdown(int f = 1);
     int rankUserScore();
     bool inputPlayerName();
