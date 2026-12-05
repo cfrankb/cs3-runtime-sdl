@@ -51,10 +51,13 @@ changes.
   destination cell, so a ghost already standing on an attr cell can
   leave. Ghost-only; other actors unaffected.
 - G8. **Player cell:** shared `TYPE_MONSTERV3`/`TYPE_GHOST` rule — the
-  stamped player cell stays path-goal-reachable in `canMove`, while
-  `CPath::followPath` (type-agnostic `isPlayerThere` final-step guard)
-  and `CGame::shadowActorMove` (`TYPE_MONSTERV3`/`TYPE_GHOST` guard)
-  refuse the actual move. Contact damage is `handleMonsterV3`'s
+  player's cell (identity is the player's position, P0) stays
+  path-goal-reachable in `canMove`, while `CPath::followPath`
+  (type-agnostic `isPlayerThere` final-step guard) and
+  `CGame::shadowActorMove` (refuses the player's cell for every non-
+  crusher grid actor; crushers crush, see the crusher rule) refuse the
+  actual move. All other actor types are refused the cell already in
+  `canMove` (pre-P0 type gate). Contact damage is `handleMonsterV3`'s
   `isPlayerThere` branch.
 
 ## 4. Known-scope behavior (accepted, not defects)

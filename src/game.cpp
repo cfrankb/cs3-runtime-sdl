@@ -2315,11 +2315,12 @@ bool CGame::isOneTimeItem(const uint8_t tileID)
 
 bool CGame::shadowActorMove(CActor &actor, const JoyAim aim)
 {
-    // MONSTERV3 and bullets may target the player's cell for pathfinding
-    // goal reachability (CActor::canMove), but must never occupy it: the
-    // grid move below would put the actor on the player's cell.
-    // handleBullet detonates the bullet against the refused cell.
-    if (actor.type() == TYPE_MONSTERV3 || isBulletType(actor.type()))
+    // A grid actor must never occupy the player's cell; the crusher range
+    // is the designed exception (crush kill). TYPE_MONSTERV3, TYPE_GHOST
+    // and bullets may target the cell for pathfinding goal reachability
+    // (CActor::canMove), so they must be refused here; handleBullet
+    // detonates the bullet against the refused cell.
+    if (!RANGE(actor.type(), ATTR_CRUSHER_MIN, ATTR_CRUSHER_MAX))
     {
         const Pos dest = CGame::translate(actor.pos(), aim);
         if (dest == m_player.pos())

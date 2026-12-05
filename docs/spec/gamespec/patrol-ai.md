@@ -62,5 +62,5 @@ within range.
 | 5.1 flagless golden | unflagged walker (no `AI_PATROL` MONSTERV3 tile) on a boxed corridor fixture replays a hard-coded 16-step pre-change walk; fails if it enters chase range |
 | 5.2 supplement-not-replace | `AI_PATROL` monster on a fixture where every leg fails at step 1 traces the identical boxed golden (wall-hug fallback, leg failure mutates nothing) |
 | 5.3 patrol engages | open field: 40 active ticks produce >3 distinct positions inside radius `PATROL_RADIUS+2`, and the sequence differs from the pure wall-hug (`TILES_GHOST`, `ai=0`) |
-| 5.4 edge origin | origin (0,0) corner, 300 active ticks: no crash, in-bounds, stamped player tile never entered |
+| 5.4 edge origin | origin (0,0) corner, 300 active ticks: no crash, in-bounds, player's cell never entered |
 | 5.5 determinism | two fresh identical runs produce identical sequences; no RNG seeding anywhere in the suite |

@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-11-29 |
-| Git HEAD | 6c5b716 |
+| Date | 2026-12-05 |
+| Git HEAD | 7c99796 |
 | Files tracked | 122 |
 | Covered by cs3-tests | 70 |
 | Verified items | 83 / 122 |
@@ -14,17 +14,17 @@ See [README](README.md) for the verification procedure.
 
 ## src/
 
-- [x] `src/actor.cpp` `80bdfd094dc21602` — covered by t_actor, t_game_ai (testGhost)
-- [x] `src/actor.h` `277060b98f4d4bb0` — covered by t_actor
+- [x] `src/actor.cpp` `7059ecd113a0f4ef` — covered by t_actor, t_game_ai (testGhost)
+- [x] `src/actor.h` `61c61014becc8ed0` — covered by t_actor
 - [x] `src/ai_path.cpp` `b46f72c0f6387e6b` — covered by t_ai_path, t_actor
 - [x] `src/ai_path.h` `da876301799c3e4b` — covered by t_ai_path, t_actor
-- [x] `src/animator.cpp` `4a3e3b0a5c7e1980` — covered by t_animator
+- [x] `src/animator.cpp` `6f0d1fa637caf9ef` — covered by t_animator
 - [x] `src/animator.h` `f54e7cab488027bb` — covered by t_animator
 - [ ] `src/animzdata.h` `69dd22ca3d973aad`
 - [x] `src/assetman.cpp` `fd156396d2a83648` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
-- [x] `src/boss.cpp` `05e6d8c2aa7eea77` — covered by t_boss
+- [x] `src/boss.cpp` `e4b30d3daa0944e2` — covered by t_boss
 - [x] `src/boss.h` `727822c522dfc644` — covered by t_boss
 - [x] `src/bossdata.cpp` `c673a0723b32bcde` — covered by t_bossdata
 - [x] `src/bossdata.h` `163da63bd04405e0` — covered by t_bossdata
@@ -36,24 +36,24 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3`
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `3aa5515e4049ee5e` — covered by t_engine
-- [x] `src/engine.h` `74adbdb6e11e48e9` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `5e62309245a24570`
-- [ ] `src/engine_hw.h` `3e74d5a57bad506b`
-- [x] `src/engine_sw.cpp` `6658477a7a5d381f` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `107353dc6d7a1520` — covered by t_gamemixin
+- [x] `src/engine.cpp` `5817d29065713c40` — covered by t_engine
+- [x] `src/engine.h` `8dd2cd193a67f88c` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `2e483c628216994e`
+- [ ] `src/engine_hw.h` `27b89a5a14f92aa1`
+- [x] `src/engine_sw.cpp` `16422d429a852c26` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.h` `b4a4005164285ec0` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
-- [x] `src/game.cpp` `81f4902ad4231450` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `1dd2347475d5e99f` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `9293ef86950e9a64` — covered by t_game_ai
+- [x] `src/game.cpp` `08b2fde04715f8fd` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `27a0f8d0a27b430d` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `191b28f031313e61` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
 - [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `465feec522a17bc9` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `a5935f7e81f0ebb2` — covered by t_runtime, t_gamemixin
-- [x] `src/gamesfx.cpp` `11ce9fbe213dd030` — covered by t_fx
-- [x] `src/gamesfx.h` `298d207f0a87577a` — covered by t_fx
+- [x] `src/gamemixin.cpp` `bc44bfc32ed9cc02` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `034c201b46ccfa50` — covered by t_runtime, t_gamemixin
+- [x] `src/gamesfx.cpp` `670acb178e026270` — covered by t_fx
+- [x] `src/gamesfx.h` `a8a13f5acd5c1089` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
 - [x] `src/gamestats.h` `db36a8378baf9128` — covered by t_gamestats
 - [x] `src/gameui.cpp` `00334bc49c514026` — covered by t_gameui

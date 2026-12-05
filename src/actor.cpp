@@ -209,6 +209,16 @@ bool CActor::canMove(const JoyAim aim) const
         return false;
     // The player's identity is their position, not a stamped tile.
     const bool playerThere = game->playerConst().pos() == newPos;
+    // P0 identity detach retired the TYPE_PLAYER stamp that used to block
+    // entry onto the player's cell. Restore the pre-P0 type gate: only the
+    // player, the crusher range (crush kill) and the goal-reachability
+    // exceptions below may admit it — the commit chokepoints
+    // (CPath::followPath, CGame::shadowActorMove) still refuse the actual
+    // final step for the exception types.
+    if (playerThere && m_type != TYPE_PLAYER && !ghost &&
+        m_type != TYPE_MONSTERV3 && !CGame::isBulletType(m_type) &&
+        !RANGE(m_type, ATTR_CRUSHER_MIN, ATTR_CRUSHER_MAX))
+        return false;
     if (ghost &&
         def.type != TYPE_SWAMP &&
         !playerThere)

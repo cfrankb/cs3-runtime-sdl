@@ -440,6 +440,84 @@ namespace
         return true;
     }
 
+    // docs/bugs/player-cell-occupancy-2026-12-05.md: the P0 identity
+    // detach retired the TYPE_PLAYER stamp that kept hostile actors off
+    // the player's cell. Pin both directions of the rule per type.
+    bool testPlayerCellOccupancy()
+    {
+        struct Fixture
+        {
+            uint8_t type;
+            uint16_t tile;
+        };
+        const Fixture fixtures[] = {
+            {TYPE_MONSTER, tileOf(TYPE_MONSTER)},
+            {TYPE_MONSTERV3, tileOf(TYPE_MONSTERV3)},
+            {TYPE_DRONE, tileOf(TYPE_DRONE)},
+            {TYPE_VAMPLANT, tileOf(TYPE_VAMPLANT)},
+            {TYPE_GHOST, TILES_GHOST},
+        };
+        for (const auto &fx : fixtures)
+        {
+            // actor -> player: canMove refuses the player's cell for every
+            // type except the goal-reachability pair (MONSTERV3/GHOST keep
+            // it so the A* goal stays reachable; followPath/shadowActorMove
+            // refuse the actual step).
+            resetWorld();
+            CActor &actor = spawn(fx.tile, fx.type, 5, 5, AIM_DOWN);
+            g_game->player().move(5, 6);
+            const bool goalType = fx.type == TYPE_MONSTERV3 || fx.type == TYPE_GHOST;
+            if (actor.canMove(AIM_DOWN) != goalType)
+            {
+                LOGE("player-cell: type 0x%.2x canMove=%d; expecting %d",
+                     fx.type, actor.canMove(AIM_DOWN), goalType);
+                return false;
+            }
+            // commit chokepoint: shadowActorMove refuses the player's cell
+            // for every type (crushers covered by the exception case below)
+            if (g_game->shadowActorMove(actor, AIM_DOWN) || actor.pos() != Pos{5, 5})
+            {
+                LOGE("player-cell: type 0x%.2x shadowActorMove entered the player cell",
+                     fx.type);
+                return false;
+            }
+            // player -> actor: the grid occupancy refusal blocks the player
+            resetWorld();
+            spawn(fx.tile, fx.type, 6, 5, AIM_LEFT);
+            g_game->player().move(5, 5);
+            if (g_game->player().canMove(AIM_RIGHT) || g_game->move(AIM_RIGHT) ||
+                g_game->playerConst().pos() != Pos{5, 5})
+            {
+                LOGE("player-cell: type 0x%.2x the player entered the occupied cell",
+                     fx.type);
+                return false;
+            }
+        }
+
+        // handler semantics: a drone facing the player is blocked like a
+        // wall and reverses (pre-P0 behavior), instead of stepping onto it
+        resetWorld();
+        CActor &drone = spawn(tileOf(TYPE_DRONE), TYPE_DRONE, 5, 5, AIM_RIGHT);
+        g_game->player().move(6, 5);
+        g_game->manageMonsters(TICKS_ALL); // blocked: flips aim, stays
+        if (drone.pos() != Pos{5, 5} || drone.getAim() != AIM_LEFT)
+        {
+            LOGE("player-cell: drone at (%d,%d) aim %d; expecting (5,5) AIM_LEFT",
+                 drone.x(), drone.y(), drone.getAim());
+            return false;
+        }
+        g_game->manageMonsters(TICKS_ALL); // retreats the other way
+        if (!expectPos("player-cell: drone reverses away from player", drone, 4, 5))
+            return false;
+
+        // designed exception: a crusher may still step onto the player
+        resetWorld();
+        CActor &crusher = spawn(TILES_BLANK, ATTR_CRUSHERV_MIN, 5, 5, AIM_UP);
+        g_game->player().move(5, 4);
+        g_game->manageMonsters(TICKS_ALL); // AUTOKILL + crush onto the cell
+        return expectPos("player-cell: crusher keeps crushing", crusher, 5, 4);
+    }
+
     // ---------------- AI_PATROL (docs/plans/ai-patrol-plan.md) ----------------
 
     // boxed fixture: walls on all four sides of (3,3). No patrol leg can
@@ -1772,6 +1850,7 @@ bool test_game_ai()
         {testIceCube, "icecube"},
         {testMonsterV3, "monsterV3"},
         {testGhost, "ghost"},
+        {testPlayerCellOccupancy, "player cell occupancy"},
         {testPatrolFlaglessGolden, "patrol flagless golden"},
         {testPatrolLegFailFallsBack, "patrol leg-fail fallback"},
         {testPatrolEngages, "patrol engages"},
