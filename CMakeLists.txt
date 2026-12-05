@@ -172,6 +172,12 @@ else()
     #add_compile_options(-Wall -Wextra -Wpedantic)
     add_compile_options(-Wall -Wextra)
 
+    # Module (.xm/.mod) support: system libxmp has no cmake package here,
+    # so build the vendored libxmp statically like the other platforms.
+    set(SDLMIXER_MOD_XMP ON CACHE BOOL "Enable libxmp module support" FORCE)
+    set(SDLMIXER_VENDORED ON CACHE BOOL "Use vendored libxmp" FORCE)
+    set(SDLMIXER_MOD_XMP_SHARED OFF CACHE BOOL "Build libxmp statically" FORCE)
+
     # Vendor zlib statically for a self-contained native build
     # (system libz is not reliably present, so we build external/zlib).
     set(ZLIB_BUILD_TESTING OFF CACHE BOOL "" FORCE)
