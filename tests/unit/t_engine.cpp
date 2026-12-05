@@ -126,6 +126,10 @@ public:
         m_gameMixin = mixin;
     }
     Summary &summary() { return m_summary; }
+    uint64_t summaryBase_() const { return m_summaryBase; }
+    using Engine::SUMMARY_HEADER_DWELL;
+    using Engine::SUMMARY_STEP_TICKS;
+    using Engine::SUMMARY_DONE_PAUSE;
     void clearCalls()
     {
         fonts.clear();
@@ -444,8 +448,9 @@ bool test_engine_level_summary()
         LOGE("narrow summary header scale");
         return false;
     }
-    // countdown 0 + blinking tick reveals the continue prompt
+    // countdown 0 + blinking tick + fully revealed -> continue prompt
     engine.updateEngineState(eventState(EVENT_NONE, 0));
+    engine.skipLevelSummaryAnim(); // reveal now; prompt gate is animation-done
     engine.setTicks(8);
     engine.clearCalls();
     engine.drawLevelSummary();
@@ -453,6 +458,103 @@ bool test_engine_level_summary()
         engine.fonts[6].text != "PRESS SPACE TO CONTINUE")
     {
         LOGE("continue prompt missing (last='%s')", engine.fonts[6].text.c_str());
+        return false;
+    }
+
+    // ---- staged reveal animation ----------------------------------------
+    // slot order: 0 header, 1 fruits, 2 treasures, 3 secrets, 4 time
+    engine.setTicks(0);
+    engine.initLevelSummary(); // restart reveal clock + clear the skip flag
+    sum.ppFruits = 100; // 10 steps
+    sum.ppBonuses = 87; // 9 steps (final step shows the exact 87)
+    sum.ppSecrets = 0;  // 0 steps; shows "0 %" once past
+    sum.timeTaken = 83; // 10 s/step (10 s > 10 %): 9 steps to 01:23
+    engine.updateEngineState(eventState(EVENT_NONE, 1)); // hide the prompt
+    engine.clearCalls();
+    engine.drawLevelSummary();
+    // header-only dwell: no counting lines before SUMMARY_HEADER_DWELL
+    if (engine.fonts.size() != 7 || !engine.fonts[1].text.empty() ||
+        !engine.fonts[2].text.empty() || !engine.fonts[4].text.empty() ||
+        engine.summaryAnimDone())
+    {
+        LOGE("reveal dwell: '%s' '%s' '%s'", engine.fonts[1].text.c_str(),
+             engine.fonts[2].text.c_str(), engine.fonts[4].text.c_str());
+        return false;
+    }
+    // prompt waits for the full reveal: countdown 0 + blink-on mid-ramp must
+    // still show nothing (ticks 47, (47 >> 3) & 1 == 1)
+    engine.updateEngineState(eventState(EVENT_NONE, 0));
+    engine.setTicks(engine.SUMMARY_HEADER_DWELL + 5 * engine.SUMMARY_STEP_TICKS + 8);
+    engine.clearCalls();
+    engine.drawLevelSummary();
+    if (!engine.fonts[6].text.empty())
+    {
+        LOGE("prompt shown before full reveal: '%s'", engine.fonts[6].text.c_str());
+        return false;
+    }
+    engine.updateEngineState(eventState(EVENT_NONE, 1));
+    // fruits mid-ramp; treasures stage (start 10) not reached
+    engine.setTicks(engine.SUMMARY_HEADER_DWELL + 5 * engine.SUMMARY_STEP_TICKS);
+    engine.clearCalls();
+    engine.drawLevelSummary();
+    if (engine.fonts[1].text != "Fruits Collected: 50 %" ||
+        !engine.fonts[2].text.empty())
+    {
+        LOGE("reveal mid-fruits: '%s' '%s'", engine.fonts[1].text.c_str(),
+             engine.fonts[2].text.c_str());
+        return false;
+    }
+    // time line mid-ramp (stage starts at step 19; step 22 shows 3 x 10 s)
+    engine.setTicks(engine.SUMMARY_HEADER_DWELL + 22 * engine.SUMMARY_STEP_TICKS);
+    engine.clearCalls();
+    engine.drawLevelSummary();
+    if (engine.fonts[4].text != "Time Taken: 00:30")
+    {
+        LOGE("reveal mid-time: '%s'", engine.fonts[4].text.c_str());
+        return false;
+    }
+    // past the 28-step ramp + settle pause: every line shows its final
+    // value and the prompt may blink (ticks 201, (201 >> 3) & 1 == 1)
+    engine.updateEngineState(eventState(EVENT_NONE, 0));
+    engine.setTicks(engine.SUMMARY_HEADER_DWELL + 43 * engine.SUMMARY_STEP_TICKS +
+                    engine.SUMMARY_DONE_PAUSE);
+    engine.clearCalls();
+    engine.drawLevelSummary();
+    if (!engine.summaryAnimDone() ||
+        engine.fonts[6].text != "PRESS SPACE TO CONTINUE" ||
+        engine.fonts[1].text != "Fruits Collected: 100 %" ||
+        engine.fonts[2].text != "Treasures Collected: 87 %" ||
+        engine.fonts[3].text != "Secrets: 0 %" ||
+        engine.fonts[4].text != "Time Taken: 01:23")
+    {
+        LOGE("reveal done: '%s' '%s' '%s' '%s'", engine.fonts[1].text.c_str(),
+             engine.fonts[2].text.c_str(), engine.fonts[3].text.c_str(),
+             engine.fonts[4].text.c_str());
+        return false;
+    }
+    // skip mid-flight reveals everything; 7000 s ramps by 700 s steps
+    // (10 % > 10 s) and the display caps at 99:59
+    engine.initLevelSummary(); // restarts the reveal clock
+    sum.timeTaken = 7000;
+    engine.setTicks(engine.summaryBase_() + 3 * engine.SUMMARY_STEP_TICKS);
+    engine.clearCalls();
+    engine.drawLevelSummary();
+    if (engine.summaryAnimDone() || !engine.fonts[1].text.empty() ||
+        !engine.fonts[2].text.empty())
+    {
+        LOGE("reveal pre-skip: '%s' '%s'", engine.fonts[1].text.c_str(),
+             engine.fonts[2].text.c_str());
+        return false;
+    }
+    engine.skipLevelSummaryAnim();
+    engine.clearCalls();
+    engine.drawLevelSummary();
+    if (!engine.summaryAnimDone() ||
+        engine.fonts[1].text != "Fruits Collected: 100 %" ||
+        engine.fonts[4].text != "Time Taken: 99:59")
+    {
+        LOGE("reveal skip: '%s' '%s'", engine.fonts[1].text.c_str(),
+             engine.fonts[4].text.c_str());
         return false;
     }
 

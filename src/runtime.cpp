@@ -2865,15 +2865,29 @@ void CRuntime::enterGame()
  */
 void CRuntime::manageLevelSummary()
 {
-    // resume to next level
-    if (m_countdown == 0 &&
-        (m_keyStates[Key_Space] ||
-         m_keyStates[Key_Enter] ||
-         m_buttonState[BUTTON_A] ||
-         m_mouseButtons[SDL_BUTTON_LEFT]))
+    const bool pressed = m_keyStates[Key_Space] ||
+                         m_keyStates[Key_Enter] ||
+                         m_buttonState[BUTTON_A] ||
+                         m_mouseButtons[SDL_BUTTON_LEFT];
+    if (!pressed)
     {
-        nextLevel();
+        m_summaryKeyReleased = true; // ready for the next fresh press
+        return;
     }
+    if (m_countdown != 0 || !m_summaryKeyReleased)
+    {
+        return;
+    }
+    if (!m_engine->summaryAnimDone())
+    {
+        // first fresh press reveals the whole summary; the continue press
+        // must come after a release
+        m_engine->skipLevelSummaryAnim();
+        m_summaryKeyReleased = false;
+        return;
+    }
+    // resume to next level
+    nextLevel();
 }
 
 /**

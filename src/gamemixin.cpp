@@ -509,6 +509,7 @@ void CGameMixin::runPendingSwitch()
     case PENDING_SUMMARY:
         initLevelSummary();
         m_game->setMode(CGame::MODE_LEVEL_SUMMARY);
+        m_summaryKeyReleased = false; // ignore keys held from level exit
         startCountdown(1 * COUNTDOWN_INTRO);
         break;
     case PENDING_NEXT:

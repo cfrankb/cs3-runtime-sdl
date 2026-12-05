@@ -213,6 +213,10 @@ protected:
     uint8_t m_keyStates[Key_Count];
     uint8_t m_keyRepeters[Key_Count];
 
+    // level summary: only accept a press that started after the last one was
+    // consumed (guards keys held over from the level-exit transition)
+    bool m_summaryKeyReleased = true;
+
     // single-home the gather types (P5c): the mixin used to redeclare
     // mirrors of Engine::cameraContext_t / Engine::sprite_t; EngineSW's
     // using-aliases then resolve to the same types as the base.

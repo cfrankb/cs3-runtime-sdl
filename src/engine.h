@@ -60,6 +60,9 @@ namespace EngineConst
         EVENT_COUNTDOWN_DELAY = TICK_RATE,
         MSG_COUNTDOWN_DELAY = 6 * TICK_RATE,
         TRAP_MSG_COUNTDOWN_DELAY = 2 * TICK_RATE,
+        SUMMARY_STEP_TICKS = 3,             // ~125 ms per level-summary 10 % step
+        SUMMARY_HEADER_DWELL = TICK_RATE,   // header-only pause before counting
+        SUMMARY_DONE_PAUSE = 2 * TICK_RATE, // settle pause after the time line
         TILE_SIZE = 16,
         CAMERA_SCALE = 2, // half-tile fixed-point scale of m_cx/m_cy camera coords
         COUNTDOWN_INTRO = 1,
@@ -160,6 +163,15 @@ public:
     // helper
     void initLevelSummary();
 
+    // staged level-summary reveal (see drawLevelSummary): true once the time
+    // line is fully shown and the settle pause elapsed; the input side polls
+    // it and can reveal everything at once with one fresh press
+    bool summaryAnimDone() const;
+    void skipLevelSummaryAnim()
+    {
+        m_summarySkipped = true;
+    }
+
     void setTicks(const uint64_t ticks)
     {
         m_ticks = ticks;
@@ -210,6 +222,9 @@ protected:
     using EngineConst::SAVENAME_PTR_OFFSET;
     using EngineConst::SCREEN_SHAKES;
     using EngineConst::SUGAR_CUBES;
+    using EngineConst::SUMMARY_DONE_PAUSE;
+    using EngineConst::SUMMARY_HEADER_DWELL;
+    using EngineConst::SUMMARY_STEP_TICKS;
     using EngineConst::TICK_RATE;
     using EngineConst::TILE_SIZE;
     using EngineConst::TRAP_MSG_COUNTDOWN_DELAY;
@@ -499,6 +514,17 @@ protected:
     CGameMixin *m_gameMixin = nullptr;
     std::vector<std::vector<std::string>> m_assetFiles;
     Summary m_summary;
+    // staged summary reveal state (see initLevelSummary/drawLevelSummary)
+    uint64_t m_summaryBase = 0; // tick captured at reveal start
+    bool m_summarySkipped = false;
+    int m_summaryLastStep = -1;
+    bool m_summaryJingled = false;
+    static int summarySteps10(int value);
+    int summaryTimeStep() const;
+    int summaryTimeSteps() const;
+    int summaryTotalSteps() const;
+    bool summaryStepsDone() const; // ramp done, settle pause may remain
+    void summarySoundFx(bool finalReveal) const;
     std::unique_ptr<CGameUI> m_virtualKeyboard;
 
     inline int getWidth()

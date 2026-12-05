@@ -16,6 +16,7 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "engine.h"
+#include <algorithm>
 #include <cstdio>
 #include "menu.h"
 #include "map.h"
@@ -241,16 +242,67 @@ void Engine::drawLevelSummary()
         listStr.emplace_back(Text{tmp, YELLOW, 1, 2});
     else
         listStr.emplace_back(Text{tmp, YELLOW, 2, 2});
-    snprintf(tmp, sizeof(tmp), "Fruits Collected: %d %%", m_summary.ppFruits);
+
+    // staged reveal: header first, then each line counts to its value in
+    // 10 % steps (time line in tenths of its total, capped at 99:59), one
+    // SUMMARY_STEP_TICKS slot per step after a header dwell. Line slots are
+    // reserved (empty text) until their stage starts so nothing shifts.
+    const int fruitsStart = 0;
+    const int bonusesStart = fruitsStart + summarySteps10(m_summary.ppFruits);
+    const int secretsStart = bonusesStart + summarySteps10(m_summary.ppBonuses);
+    const int timeStart = secretsStart + summarySteps10(m_summary.ppSecrets);
+    const int totalSteps = timeStart + summaryTimeSteps();
+    const uint64_t elapsed = m_ticks - m_summaryBase;
+    int step = elapsed > SUMMARY_HEADER_DWELL
+                   ? static_cast<int>((elapsed - SUMMARY_HEADER_DWELL) / SUMMARY_STEP_TICKS)
+                   : 0;
+    // revealed: all lines at their final values; animDone adds the settle
+    // pause after TIME TAKEN before the continue prompt may show
+    const bool revealed = summaryStepsDone();
+    if (revealed)
+        step = totalSteps;
+    // header-only pause: "LEVEL nn COMPLETED" dwells alone before the lines
+    // start counting (a skip reveals them immediately)
+    const bool started = revealed || elapsed >= SUMMARY_HEADER_DWELL;
+    if (started && step != m_summaryLastStep && !revealed)
+        summarySoundFx(false); // placeholder: ticker per increment
+    m_summaryLastStep = step;
+    if (revealed && !m_summaryJingled)
+    {
+        m_summaryJingled = true;
+        summarySoundFx(true); // placeholder: win jingle on final reveal
+    }
+
+    if (started && step >= fruitsStart)
+        snprintf(tmp, sizeof(tmp), "Fruits Collected: %d %%",
+                 std::min(m_summary.ppFruits, (step - fruitsStart) * 10));
+    else
+        tmp[0] = '\0';
     listStr.emplace_back(Text{tmp, PINK, 1, 2});
-    snprintf(tmp, sizeof(tmp), "Treasures Collected: %d %%", m_summary.ppBonuses);
+    if (started && step >= bonusesStart)
+        snprintf(tmp, sizeof(tmp), "Treasures Collected: %d %%",
+                 std::min(m_summary.ppBonuses, (step - bonusesStart) * 10));
+    else
+        tmp[0] = '\0';
     listStr.emplace_back(Text{tmp, ORANGE, 1, 2});
-    snprintf(tmp, sizeof(tmp), "Secrets: %d %%", m_summary.ppSecrets);
+    if (started && step >= secretsStart)
+        snprintf(tmp, sizeof(tmp), "Secrets: %d %%",
+                 std::min(m_summary.ppSecrets, (step - secretsStart) * 10));
+    else
+        tmp[0] = '\0';
     listStr.emplace_back(Text{tmp, GREEN, 1, 2});
-    snprintf(tmp, sizeof(tmp), "Time Taken: %.2d:%.2d", m_summary.timeTaken / 60, m_summary.timeTaken % 60);
+    if (started && step >= timeStart)
+    {
+        const int t = std::min({m_summary.timeTaken,
+                                (step - timeStart) * summaryTimeStep(),
+                                99 * 60 + 59});
+        snprintf(tmp, sizeof(tmp), "Time Taken: %.2d:%.2d", t / 60, t % 60);
+    }
+    else
+        tmp[0] = '\0';
     listStr.emplace_back(Text{tmp, CYAN, 1, 2});
 
-    if (m_state.m_countdown == 0 && ((m_ticks >> 3) & 1))
+    if (m_state.m_countdown == 0 && summaryAnimDone() && ((m_ticks >> 3) & 1))
     {
         listStr.emplace_back(Text{"", BLACK, 1, 2});
         listStr.emplace_back(Text{"PRESS SPACE TO CONTINUE", LIGHTGRAY, 1, 2});
@@ -290,6 +342,68 @@ void Engine::initLevelSummary()
     m_summary.ppBonuses = report0.bonuses ? 100 * (report0.bonuses - report1.bonuses) / report0.bonuses : 100;
     m_summary.ppSecrets = report0.secrets ? 100 * (report0.secrets - report1.secrets) / report0.secrets : 100;
     m_summary.timeTaken = game.timeTaken();
+
+    // restart the staged reveal clock
+    m_summaryBase = m_ticks;
+    m_summarySkipped = false;
+    m_summaryLastStep = -1;
+    m_summaryJingled = false;
+}
+
+int Engine::summarySteps10(const int value)
+{
+    return value > 0 ? (value + 9) / 10 : 0;
+}
+
+int Engine::summaryTimeStep() const
+{
+    // larger of 10 % of the final time or a flat 10 s per step
+    return std::max(m_summary.timeTaken / 10, 10);
+}
+
+int Engine::summaryTimeSteps() const
+{
+    const int t = m_summary.timeTaken;
+    if (t <= 0)
+        return 0;
+    const int inc = summaryTimeStep();
+    return (t + inc - 1) / inc;
+}
+
+int Engine::summaryTotalSteps() const
+{
+    return summarySteps10(m_summary.ppFruits) +
+           summarySteps10(m_summary.ppBonuses) +
+           summarySteps10(m_summary.ppSecrets) +
+           summaryTimeSteps();
+}
+
+bool Engine::summaryStepsDone() const
+{
+    if (m_summarySkipped)
+        return true;
+    const uint64_t elapsed = m_ticks - m_summaryBase;
+    const uint64_t span = static_cast<uint64_t>(SUMMARY_HEADER_DWELL) +
+                          static_cast<uint64_t>(summaryTotalSteps()) * SUMMARY_STEP_TICKS;
+    return elapsed >= span;
+}
+
+bool Engine::summaryAnimDone() const
+{
+    if (m_summarySkipped)
+        return true;
+    const uint64_t elapsed = m_ticks - m_summaryBase;
+    return elapsed >= static_cast<uint64_t>(SUMMARY_DONE_PAUSE) +
+                          static_cast<uint64_t>(SUMMARY_HEADER_DWELL) +
+                          static_cast<uint64_t>(summaryTotalSteps()) * SUMMARY_STEP_TICKS;
+}
+
+// placeholder call sites for level-summary sounds (enable later): a ticker
+// per 10 % increment, a win jingle on the final reveal.
+void Engine::summarySoundFx(const bool finalReveal) const
+{
+    // m_game->playSound(finalReveal ? SOUND_BELLS1 : SOUND_TICKER);
+    (void)finalReveal;
 }
 
 /**
