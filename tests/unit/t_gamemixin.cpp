@@ -71,6 +71,7 @@ public:
     using CRuntime::MAX_SCORES;
 
     // Phase E: draw / input / save entry points
+    using CRuntime::beginLevelIntro;
     using CRuntime::calcSpecialFrame;
     using CRuntime::cameraSpeed;
     using CRuntime::centerCamera;
@@ -133,6 +134,7 @@ public:
     using CRuntime::visualCues_t;
 
     int &event() { return m_currentEvent; }
+    int &eventCountdown_() { return m_eventCountdown; }
     int &timer() { return m_timer; }
     uint32_t &ticks() { return m_ticks; }
     int &camX() { return m_cx; }
@@ -1857,5 +1859,37 @@ bool test_gamemixin_fx_draw()
 
     g_fxData.resize(saved);
     rt.fxSheet_().reset();
+    return ok;
+}
+
+// --- BUG 2026-12-05: beginLevelIntro event-state reset ----------------------
+// beginLevelIntro() is the funnel for timeout restarts and menu new-games;
+// it must reset the host event banner (m_currentEvent) and display countdown
+// (m_eventCountdown) or the previous level's banner draws over the new level
+// and a stale countdown delays its first event (docs/bugs/
+// event-queue-level-switch-2026-12-05.md). No archive is set, so loadLevel()
+// fails at its BUG-C7 guard after the reset -- the clears run first.
+bool test_gamemixin_event_reset()
+{
+    TestRuntime rt;
+    CGame &game = *CGame::getGame();
+    const CGame::GameMode modeBefore = game.mode();
+    const int eventBefore = rt.event();
+    const int countdownBefore = rt.eventCountdown_();
+    const int introBefore = rt.countdown_();
+
+    rt.event() = EVENT_POISON;
+    rt.eventCountdown_() = 42;
+    rt.beginLevelIntro(CGame::MODE_TIMEOUT);
+    bool ok = true;
+    if (rt.event() != EVENT_NONE)
+        ok = fail("beginLevelIntro stale m_currentEvent");
+    else if (rt.eventCountdown_() != 0)
+        ok = fail("beginLevelIntro stale m_eventCountdown");
+
+    rt.event() = eventBefore;
+    rt.eventCountdown_() = countdownBefore;
+    rt.countdown_() = introBefore;
+    game.setMode(modeBefore);
     return ok;
 }

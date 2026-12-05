@@ -590,6 +590,7 @@ void CGame::restartLevel()
 void CGame::restartGame()
 {
     resetStats();
+    clearEvents(); // match restartLevel()/loadLevel(): no events survive a reset
     m_level = 0;
     m_nextLife = calcScoreLife();
     m_score = 0;

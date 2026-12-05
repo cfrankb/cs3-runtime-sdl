@@ -1236,6 +1236,12 @@ void CGameMixin::beginLevelIntro(CGame::GameMode mode)
     LOGI("beginLevelIntro: %d", mode);
     {
         std::lock_guard<std::mutex> guard(m_mutex);
+        // No event state survives a level (re)load: timeout restarts and
+        // menu-driven new games reach here without the nextLevel()/
+        // restartLevel()/restartGame() clears (BUG 2026-12-05,
+        // docs/bugs/event-queue-level-switch-2026-12-05.md).
+        m_currentEvent = EVENT_NONE;
+        m_eventCountdown = 0;
         startCountdown(COUNTDOWN_INTRO);
         m_game->loadLevel(mode);
     }

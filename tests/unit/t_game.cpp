@@ -703,6 +703,35 @@ bool testPoisonDrain()
     game->clearEvents();
     return ok;
 }
+
+// BUG 2026-12-05 (docs/bugs/event-queue-level-switch-2026-12-05.md):
+// restartGame() must empty the raw event queue like restartLevel()/
+// loadLevel() do. loadLevel()'s own clear sits behind the BUG-C7
+// load-failure guards, so events queued at menu exit (poison hits,
+// sugar runs) survived a menu new-game restart without clearEvents().
+// addPoison always enqueues one EVENT_POISON; getEvent() pops.
+bool testRestartGameClearsEvents()
+{
+    CGame *game = g_game;
+    const int levelBefore = game->level();
+    const int livesBefore = game->lives();
+
+    game->clearEvents();
+    game->addPoison(10); // seed the queue
+    game->restartGame();
+    bool ok = true;
+    if (game->getEvent() != EVENT_NONE)
+    {
+        LOGE("restartGame: stale event survived the restart");
+        ok = false;
+    }
+
+    // restartGame zeroed level/lives for the rest of the binary
+    game->clearEvents();
+    game->setLevel(levelBefore);
+    game->setLives(livesBefore);
+    return ok;
+}
 } // namespace
 
 bool test_game()
@@ -720,5 +749,6 @@ bool test_game()
            testClosureExitGate() &&
            testClosureChute() &&
            testLevelBounds() &&
-           testPoisonDrain();
+           testPoisonDrain() &&
+           testRestartGameClearsEvents();
 }
