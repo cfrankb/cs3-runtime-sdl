@@ -292,6 +292,7 @@ protected:
     int m_currentEvent = 0;
     int m_eventCountdown = 0;
     int m_timer = 0;
+    bool m_timeHalfTick = false; // F4 urgent-beep half-slot (runtime only)
     int _WIDTH = 0;
     int _HEIGHT = 0;
     ColorMaps m_colormaps;

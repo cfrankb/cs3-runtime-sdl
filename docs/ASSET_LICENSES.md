@@ -12,6 +12,9 @@
 - Attribution: “door_bump.wav”, locked-door bump placeholder
   (docs/plans/feedback-cues-phase1-plan.md); replace with a royalty-free
   wood-knock if desired
+- TODO: placeholder — replace with royalty-free CC0 wood-knock (swap the
+  wav in place or append a new `[sounds]` line; see
+  docs/plans/feedback-cues-skip-notes.md §3)
 
 ## door_unlock.wav
 - License: GPL (project-original work)
@@ -19,6 +22,8 @@
   700→2800 Hz rising chirp, 0.35 s) — no third-party source
 - Attribution: “door_unlock.wav”, key-unlocks-door cue
   (docs/plans/archive/feedback-cues-phase2-plan.md)
+- TODO: placeholder — replace with royalty-free CC0 unlock chime (swap the
+  wav in place; see docs/plans/feedback-cues-skip-notes.md §3)
 
 ## crusher_impact.wav
 - License: GPL (project-original work)
@@ -26,4 +31,6 @@
   grit tail, 0.5 s) — no third-party source
 - Attribution: “crusher_impact.wav”, crusher slam-end cue
   (docs/plans/archive/feedback-cues-phase2-plan.md)
+- TODO: placeholder — replace with royalty-free CC0 debris thump (swap the
+  wav in place; see docs/plans/feedback-cues-skip-notes.md §3)
 

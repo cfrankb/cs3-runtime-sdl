@@ -42,8 +42,8 @@ enum SoundFx
     SOUND_SHOOT3,
     SOUND_SPLASH01,
     SOUND_DINOSAUR3,
-    SOUND_DOOR_BUMP,      // locked door bump
-    SOUND_DOOR_UNLOCK,    // door unlocked with key
-    SOUND_CRUSHER_IMPACT, // crusher slam end
+    SOUND_DOOR_BUMP,      // locked door bump; TODO: in-house placeholder wav, swap royalty-free
+    SOUND_DOOR_UNLOCK,    // door unlocked with key; TODO: in-house placeholder wav, swap royalty-free
+    SOUND_CRUSHER_IMPACT, // crusher slam end; TODO: in-house placeholder wav, swap royalty-free
     SOUND_COUNT,          // total number of sounds
 };

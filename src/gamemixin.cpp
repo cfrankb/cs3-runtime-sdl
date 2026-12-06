@@ -1197,6 +1197,17 @@ void CGameMixin::manageTimer()
     }
     else
     {
+        // F4: double-beat cadence under five seconds left; the half-beat
+        // slot only beeps and re-arms without advancing the countdown
+        const uint16_t pending = game.getMap().statesConst().getU(TIMEOUT);
+        if (!m_timeHalfTick && pending > 1 && pending <= 5)
+        {
+            m_timeHalfTick = true;
+            m_timer = TICK_RATE / 2;
+            game.playSound(SOUND_BEEP);
+            return;
+        }
+        m_timeHalfTick = false;
         game.incTimeTaken();
         m_timer = TICK_RATE;
         CStates &states = game.getMap().states();

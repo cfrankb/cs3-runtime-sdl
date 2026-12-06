@@ -197,6 +197,8 @@ bool CGame::move(const JoyAim aim)
         if (getTileDef(m_player.tileAt(aim)).type == TYPE_DOOR)
         {
             // A1: canMove already gated the key; chime + sparkle on the door
+            // TODO: door_unlock.wav is an in-house placeholder (replace the
+            // wav file itself; zero code churn — see ASSET_LICENSES.md)
             playSound(SOUND_DOOR_UNLOCK);
             spawnFx(FX_SFX_SPARKLE, dest.x, dest.y);
         }
@@ -204,7 +206,7 @@ bool CGame::move(const JoyAim aim)
         {
             // C3: splash on entry; swamp damage lands per step in consume(),
             // so one splash per step is one per damage event
-            // (ponytail: feedback C3): SPLASH01 only; add SND_water_tick +
+            // TODO (ponytail: feedback C3): SPLASH01 only; add SND_water_tick +
             // FX_WATER_SPLASH/BUBBLES after the sheet pass (skip-notes ledger)
             playSound(SOUND_SPLASH01);
         }
@@ -227,7 +229,8 @@ bool CGame::move(const JoyAim aim)
         // 6 ticks = ~3 visible paints (24Hz ticks, paint every other one;
         // see the S_FLASH comment in handleBarrel)
         m_gameStats->set(S_BUMP_TIMER, 6);
-        playSound(SOUND_DOOR_BUMP);
+        playSound(SOUND_DOOR_BUMP); // TODO: door_bump.wav is an in-house
+                                    // placeholder (replace wav; ASSET_LICENSES)
     }
     // push/fuse targets come from the actor grid, not from a cell stamp
     const int occupant = findMonsterAt(pos.x, pos.y);
@@ -238,7 +241,7 @@ bool CGame::move(const JoyAim aim)
         {
             // D1: one grind per committed player push (outer call of the
             // chain: a multi-boulder push shares the single cue)
-            // (ponytail: feedback D1): POW double-uses with lever; split to
+            // TODO (ponytail: feedback D1): POW double-uses with lever; split to
             // SND_push_grind if playtest finds it confusing (skip-notes)
             playSound(SOUND_POW);
             playerMove(aim);
@@ -256,6 +259,12 @@ bool CGame::move(const JoyAim aim)
             const uint8_t attr = m_map.getAttr(pos.x, pos.y);
             const uint16_t lenght = (1 + (attr & 0xf)) * TIME_FREEZE_DELAY;
             m_gameStats->set(S_TIME_FREEZE_TIMER, lenght);
+            // F3: the toll was only a log line; grey-out rides the freeze
+            // tint in EngineHW::player2Frame
+            // TODO (ponytail: feedback F3): FX_SFX_SPARKLE stands in for the
+            // FX_TIME_STOP frame (skip-notes ledger)
+            playSound(SOUND_BELLS1);
+            spawnFx(FX_SFX_SPARKLE, pos.x, pos.y);
             LOGI("Bong");
         }
     }
@@ -265,7 +274,7 @@ bool CGame::move(const JoyAim aim)
         const uint8_t attr = m_map.getAttr(pos.x, pos.y);
         const uint16_t switchTile = m_map.get(pos.x, pos.y);
         m_map.set(pos.x, pos.y, switchTile + 1); // lever flip visual
-        // A3 (ponytail: feedback A3): SOUND_POW/FX_SMOKE_BOMB stand-ins;
+        // A3 TODO (ponytail: feedback A3): SOUND_POW/FX_SMOKE_BOMB stand-ins;
         // swap SND_lever_pull + FX_DUST_PUFF when supplied
         // (docs/plans/feedback-cues-skip-notes.md)
         playSound(SOUND_POW);
@@ -324,11 +333,15 @@ void CGame::consume()
     }
     else if (def.type == TYPE_CHUTE)
     {
+        // E1: spring whoosh on the drop-in (the arrival faze already exists)
+        playSound(SOUND_SPRING05);
         m_gameStats->set(S_CHUTE, 1);
         checkClosure();
     }
     else if (def.type == TYPE_FIRE)
     {
+        // C5: flame pop on each burn step (the ouch comes from addHealth)
+        spawnFx(FX_SFX_FLAME, m_player.x(), m_player.y());
         addHealth(def.health);
     }
 
@@ -415,7 +428,7 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         m_gameStats->set(S_FREEZE_TIMER, FREEZE_TIMER);
         m_events.emplace_back(EVENT_FREEZE);
-        // C2 (ponytail: feedback C2f): SPLASH01/ICE_SPIKES per-design reuse;
+        // C2 TODO (ponytail: feedback C2f): SPLASH01/ICE_SPIKES per-design reuse;
         // swap in SND_freeze_shatter when supplied (skip-notes ledger)
         playSound(SOUND_SPLASH01); // same dialect as the ice-cube melt
         spawnFx(FX_ICE_SPIKES, x, y);
@@ -424,7 +437,7 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         m_events.emplace_back(EVENT_TRAP);
         addHealth(TRAP_DAMAGE);
-        // C2 (ponytail: feedback C2t): POUF/smoke stand-ins; swap
+        // C2 TODO (ponytail: feedback C2t): POUF/smoke stand-ins; swap
         // SND_trap_snap when supplied (skip-notes ledger)
         playSound(SOUND_POUF);
         spawnFx(FX_SMOKE_BOMB, x, y);
@@ -1105,7 +1118,11 @@ int CGame::clearAttr(const uint8_t attr)
         }
         m_map.set(x, y, TILES_BLANK);
         m_map.setAttr(x, y, 0);
-        spawnFx(FX_SFX_SPARKLE, x, y);
+        // B1: distance-staggered sparkle ripple out from the player
+        // instead of a simultaneous pop on every cleared cell
+        const int dx = static_cast<int>(x) - static_cast<int>(m_player.x());
+        const int dy = static_cast<int>(y) - static_cast<int>(m_player.y());
+        scheduleFx(FX_SFX_SPARKLE, x, y, std::min((dx < 0 ? -dx : dx) + (dy < 0 ? -dy : dy), 6) / 2);
     }
     return count;
 }

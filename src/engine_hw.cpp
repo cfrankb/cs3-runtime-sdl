@@ -646,8 +646,9 @@ const Tile *EngineHW::player2Frame()
         else
             colorMask = COLOR_NOCHANGE;
 
-        if (m_game->isFrozen())
+        if (m_game->isFrozen() || game.statsConst().at(S_TIME_FREEZE_TIMER))
         {
+            // F3: time-stop (bell) rides the freeze grey-out
             colorMask = COLOR_GRAYSCALE;
         }
         else if (m_game->hasExtraSpeed())
@@ -755,11 +756,14 @@ void EngineHW::drawTimeout()
         char tmp[16];
         snprintf(tmp, sizeof(tmp), "%.2d", timeout - 1);
         const bool lowTime = timeout <= 15;
+        const bool urgent = timeout <= 5; // F4: red flash under five seconds
         const int scaleX = !lowTime ? 3 : 5;
         const int scaleY = !lowTime ? 4 : 5;
         const int x = getWidth() - scaleX * FONT_SIZE * strlen(tmp) - FONT_SIZE;
         const int y = 2 * FONT_SIZE;
-        const Color color = lowTime && (m_ticks >> 3) & 1 ? ORANGE : YELLOW;
+        Color color = lowTime && (m_ticks >> 3) & 1 ? ORANGE : YELLOW;
+        if (urgent && (m_ticks >> 2) & 1)
+            color = RED;
         m_font.drawText(m_renderer, tmp, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, SCALE * scaleX, SCALE * scaleY);
     }
 }
