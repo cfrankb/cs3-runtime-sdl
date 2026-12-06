@@ -460,12 +460,10 @@ void CGame::manageMonsters(const uint32_t ticks)
             if (actor.distance(m_player) <= distance)
             {
                 // F1-lite: attr clear is the once-per-monster wake edge;
-                // growl (SOUND_DINOSAUR3 was unwired) + wake-puff stand-in
-                // TODO (ponytail: feedback F1): smoke stands in for FX_WAKE_PUFF
-                // (skip-notes ledger)
+                // growl (SOUND_DINOSAUR3 was unwired) + wake breath puff
                 m_map.setAttr(pos.x, pos.y, 0);
                 playSound(SOUND_DINOSAUR3);
-                spawnFx(FX_SMOKE_BOMB, pos.x, pos.y);
+                spawnFx(FX_WAKE_PUFF, pos.x, pos.y);
             }
             continue;
         }
@@ -693,9 +691,9 @@ void CGame::handleVamPlant(CActor &actor, const TileDef &def, std::vector<CActor
         {
             // C4 (vine lash): cue once per landed hit by mirroring
             // addHealth's own i-frame gate (HurtNone == stat 0); ungated it
-            // would toot every tick a plant touches the player
-            // TODO (ponytail: feedback C4): HIT2 + smoke stand in for the
-            // FX_IMPACT_RING pass (skip-notes ledger)
+            // would toot every tick a plant touches the player.
+            // ponytail: sheet pass shipped the white ring only; the plan's
+            // green-tinted ring variant stays deferred until tinted art exists
             if (!m_gameStats->get(S_PLAYER_HURT))
             {
                 playSound(SOUND_HIT2);
@@ -781,13 +779,11 @@ void CGame::handleCrusher(CActor &actor, const bool speeds[])
             // small thump on every slam end (feedback-cues phase 1, G1)
             m_gameStats->set(S_SHAKE_TIMER, 3);
             m_gameStats->set(S_SHAKE_MAGNITUDE, 1);
-            // C1: impact sound + dust stand-in on the slam edge
-            // (docs/plans/feedback-cues-phase2-plan.md)
-            // TODO (ponytail: feedback C1): FX_SMOKE_BOMB stands in for
-            // FX_DUST_PUFF; pre-drop lane telegraph deferred (skip-notes
-            // ledger)
+            // C1: impact sound + grit puff on the slam edge
+            // (docs/plans/feedback-cues-phase2-plan.md); pre-drop lane
+            // telegraph stays a deferred design call
             playSound(SOUND_CRUSHER_IMPACT);
-            spawnFx(FX_SMOKE_BOMB, actor.x(), actor.y());
+            spawnFx(FX_DUST_PUFF, actor.x(), actor.y());
         }
     }
     actor.setAim(aim);
@@ -819,13 +815,11 @@ void CGame::handleIceCube(CActor &actor)
     {
         if (!pushChain(nextPos.x, nextPos.y, aim))
         {
-            // D2: thud + dust where a sliding ice cube is arrested by a
-            // monster (this engine stops the cube rather than crush-killing;
-            // the cue marks the impact edge)
-            // TODO (ponytail: feedback D2): POW + FX_SMOKE_BOMB stand in for
-            // FX_IMPACT_RING (skip-notes ledger)
+            // D2: thud + shockwave ring where a sliding ice cube is arrested
+            // by a monster (this engine stops the cube rather than
+            // crush-killing; the cue marks the impact edge)
             playSound(SOUND_POW);
-            spawnFx(FX_SMOKE_BOMB, nextPos.x, nextPos.y);
+            spawnFx(FX_IMPACT_RING, nextPos.x, nextPos.y);
             actor.setAim(AIM_NONE);
             return;
         }

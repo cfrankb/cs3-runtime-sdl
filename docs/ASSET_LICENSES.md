@@ -85,3 +85,27 @@
   - `bell_03.ogg` — `SOUND_TIME_STOP` (F3 freeze-duration bell reverb)
   - `machine_01.ogg` — `SOUND_PUSH_GRIND` (D1 boulder/ice push)
 
+
+## Super Pixel Effects Gigapack — art, sheet pass 2026-12-06
+- License: unTied Games proprietary license
+  (http://untiedgames.com/files/license.txt): bundling inside a game OK,
+  attribution REQUIRED, no standalone redistribution, no engine/tool
+  bundling, no AI training
+- Source: purchased pack in `private_tools/sheet/data/` (maintainer-owned)
+- Attribution: "Super Pixel Effects Gigapack - Will Tice / unTied Games"
+  — include in game credits if a credits screen is ever added
+- Used by: `sfx.png` frames via strips under
+  `private_tools/sheet/data/feedback_gathering/` (frame subsets of the
+  pack's pre-sliced PNG trees): `FX_WATER_BUBBLES`, `FX_DUST_PUFF`,
+  `FX_IMPACT_RING`, `FX_TIME_STOP`, `FX_WAKE_PUFF`
+- NOTE: the packed `sfx.png`/`.idx` in `cs3-data-private/pixels/` must
+  not be redistributed outside this project (no-redistribution clause)
+
+## Pixel-Spell-VFX — art, sheet pass 2026-12-06
+- License: GameDev Market Pro Licence (per pack README) — bundle in
+  products OK; attribution not required; no standalone redistribution
+- Source: purchased pack in `private_tools/sheet/data/` (maintainer-owned)
+  — Digital Googes, "Pixel Spell VFX"
+- Attribution: none required
+- Used by: `sfx.png` frames from `spritesheets/32x32/` strips:
+  `FX_WATER_SPLASH` (11 water splash), `FX_WHIRLPOOL` (09 wind tornado)

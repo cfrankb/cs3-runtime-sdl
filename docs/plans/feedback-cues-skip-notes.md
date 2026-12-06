@@ -17,25 +17,33 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 
 | Event (call site) | Ships today | Real asset when supplied | Prerequisite |
 |---|---|---|---|
-| A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, supplied 2026-12-06 — license verify pending) + `FX_SMOKE_BOMB` | + `FX_DUST_PUFF` | fx per §2 sheet pass |
-| C1 crusher slam — `CGame::handleCrusher()` reversal block | `SOUND_CRUSHER_IMPACT` (`bfh1_rock_falling_02.ogg`, CC0) + `FX_SMOKE_BOMB` | + `FX_DUST_PUFF` | sheet pass |
+| A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, CC0) + `FX_DUST_PUFF` | — | done (sheet pass 2026-12-06) |
+| C1 crusher slam — `CGame::handleCrusher()` reversal block | `SOUND_CRUSHER_IMPACT` (`bfh1_rock_falling_02.ogg`, CC0) + `FX_DUST_PUFF` | — | done (sheet pass; telegraph stays §4) |
 | C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | done |
 | C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | done |
-| C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0, supplied 2026-12-06) | `FX_WATER_SPLASH` / `FX_WATER_BUBBLES` | sheet pass |
+| C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0) + `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) | — | done (sheet pass 2026-12-06) |
 | D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_PUSH_GRIND` (`machine_01.ogg` sustained grind, CC0, supplied 2026-12-06 — POW ruled wrong by maintainer) | — | done |
-| F1 idle wake — `CGame::manageMonsters()` idle branch | `SOUND_DINOSAUR3` + `FX_SMOKE_BOMB` | + `FX_WAKE_PUFF` | sheet pass |
-| A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, supplied 2026-12-06 — license verify pending) + `FX_SFX_SPARKLE` (per-design) | — | license verify (§3) |
+| F1 idle wake — `CGame::manageMonsters()` idle branch | `SOUND_DINOSAUR3` + `FX_WAKE_PUFF` | — | done (sheet pass 2026-12-06) |
+| A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, CC0 per maintainer attestation) + `FX_SFX_SPARKLE` (per-design) | — | done |
 
-## 2. `sfx.png` sheet pass (blocks half of §1)
+## 2. `sfx.png` sheet pass — DONE 2026-12-06
 
-No new frames shipped in any phase. `FX_DUST_PUFF`, `FX_WATER_SPLASH`,
-`FX_WATER_BUBBLES`, `FX_IMPACT_RING` (also gates the phase-3 C4/D2
-stand-ins), `FX_KEY_GLOW`, `FX_WHIRLPOOL`, `FX_TIME_STOP` (also gates the
-F3 wave), `FX_WAKE_PUFF` all await the external sheet rebuild:
-author frames via `private_tools/sheet` (`config/sfx.txt` +
-`bin/copy-sfx.sh`) → generated `sfx.png` / `.idx` / `src/sfx_private.h`;
-new `FxID`s append after `MAX_FX_ALL` **never renumber** (serialized in
-`fx_t`). Descriptions/counts: parent proposal §"Proposed new fx frames".
+Seven new fx sheeted via `private_tools/sheet` (`config/sfx.txt` +
+`bin/copy-sfx.sh`, headers need the extra `--hdr` flag): `FX_WATER_SPLASH`
+(Pixel-Spell-VFX water splash, 6/8 fr), `FX_WATER_BUBBLES` (Gigapack
+bubble burst, 8/40 fr), `FX_DUST_PUFF` (Gigapack smoke burst brown,
+6/10 fr), `FX_IMPACT_RING` (Gigapack symmetrical impact white, 7 fr —
+D2 ice arrest; C4's green-tint variant deferred, no tinted art),
+`FX_TIME_STOP` (Gigapack spell_haste clock face — better than the
+proposal's hex-ripple sketch), `FX_WAKE_PUFF` (Gigapack looping smoke,
+4/15 fr), `FX_WHIRLPOOL` (Pixel-Spell-VFX wind tornado, 8 fr loop).
+`FX_KEY_GLOW` NOT shipped — its only candidate consumer (A2 `drawKeys()`
+pulse) is still a §4 design call; sheet it together with that decision.
+Note: the new sheet ids land ahead of the `FX_SFX_*` dialect block, so
+every saved `fx_t.effectID` shifts — `ENGINE_VERSION` bumped to
+`0x02010003` (gate rejects old saves anyway) and the L12 trace golden
+was regenerated with `TRACE_REGEN=1`. Licenses: `docs/ASSET_LICENSES.md`.
+Descriptions/counts: parent proposal §"Proposed new fx frames".
 
 ## 3. In-house synth placeholders to replace (royalty-free hunt)
 
@@ -81,7 +89,7 @@ reverb re-rings every 40 freeze ticks in `decTimers`, deterministic),
   runtime-only mixin bool). Caveats: the engine stops an ice cube on a
   monster instead of crush-killing, so the D2 cue marks the impact-stop
   edge; F3's grey-out tints only the player sprite (the freeze colormap
-  infra is per-sprite), wave fx awaits `FX_TIME_STOP`.
+  infra is per-sprite); F3's wave fx shipped with the §2 sheet pass.
 
 ## 5. Asset ids registered but unwired (kept for §1/§4 swaps)
 

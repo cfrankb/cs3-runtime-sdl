@@ -46,6 +46,23 @@ std::vector<fxData_t> g_fxData = {
      .back = {0, 0}, .front = {FX_BOMB_EXPLOSION_BASEID, FX_BOMB_EXPLOSION_FRAMES}, .onEnd = nullptr},
     {.id = FX_POISON_AURA, .sheet = 0, .speed = 6, .flags = 0, .ttl = 0, .w = 32, .h = 32,
      .back = {FX_POISON_AURA_BACK_BASEID, FX_POISON_AURA_BACK_FRAMES}, .front = {FX_POISON_AURA_FRONT_BASEID, FX_POISON_AURA_FRONT_FRAMES}, .onEnd = nullptr},
+    // environmental feedback cues sheet pass (2026-12-06). These sheet ids
+    // land ahead of the FX_SFX_* block, shifting every FX_SFX_* id by 7;
+    // the fx save block persists effectID, so ENGINE_VERSION bumps too.
+    // C3 swamp entry splash
+    {.id = FX_WATER_SPLASH, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 32, .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_WATER_SPLASH_BASEID, FX_WATER_SPLASH_FRAMES}, .onEnd = nullptr},
+    // C3 rising bubbles while wading (loops out its ttl)
+    {.id = FX_WATER_BUBBLES, .sheet = 0, .speed = 6, .flags = FX_REPEATABLE, .ttl = 60, .w = 64, .h = 64, .back = {0, 0}, .front = {FX_WATER_BUBBLES_BASEID, FX_WATER_BUBBLES_FRAMES}, .onEnd = nullptr},
+    // A3 lever, C1 slam, D2 ice landing grit
+    {.id = FX_DUST_PUFF, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 32, .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_DUST_PUFF_BASEID, FX_DUST_PUFF_FRAMES}, .onEnd = nullptr},
+    // D2 ice-cube arrest shockwave
+    {.id = FX_IMPACT_RING, .sheet = 0, .speed = 4, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48, .back = {0, 0}, .front = {FX_IMPACT_RING_BASEID, FX_IMPACT_RING_FRAMES}, .onEnd = nullptr},
+    // F3 time-stop clock wavefront
+    {.id = FX_TIME_STOP, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 64, .h = 64, .back = {0, 0}, .front = {FX_TIME_STOP_BASEID, FX_TIME_STOP_FRAMES}, .onEnd = nullptr},
+    // F1 monster wake breath
+    {.id = FX_WAKE_PUFF, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48, .back = {0, 0}, .front = {FX_WAKE_PUFF_BASEID, FX_WAKE_PUFF_FRAMES}, .onEnd = nullptr},
+    // E1 drop-shaft vortex (loops out its ttl on the descent)
+    {.id = FX_WHIRLPOOL, .sheet = 0, .speed = 6, .flags = FX_REPEATABLE, .ttl = 40, .w = 32, .h = 32, .back = {0, 0}, .front = {FX_WHIRLPOOL_BASEID, FX_WHIRLPOOL_FRAMES}, .onEnd = nullptr},
     // classic sfx dialect hosts (C6/P4): 16px animz sequences at animator
     // global speed (animate() every 3 ticks), lockstep phase (D19), and the
     // retired SfxTimeout constants as ttl; pixel-identical to sfx_t.

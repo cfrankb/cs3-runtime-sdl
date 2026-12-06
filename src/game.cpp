@@ -62,7 +62,9 @@ namespace GamePrivate
     // hosts); old saves are rejected either way.
     // 0x02010002: P3 pixel transit adds the {n, e, dx, dy} move-animation
     // fields to the CActor wire record (D30 R3)
-    constexpr uint32_t ENGINE_VERSION = 0x02010002;
+    // 0x02010003: feedback-cues sheet pass inserts fx ids 9..15 ahead of the
+    // FX_SFX_* block; saved fx_t.effectID values shift, old saves rejected
+    constexpr uint32_t ENGINE_VERSION = 0x02010003;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -205,9 +207,12 @@ bool CGame::move(const JoyAim aim)
         {
             // C3: light water tick per step; swamp damage lands per step
             // in consume(), so one tick per damage event
-            // TODO (ponytail: feedback C3): add FX_WATER_SPLASH/BUBBLES
-            // after the sheet pass (skip-notes ledger)
             playSound(SOUND_WATER_TICK);
+            // splash burst on the first entry step, rising bubbles while wading
+            if (scanPos(m_player.pos(), JoyAim::AIM_NONE).isWater)
+                spawnFx(FX_WATER_BUBBLES, dest.x, dest.y);
+            else
+                spawnFx(FX_WATER_SPLASH, dest.x, dest.y);
         }
         playerMove(aim);
         consume();
@@ -257,10 +262,8 @@ bool CGame::move(const JoyAim aim)
             m_gameStats->set(S_TIME_FREEZE_TIMER, lenght);
             // F3: the toll was only a log line; grey-out rides the freeze
             // tint in EngineHW::player2Frame
-            // TODO (ponytail: feedback F3): FX_SFX_SPARKLE stands in for the
-            // FX_TIME_STOP frame (skip-notes ledger)
             playSound(SOUND_BELLS1);
-            spawnFx(FX_SFX_SPARKLE, pos.x, pos.y);
+            spawnFx(FX_TIME_STOP, pos.x, pos.y);
             LOGI("Bong");
         }
     }
@@ -270,11 +273,9 @@ bool CGame::move(const JoyAim aim)
         const uint8_t attr = m_map.getAttr(pos.x, pos.y);
         const uint16_t switchTile = m_map.get(pos.x, pos.y);
         m_map.set(pos.x, pos.y, switchTile + 1); // lever flip visual
-        // A3: dedicated pull sound supplied 2026-12-06;
-        // TODO (ponytail: feedback A3): FX_SMOKE_BOMB still stands in for
-        // FX_DUST_PUFF (docs/plans/feedback-cues-skip-notes.md)
+        // A3: dedicated pull sound + grit puff (sheet pass 2026-12-06)
         playSound(SOUND_LEVER_PULL);
-        spawnFx(FX_SMOKE_BOMB, pos.x, pos.y);
+        spawnFx(FX_DUST_PUFF, pos.x, pos.y);
         manageTrigger(pos.x, pos.y, attr);
     }
     else if (def.type == TYPE_PUSHOVER &&
@@ -329,8 +330,10 @@ void CGame::consume()
     }
     else if (def.type == TYPE_CHUTE)
     {
-        // E1: spring whoosh on the drop-in (the arrival faze already exists)
+        // E1: spring whoosh + shaft vortex on the drop-in (the arrival faze
+        // already exists)
         playSound(SOUND_SPRING05);
+        spawnFx(FX_WHIRLPOOL, m_player.x(), m_player.y());
         m_gameStats->set(S_CHUTE, 1);
         checkClosure();
     }
