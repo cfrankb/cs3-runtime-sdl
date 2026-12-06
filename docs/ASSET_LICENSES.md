@@ -5,32 +5,83 @@
 - Source: []()
 - Attribution: “bitfont.bin” by , licensed under Public Domain
 
-## door_bump.wav
+## door_bump.wav — SUPERSEDED 2026-12-06
 - License: GPL (project-original work)
 - Source: synthesized in-house (ffmpeg `aevalsrc` sweep 110→70 Hz, 0.18 s,
   exponential decay) — no third-party source
 - Attribution: “door_bump.wav”, locked-door bump placeholder
   (docs/plans/feedback-cues-phase1-plan.md); replace with a royalty-free
   wood-knock if desired
-- TODO: placeholder — replace with royalty-free CC0 wood-knock (swap the
-  wav in place or append a new `[sounds]` line; see
-  docs/plans/feedback-cues-skip-notes.md §3)
+- ~~TODO: placeholder — replace with royalty-free CC0 wood-knock~~ done
+  below
+- Done 2026-12-06: replaced in cfg by `bfh1_wood_hit_02.ogg` (CC0 pack
+  below); wav kept in `data/sounds/` as in-house fallback
 
-## door_unlock.wav
+## door_unlock.wav — SUPERSEDED 2026-12-06
 - License: GPL (project-original work)
 - Source: synthesized in-house (ffmpeg `aevalsrc`: click transient +
   700→2800 Hz rising chirp, 0.35 s) — no third-party source
 - Attribution: “door_unlock.wav”, key-unlocks-door cue
   (docs/plans/archive/feedback-cues-phase2-plan.md)
-- TODO: placeholder — replace with royalty-free CC0 unlock chime (swap the
-  wav in place; see docs/plans/feedback-cues-skip-notes.md §3)
+- Replaced by UnlockDoor.ogg in `game.cfg`; file kept in `data/sounds/`
+  as in-house fallback
+- ~~TODO: placeholder~~ resolved by UnlockDoor.ogg entry below
 
-## crusher_impact.wav
+## UnlockDoor.ogg — CLEARED 2026-12-06
+- License: **CC0** — maintainer attests CC0 provenance (2026-12-06);
+  exact source page not recorded (file dated 2017-05-17; hash does not
+  match either rubberduck pack). If the OGA page is ever identified, add
+  the URL here for the audit trail.
+- Source: maintainer-provided 2026-12-06, CC0 per maintainer
+- Attribution: none required (CC0)
+- Used by: `SOUND_DOOR_UNLOCK` (A1 door unlock chime)
+
+## slam_01.ogg — RESOLVED 2026-12-06
+- License: **CC0 1.0** — md5 `23b5b2f8…c8c66` is byte-identical to
+  `slam_01.ogg` in rubberduck's “100 CC0 SFX” pack (see pack entry
+  below); the maintainer's copy traces to that pack (file date 2018-06-26
+  predates the 2018-06-29 page by the zip build time)
+- Attribution: see “100 CC0 SFX” entry
+- Used by: `SOUND_LEVER_PULL` (A3 lever pull)
+
+## crusher_impact.wav — SUPERSEDED 2026-12-06
 - License: GPL (project-original work)
 - Source: synthesized in-house (ffmpeg `aevalsrc`: 60 Hz thump + decaying
   grit tail, 0.5 s) — no third-party source
 - Attribution: “crusher_impact.wav”, crusher slam-end cue
   (docs/plans/archive/feedback-cues-phase2-plan.md)
-- TODO: placeholder — replace with royalty-free CC0 debris thump (swap the
-  wav in place; see docs/plans/feedback-cues-skip-notes.md §3)
+- ~~TODO: placeholder — replace with royalty-free CC0 debris thump~~ done
+  below
+- Done 2026-12-06: replaced in cfg by `bfh1_rock_falling_02.ogg` (CC0 pack
+  below); wav kept in `data/sounds/` as in-house fallback
+
+## 75 CC0 breaking / falling / hit sfx pack (rubberduck)
+- License: CC0 1.0 Universal (license field on the source page, checked
+  2026-12-06; page title itself declares CC0)
+- Source: https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
+  (author rubberduck, 2019-10-08), obtained via maintainer at
+  `/home/cfrankb/medias/cc0_sounds/sfx_breaking_and_falling/`
+- Attribution (CC0; credit anyway per attribution line):
+  “75 CC0 breaking / falling / hit sfx” by rubberduck, OpenGameArt.org
+- Files used (copied unchanged into `data/sounds/`):
+  - `bfh1_wood_hit_02.ogg` — `SOUND_DOOR_BUMP` (A2 locked-door bump)
+  - `bfh1_rock_falling_02.ogg` — `SOUND_CRUSHER_IMPACT` (C1 crusher slam)
+  - `bfh1_wood_breaking_02.ogg` — `SOUND_TRAP_SNAP` (C2 plain trap)
+  - `bfh1_glass_breaking_01.ogg` — `SOUND_FREEZE_SHATTER` (C2 freeze trap)
+  - `bfh1_rock_falling_01.ogg` — `SOUND_PASSAGE_RUMBLE` (B1 passage/secret)
+
+## 100 CC0 SFX pack (rubberduck)
+- License: CC0 1.0 Universal (license field on the source page, checked
+  2026-12-06)
+- Source: https://opengameart.org/content/100-cc0-sfx
+  (author rubberduck, 2018-06-29), obtained via maintainer at
+  `/home/cfrankb/medias/cc0_sounds/100-CC0-SFX/`
+- Attribution: “100 CC0 SFX” by rubberduck, OpenGameArt.org
+- Files used (copied unchanged into `data/sounds/`):
+  - `slam_01.ogg` — `SOUND_LEVER_PULL` (A3; same file the maintainer
+    supplied — hash-matched)
+  - `plop_01.ogg` — `SOUND_WATER_TICK` (C3 swamp step)
+  - `bell_02.ogg` — `SOUND_SPAWN_TING` (F2 respawn)
+  - `bell_03.ogg` — `SOUND_TIME_STOP` (F3 freeze-duration bell reverb)
+  - `machine_01.ogg` — `SOUND_PUSH_GRIND` (D1 boulder/ice push)
 

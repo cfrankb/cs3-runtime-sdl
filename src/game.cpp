@@ -100,6 +100,7 @@ namespace GamePrivate
         BARREL_TTL = 20,
         AUTOKILL = -1024,
         TIME_FREEZE_DELAY = 120,
+        TIME_STOP_REVERB = 40, // F3: reverb re-ring cadence in freeze ticks
     };
 }
 
@@ -197,18 +198,16 @@ bool CGame::move(const JoyAim aim)
         if (getTileDef(m_player.tileAt(aim)).type == TYPE_DOOR)
         {
             // A1: canMove already gated the key; chime + sparkle on the door
-            // TODO: door_unlock.wav is an in-house placeholder (replace the
-            // wav file itself; zero code churn — see ASSET_LICENSES.md)
             playSound(SOUND_DOOR_UNLOCK);
             spawnFx(FX_SFX_SPARKLE, dest.x, dest.y);
         }
         else if (!m_gameStats->get(S_BOAT) && scanPos(dest, aim).isWater)
         {
-            // C3: splash on entry; swamp damage lands per step in consume(),
-            // so one splash per step is one per damage event
-            // TODO (ponytail: feedback C3): SPLASH01 only; add SND_water_tick +
-            // FX_WATER_SPLASH/BUBBLES after the sheet pass (skip-notes ledger)
-            playSound(SOUND_SPLASH01);
+            // C3: light water tick per step; swamp damage lands per step
+            // in consume(), so one tick per damage event
+            // TODO (ponytail: feedback C3): add FX_WATER_SPLASH/BUBBLES
+            // after the sheet pass (skip-notes ledger)
+            playSound(SOUND_WATER_TICK);
         }
         playerMove(aim);
         consume();
@@ -229,8 +228,7 @@ bool CGame::move(const JoyAim aim)
         // 6 ticks = ~3 visible paints (24Hz ticks, paint every other one;
         // see the S_FLASH comment in handleBarrel)
         m_gameStats->set(S_BUMP_TIMER, 6);
-        playSound(SOUND_DOOR_BUMP); // TODO: door_bump.wav is an in-house
-                                    // placeholder (replace wav; ASSET_LICENSES)
+        playSound(SOUND_DOOR_BUMP);
     }
     // push/fuse targets come from the actor grid, not from a cell stamp
     const int occupant = findMonsterAt(pos.x, pos.y);
@@ -241,9 +239,7 @@ bool CGame::move(const JoyAim aim)
         {
             // D1: one grind per committed player push (outer call of the
             // chain: a multi-boulder push shares the single cue)
-            // TODO (ponytail: feedback D1): POW double-uses with lever; split to
-            // SND_push_grind if playtest finds it confusing (skip-notes)
-            playSound(SOUND_POW);
+            playSound(SOUND_PUSH_GRIND);
             playerMove(aim);
             return true;
         }
@@ -274,10 +270,10 @@ bool CGame::move(const JoyAim aim)
         const uint8_t attr = m_map.getAttr(pos.x, pos.y);
         const uint16_t switchTile = m_map.get(pos.x, pos.y);
         m_map.set(pos.x, pos.y, switchTile + 1); // lever flip visual
-        // A3 TODO (ponytail: feedback A3): SOUND_POW/FX_SMOKE_BOMB stand-ins;
-        // swap SND_lever_pull + FX_DUST_PUFF when supplied
-        // (docs/plans/feedback-cues-skip-notes.md)
-        playSound(SOUND_POW);
+        // A3: dedicated pull sound supplied 2026-12-06;
+        // TODO (ponytail: feedback A3): FX_SMOKE_BOMB still stands in for
+        // FX_DUST_PUFF (docs/plans/feedback-cues-skip-notes.md)
+        playSound(SOUND_LEVER_PULL);
         spawnFx(FX_SMOKE_BOMB, pos.x, pos.y);
         manageTrigger(pos.x, pos.y, attr);
     }
@@ -428,18 +424,18 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         m_gameStats->set(S_FREEZE_TIMER, FREEZE_TIMER);
         m_events.emplace_back(EVENT_FREEZE);
-        // C2 TODO (ponytail: feedback C2f): SPLASH01/ICE_SPIKES per-design reuse;
-        // swap in SND_freeze_shatter when supplied (skip-notes ledger)
-        playSound(SOUND_SPLASH01); // same dialect as the ice-cube melt
+        // C2: freeze-shatter + spikes (sound supplied 2026-12-06; fx stays
+        // the per-design ice-cube dialect)
+        playSound(SOUND_FREEZE_SHATTER);
         spawnFx(FX_ICE_SPIKES, x, y);
     }
     else if (attr == ATTR_TRAP)
     {
         m_events.emplace_back(EVENT_TRAP);
         addHealth(TRAP_DAMAGE);
-        // C2 TODO (ponytail: feedback C2t): POUF/smoke stand-ins; swap
-        // SND_trap_snap when supplied (skip-notes ledger)
-        playSound(SOUND_POUF);
+        // C2: trap snap + smoke (sound supplied 2026-12-06; smoke fx stays
+        // per-design)
+        playSound(SOUND_TRAP_SNAP);
         spawnFx(FX_SMOKE_BOMB, x, y);
     }
     else if (attr == ATTR_POISON_TRAP)
@@ -452,7 +448,8 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         if (clearAttr(attr))
         {
-            playSound(SOUND_0009);
+            playSound(SOUND_PASSAGE_RUMBLE); // B1: rubble replaces the menu
+                                             // 0009 for passage/secret
             if (RANGE(attr, SECRET_ATTR_MIN, SECRET_ATTR_MAX))
                 m_events.emplace_back(EVENT_SECRET);
             else
@@ -689,6 +686,12 @@ void CGame::decTimers()
     {
         m_gameStats->dec(stat);
     }
+
+    // F3: while time is stopped, a bell reverb rings on a fixed cadence
+    // keyed to the freeze timer (deterministic: timer-derived, no RNG)
+    const int timeFrozen = m_gameStats->get(S_TIME_FREEZE_TIMER);
+    if (timeFrozen && timeFrozen % TIME_STOP_REVERB == 0)
+        playSound(SOUND_TIME_STOP);
 
     // poison drain (docs/plans/poison-damage-plan.md D1): the pool is
     // always deducted; damage swallowed by god mode / i-frames is forfeited

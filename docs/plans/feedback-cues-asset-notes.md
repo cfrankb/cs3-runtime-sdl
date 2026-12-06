@@ -2,8 +2,17 @@
 
 Status: **ASSET BACKLOG — see `feedback-cues-skip-notes.md` for what the
 phases shipped as stand-ins.** `door_unlock.wav` and `crusher_impact.wav`
-were in-house synths on 2026-12-06 (GPL; replacement candidates below
-still apply). Nothing else here exists in the repo yet.
+were in-house synths on 2026-12-06; `door_unlock` was superseded the same
+day by maintainer-supplied `UnlockDoor.ogg` (license verify pending) and
+`SND_lever_pull` by `slam_01.ogg` (hash-matched CC0 — cleared);
+`door_bump` and `crusher_impact` superseded by the CC0 rubberduck packs
+(also supplied: `SND_water_tick`→`plop_01`, `SND_spawn_ting`→`bell_02`,
+`SND_passage_rumble`→`bfh1_rock_falling_01`, `SND_trap_snap`,
+`SND_freeze_shatter`, `SND_time_stop`→`bell_03`,
+`SND_push_grind`→`machine_01`; `UnlockDoor.ogg` CC0 per maintainer).
+Still outstanding below: `SND_crusher_warn`,
+`SND_vine_hiss`.
+Nothing else here exists in the repo yet.
 Companion to [environmental-feedback-cues-plan.md](environmental-feedback-cues-plan.md)
 (§"Proposed new sounds", §"Proposed new fx frames") and
 [archive/feedback-cues-phase1-plan.md](archive/feedback-cues-phase1-plan.md).

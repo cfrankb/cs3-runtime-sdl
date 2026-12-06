@@ -17,14 +17,14 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 
 | Event (call site) | Ships today | Real asset when supplied | Prerequisite |
 |---|---|---|---|
-| A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_POW` + `FX_SMOKE_BOMB` | `SND_lever_pull` + `FX_DUST_PUFF` | sound per asset-notes; fx per §2 sheet pass |
-| C1 crusher slam — `CGame::handleCrusher()` reversal block | `SOUND_CRUSHER_IMPACT` (in-house, §3) + `FX_SMOKE_BOMB` | + `FX_DUST_PUFF` | sheet pass |
-| C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_POUF` + smoke | `SND_trap_snap` (fx is per-design reuse) | asset-notes |
-| C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_SPLASH01` + `FX_ICE_SPIKES` | `SND_freeze_shatter` (fx per-design) | asset-notes |
-| C3 water entry — `CGame::move()` success path | `SOUND_SPLASH01` only | `SND_water_tick` (lighter per-step) + `FX_WATER_SPLASH` / `FX_WATER_BUBBLES` | sheet pass + asset-notes |
-| D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_POW` (double-use with A3) | `SND_push_grind` — only if the POW double-read is confusing in playtest | asset-notes |
+| A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, supplied 2026-12-06 — license verify pending) + `FX_SMOKE_BOMB` | + `FX_DUST_PUFF` | fx per §2 sheet pass |
+| C1 crusher slam — `CGame::handleCrusher()` reversal block | `SOUND_CRUSHER_IMPACT` (`bfh1_rock_falling_02.ogg`, CC0) + `FX_SMOKE_BOMB` | + `FX_DUST_PUFF` | sheet pass |
+| C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | done |
+| C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | done |
+| C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0, supplied 2026-12-06) | `FX_WATER_SPLASH` / `FX_WATER_BUBBLES` | sheet pass |
+| D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_PUSH_GRIND` (`machine_01.ogg` sustained grind, CC0, supplied 2026-12-06 — POW ruled wrong by maintainer) | — | done |
 | F1 idle wake — `CGame::manageMonsters()` idle branch | `SOUND_DINOSAUR3` + `FX_SMOKE_BOMB` | + `FX_WAKE_PUFF` | sheet pass |
-| A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (in-house, §3) + `FX_SFX_SPARKLE` (per-design) | royalty-free swap only | §3 |
+| A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, supplied 2026-12-06 — license verify pending) + `FX_SFX_SPARKLE` (per-design) | — | license verify (§3) |
 
 ## 2. `sfx.png` sheet pass (blocks half of §1)
 
@@ -39,11 +39,21 @@ new `FxID`s append after `MAX_FX_ALL` **never renumber** (serialized in
 
 ## 3. In-house synth placeholders to replace (royalty-free hunt)
 
-`door_bump.wav`, `door_unlock.wav`, `crusher_impact.wav` — synthesized
-(ffmpeg), GPL in-house, logged in `docs/ASSET_LICENSES.md`. Sourced CC0
-candidates and license-recheck rules: asset-notes. Replace in place
-(same filename = zero code churn; otherwise new `[sounds]` line appended,
-old uid retired append-only-style).
+**CLOSED 2026-12-06.** All three in-house wavs superseded: `door_bump` →
+`bfh1_wood_hit_02.ogg`, `crusher_impact` → `bfh1_rock_falling_02.ogg`
+(CC0 rubberduck pack, `docs/ASSET_LICENSES.md`), `door_unlock` →
+`UnlockDoor.ogg`. Original wavs kept in `data/sounds/` as fallbacks
+(unreferenced). `slam_01.ogg` (`SOUND_LEVER_PULL`) **hash-matched to
+rubberduck's CC0 “100 CC0 SFX” pack 2026-12-06 → CC0 cleared**.
+`UnlockDoor.ogg` cleared the same day: CC0 per maintainer attestation
+(source page still welcome in `docs/ASSET_LICENSES.md`). **All feedback
+cues audio is now royalty-free — no license flags remain.**
+Also wired from the two CC0 packs the same day: `SOUND_WATER_TICK`
+(`plop_01`), `SOUND_PASSAGE_RUMBLE` (`bfh1_rock_falling_01`, replaces
+`SOUND_0009` in the passage/secret branch — menu use of 0009 untouched),
+`SOUND_SPAWN_TING` (`bell_02`, F2), `SOUND_TIME_STOP` (`bell_03`, F3 —
+reverb re-rings every 40 freeze ticks in `decTimers`, deterministic),
+`SOUND_PUSH_GRIND` (`machine_01`, D1 — maintainer ruled POW wrong).
 
 ## 4. Features deferred — design/scope calls
 

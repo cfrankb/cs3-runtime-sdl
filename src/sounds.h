@@ -42,8 +42,16 @@ enum SoundFx
     SOUND_SHOOT3,
     SOUND_SPLASH01,
     SOUND_DINOSAUR3,
-    SOUND_DOOR_BUMP,      // locked door bump; TODO: in-house placeholder wav, swap royalty-free
-    SOUND_DOOR_UNLOCK,    // door unlocked with key; TODO: in-house placeholder wav, swap royalty-free
-    SOUND_CRUSHER_IMPACT, // crusher slam end; TODO: in-house placeholder wav, swap royalty-free
+    SOUND_DOOR_BUMP,      // locked door bump (bfh1_wood_hit_02.ogg, CC0 rubberduck)
+    SOUND_DOOR_UNLOCK,    // door unlocked with key (UnlockDoor.ogg, CC0 per maintainer)
+    SOUND_CRUSHER_IMPACT, // crusher slam end (bfh1_rock_falling_02.ogg, CC0 rubberduck)
+    SOUND_LEVER_PULL,     // lever pulled (slam_01.ogg, CC0 rubberduck — hash-verified)
+    SOUND_TRAP_SNAP,      // plain trap jaw (bfh1_wood_breaking_02.ogg, CC0 rubberduck)
+    SOUND_FREEZE_SHATTER, // freeze trap shatter (bfh1_glass_breaking_01.ogg, CC0 rubberduck)
+    SOUND_WATER_TICK,     // swamp step plop (plop_01.ogg, CC0 rubberduck)
+    SOUND_PASSAGE_RUMBLE, // passage/secret opening rubble (bfh1_rock_falling_01.ogg, CC0 rubberduck)
+    SOUND_SPAWN_TING,     // respawn appearance ting (bell_02.ogg, CC0 rubberduck)
+    SOUND_TIME_STOP,      // time-freeze bell reverb (bell_03.ogg, CC0 rubberduck)
+    SOUND_PUSH_GRIND,     // boulder/ice push grind (machine_01.ogg, CC0 rubberduck)
     SOUND_COUNT,          // total number of sounds
 };

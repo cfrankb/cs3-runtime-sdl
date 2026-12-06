@@ -91,6 +91,8 @@ void CGame::manageSpawns(const uint32_t ticks)
             m_monsters.emplace_back(std::move(actor));
             int index = m_monsters.size() - 1;
             updateMonsterGrid(m_monsters[index], index);
+            // F2: respawn ting alongside the sparkle
+            playSound(SOUND_SPAWN_TING);
             spawnFx(FX_SFX_SPARKLE, spawn.x, spawn.y);
         }
     }
@@ -784,9 +786,7 @@ void CGame::handleCrusher(CActor &actor, const bool speeds[])
             // TODO (ponytail: feedback C1): FX_SMOKE_BOMB stands in for
             // FX_DUST_PUFF; pre-drop lane telegraph deferred (skip-notes
             // ledger)
-            playSound(SOUND_CRUSHER_IMPACT); // TODO: crusher_impact.wav is an
-                                             // in-house placeholder (replace
-                                             // wav; ASSET_LICENSES)
+            playSound(SOUND_CRUSHER_IMPACT);
             spawnFx(FX_SMOKE_BOMB, actor.x(), actor.y());
         }
     }
