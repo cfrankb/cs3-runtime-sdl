@@ -4,8 +4,10 @@ Status: **UNDER REVIEW — maintainer feedback 2026-12-08 (round 2)
 received.** A2 door bump approved, G1 approved HW-only (SW renderer is
 map-editor-only), B2 dropped. Phase 1 (G1 + A2) **implemented**:
 [archive/feedback-cues-phase1-plan.md](archive/feedback-cues-phase1-plan.md). Phase 2
-(starter set: A1, A3, C1 impact, C2, C3, D1, F1-lite, G2) proposed:
-[archive/feedback-cues-phase2-plan.md](archive/feedback-cues-phase2-plan.md). New sounds
+(starter set: A1, A3, C1 impact, C2, C3, D1, F1-lite, G2) **implemented**:
+[archive/feedback-cues-phase2-plan.md](archive/feedback-cues-phase2-plan.md). Skip/
+deferral ledger for maintainer follow-up:
+[feedback-cues-skip-notes.md](feedback-cues-skip-notes.md). New sounds
 approved (royalty-free or described placeholders). `sfx.png` has room
 for new fx frames. No code touched yet.
 Date: 2026-12-08

@@ -204,6 +204,8 @@ bool CGame::move(const JoyAim aim)
         {
             // C3: splash on entry; swamp damage lands per step in consume(),
             // so one splash per step is one per damage event
+            // (ponytail: feedback C3): SPLASH01 only; add SND_water_tick +
+            // FX_WATER_SPLASH/BUBBLES after the sheet pass (skip-notes ledger)
             playSound(SOUND_SPLASH01);
         }
         playerMove(aim);
@@ -236,6 +238,8 @@ bool CGame::move(const JoyAim aim)
         {
             // D1: one grind per committed player push (outer call of the
             // chain: a multi-boulder push shares the single cue)
+            // (ponytail: feedback D1): POW double-uses with lever; split to
+            // SND_push_grind if playtest finds it confusing (skip-notes)
             playSound(SOUND_POW);
             playerMove(aim);
             return true;
@@ -261,7 +265,9 @@ bool CGame::move(const JoyAim aim)
         const uint8_t attr = m_map.getAttr(pos.x, pos.y);
         const uint16_t switchTile = m_map.get(pos.x, pos.y);
         m_map.set(pos.x, pos.y, switchTile + 1); // lever flip visual
-        // A3: pull sound + dust stand-in until FX_DUST_PUFF exists
+        // A3 (ponytail: feedback A3): SOUND_POW/FX_SMOKE_BOMB stand-ins;
+        // swap SND_lever_pull + FX_DUST_PUFF when supplied
+        // (docs/plans/feedback-cues-skip-notes.md)
         playSound(SOUND_POW);
         spawnFx(FX_SMOKE_BOMB, pos.x, pos.y);
         manageTrigger(pos.x, pos.y, attr);
@@ -409,7 +415,8 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         m_gameStats->set(S_FREEZE_TIMER, FREEZE_TIMER);
         m_events.emplace_back(EVENT_FREEZE);
-        // C2: ice crackle + spikes fx (docs/plans/feedback-cues-phase2-plan.md)
+        // C2 (ponytail: feedback C2f): SPLASH01/ICE_SPIKES per-design reuse;
+        // swap in SND_freeze_shatter when supplied (skip-notes ledger)
         playSound(SOUND_SPLASH01); // same dialect as the ice-cube melt
         spawnFx(FX_ICE_SPIKES, x, y);
     }
@@ -417,7 +424,8 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         m_events.emplace_back(EVENT_TRAP);
         addHealth(TRAP_DAMAGE);
-        // C2: snap sound + smoke stand-in for the trap jaw
+        // C2 (ponytail: feedback C2t): POUF/smoke stand-ins; swap
+        // SND_trap_snap when supplied (skip-notes ledger)
         playSound(SOUND_POUF);
         spawnFx(FX_SMOKE_BOMB, x, y);
     }

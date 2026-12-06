@@ -1,9 +1,12 @@
 # Feedback Cues — Asset Notes (not yet supplied)
 
-Status: **ASSET BACKLOG — nothing here exists in the repo yet.**
+Status: **ASSET BACKLOG — see `feedback-cues-skip-notes.md` for what the
+phases shipped as stand-ins.** `door_unlock.wav` and `crusher_impact.wav`
+were in-house synths on 2026-12-06 (GPL; replacement candidates below
+still apply). Nothing else here exists in the repo yet.
 Companion to [environmental-feedback-cues-plan.md](environmental-feedback-cues-plan.md)
 (§"Proposed new sounds", §"Proposed new fx frames") and
-[feedback-cues-phase1-plan.md](feedback-cues-phase1-plan.md).
+[archive/feedback-cues-phase1-plan.md](archive/feedback-cues-phase1-plan.md).
 Updated 2026-12-08 with sourced candidates (sources license-checked on
 their pages as of this date; **re-verify the license badge on the entry
 page before pulling** — only CC0 files may enter the repo; CC-BY/OGA-BY
