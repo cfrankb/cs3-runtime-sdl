@@ -122,6 +122,13 @@ public:
     static Pos translate(const Pos &p, const int aim);
     void consume();
     static bool hasKey(const uint8_t c);
+    // the key matching a door is its adjacent tile id (door + 1: TILES_KEYnn
+    // follows TILES_DOORnn). Single source for CActor::canMove and the
+    // locked-door bump trigger (docs/plans/feedback-cues-phase1-plan.md A2)
+    static uint8_t doorKeyTile(const uint16_t doorTile)
+    {
+        return static_cast<uint8_t>(doorTile + 1);
+    }
     void addKey(const uint8_t c);
     int goalCount() const;
     static CMap &getMap();

@@ -201,6 +201,17 @@ bool CGame::move(const JoyAim aim)
         return false;
     const uint16_t tileID = m_player.tileAt(aim);
     const TileDef &def = getTileDef(tileID); // ground def only (P0)
+    // locked-door bump feedback (docs/plans/feedback-cues-phase1-plan.md A2):
+    // player-only denial path; canMove stays the side-effect-free AI query
+    if (def.type == TYPE_DOOR && !hasKey(doorKeyTile(tileID)))
+    {
+        m_gameStats->set(S_BUMP_X, pos.x);
+        m_gameStats->set(S_BUMP_Y, pos.y);
+        // 6 ticks = ~3 visible paints (24Hz ticks, paint every other one;
+        // see the S_FLASH comment in handleBarrel)
+        m_gameStats->set(S_BUMP_TIMER, 6);
+        playSound(SOUND_DOOR_BUMP);
+    }
     // push/fuse targets come from the actor grid, not from a cell stamp
     const int occupant = findMonsterAt(pos.x, pos.y);
     const uint8_t occupantType = occupant == INVALID ? 0 : m_monsters[occupant].type();
@@ -623,7 +634,9 @@ void CGame::decTimers()
         S_RAGE_TIMER,
         S_FREEZE_TIMER,
         S_FLASH,
-        S_TIME_FREEZE_TIMER};
+        S_TIME_FREEZE_TIMER,
+        S_SHAKE_TIMER,
+        S_BUMP_TIMER};
     for (const auto &stat : stats)
     {
         m_gameStats->dec(stat);
@@ -664,7 +677,12 @@ void CGame::resetStats()
         S_PLAYER_HURT,
         S_BOAT,
         S_POISON,
-        S_POISON_NEXT};
+        S_POISON_NEXT,
+        S_SHAKE_TIMER,
+        S_SHAKE_MAGNITUDE,
+        S_BUMP_X,
+        S_BUMP_Y,
+        S_BUMP_TIMER};
     for (const auto &stat : stats)
     {
         m_gameStats->set(stat, 0);

@@ -745,14 +745,24 @@ void CGame::handleCrusher(CActor &actor, const bool speeds[])
     }
     if (actor.canMove(aim) && !(isPlayerThere && isGodMode()))
         shadowActorMove(actor, aim);
-    else if (aim == AIM_LEFT)
-        aim = AIM_RIGHT;
-    else if (aim == AIM_RIGHT)
-        aim = AIM_LEFT;
-    else if (aim == AIM_DOWN)
-        aim = AIM_UP;
-    else if (aim == AIM_UP)
-        aim = AIM_DOWN;
+    else
+    {
+        const JoyAim oldAim = aim;
+        if (aim == AIM_LEFT)
+            aim = AIM_RIGHT;
+        else if (aim == AIM_RIGHT)
+            aim = AIM_LEFT;
+        else if (aim == AIM_DOWN)
+            aim = AIM_UP;
+        else if (aim == AIM_UP)
+            aim = AIM_DOWN;
+        if (aim != oldAim)
+        {
+            // small thump on every slam end (feedback-cues phase 1, G1)
+            m_gameStats->set(S_SHAKE_TIMER, 3);
+            m_gameStats->set(S_SHAKE_MAGNITUDE, 1);
+        }
+    }
     actor.setAim(aim);
 }
 
@@ -945,6 +955,9 @@ void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::se
         // within the tick. A value of 1 dies in decTimers() before the next
         // paint() sees it whenever the blast lands on a paint-skipped tick.
         m_gameStats->set(S_FLASH, 2);
+        // viewport shake for the blast (feedback-cues phase 1, G1)
+        m_gameStats->set(S_SHAKE_TIMER, 4);
+        m_gameStats->set(S_SHAKE_MAGNITUDE, 2);
         blastRadius(pos, 2, def.health, deletedMonsters);
     }
 }

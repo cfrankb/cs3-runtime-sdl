@@ -243,7 +243,7 @@ bool CActor::canMove(const JoyAim aim) const
         }
         else if (def.type == TYPE_DOOR)
         {
-            return CGame::hasKey(c + 1);
+            return CGame::hasKey(CGame::doorKeyTile(c));
         }
     }
     else if (RANGE(m_type, ATTR_CRUSHER_MIN, ATTR_CRUSHER_MAX))

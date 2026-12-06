@@ -67,6 +67,7 @@ namespace EngineHW_Private
         constexpr SDL_Color BLACK{0x00, 0x00, 0x00, 0xff};       // #000000
         constexpr SDL_Color DARKGREEN{0, 128, 0, 255};           // #008000
         constexpr SDL_Color RED{255, 0, 0, 255};                 // #ff0000
+        constexpr SDL_Color RED_BUMP{255, 0, 0, 120};            // locked-door bump flash
         constexpr SDL_Color ORANGE{0xf5, 0x9b, 0x14, 255};       // #f59b14
         constexpr SDL_Color DARKORANGE{0xff, 0x8c, 0x00, 255};   // #ff8c00
         constexpr SDL_Color CORAL{0xff, 0x7f, 0x50, 255};        // #ff7f50
@@ -902,6 +903,21 @@ void EngineHW::drawViewPortDynamic()
                                               getWidth(), getHeight(),
                                               map->width(), map->height());
 
+    // screen shake (feedback-cues phase 1, G1): deterministic offset from
+    // camera-clock parity -- no RNG, recorder/ctest determinism preserved
+    // (follows the SW shiftLEFT precedent)
+    int sx = 0, sy = 0;
+    if (const int mag = m_game->statsConst().at(S_SHAKE_MAGNITUDE),
+        t = m_game->statsConst().at(S_SHAKE_TIMER);
+        t && mag)
+    {
+        const int clock = m_game->statsConst().at(S_TIME_TAKEN);
+        sx = mag * ((clock & 1) ? 1 : -1);
+        sy = mag * ((clock & 2) ? 1 : -1);
+    }
+    m_viewShakeX = sx;
+    m_viewShakeY = sy;
+
     const int layerCount = (int)map->layerCount();
     std::vector<overlay_t> overlays;
     for (int i = layerCount - 1; i >= 0; --i)
@@ -913,10 +929,10 @@ void EngineHW::drawViewPortDynamic()
         // the per-row edge breaks
         const int visCols = std::min(g.viewCols, layer->width() - g.mx);
         const int visRows = std::min(g.viewRows, layer->height() - g.my);
-        int py = g.oy ? -g.halfOffset : 0;
+        int py = (g.oy ? -g.halfOffset : 0) + sy;
         for (int y = 0; y < visRows; ++y)
         {
-            int px = g.ox ? -g.halfOffset : 0;
+            int px = (g.ox ? -g.halfOffset : 0) + sx;
             for (int x = 0; x < visCols; ++x)
             {
                 const uint16_t tileID = layer->at(x + g.mx, y + g.my);
@@ -950,6 +966,8 @@ void EngineHW::drawViewPortDynamic()
         {
             int px, py;
             spritePxOrigin(g, player.pxDrawX(), player.pxDrawY(), px, py);
+            px += sx;
+            py += sy;
             drawTile(tile, px, py);
         }
     }
@@ -966,11 +984,15 @@ void EngineHW::drawViewPortDynamic()
             continue; // BUG-C8 guard mirrors the tile pass
         int px, py;
         spritePxOrigin(g, sprite.x, sprite.y, px, py);
+        px += sx;
+        py += sy;
         drawTile(tile, px, py);
     }
 
     // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
-    drawFx(false, g.fxLeft, g.fxTop);
+    // (shake: the origin is subtracted in drawFx, so shifting it by -s
+    // moves the content by +s; covers the scheduled red-tile telegraph)
+    drawFx(false, g.fxLeft - sx, g.fxTop - sy);
 
     for (const auto &sprite : sprites)
     {
@@ -982,16 +1004,41 @@ void EngineHW::drawViewPortDynamic()
             continue; // BUG-C8 guard mirrors the SW pass
         int px, py;
         spritePxOrigin(g, sprite.x, sprite.y, px, py);
+        px += sx;
+        py += sy;
         drawTile(tile, px, py);
     }
 
-    drawFx(true, g.fxLeft, g.fxTop);
+    drawFx(true, g.fxLeft - sx, g.fxTop - sy);
 
     for (const auto &overlay : overlays)
-        drawTile(overlay.tile, overlay.x, overlay.y);
+        drawTile(overlay.tile, overlay.x + sx, overlay.y + sy);
 
     // draw Bosses
     drawBossses(m_state.m_cx, m_state.m_cy, g.maxCols * CBoss::BOSS_GRANULAR_FACTOR, g.maxRows * CBoss::BOSS_GRANULAR_FACTOR);
+    m_viewShakeX = 0;
+    m_viewShakeY = 0;
+
+    // locked-door bump flash (feedback-cues phase 1, A2): parity-tick blink
+    // (6-tick timer -> ~3 visible paints), glued to the shaking viewport
+    if (m_game->statsConst().at(S_BUMP_TIMER) && (m_ticks & 1))
+    {
+        const int bx = m_game->statsConst().at(S_BUMP_X);
+        const int by = m_game->statsConst().at(S_BUMP_Y);
+        if (bx >= g.mx && bx < g.mx + g.viewCols &&
+            by >= g.my && by < g.my + g.viewRows)
+        {
+            const int px = (bx - g.mx) * TILE_SIZE + (g.ox ? -g.halfOffset : 0) + sx;
+            const int py = (by - g.my) * TILE_SIZE + (g.oy ? -g.halfOffset : 0) + sy;
+            const SDL_FRect cell{px * SCALEF, py * SCALEF,
+                                 SCALEF * (int)TILE_SIZE, SCALEF * (int)TILE_SIZE};
+            SDL_BlendMode oldMode;
+            SDL_GetRenderDrawBlendMode(m_renderer, &oldMode);
+            SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
+            drawRect(m_renderer, cell, SColor::RED_BUMP, true);
+            SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
+        }
+    }
 }
 
 // level transition overlay (docs/plans/level-transition-fx-plan.md Steps
@@ -1195,8 +1242,10 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
                 boss.warnAsymAnchor((int)tile->rect.w, GRID_SIZE);
             const int x = draw.bRect.x - draw.sRect.x;
             const int y = draw.bRect.y - draw.sRect.y;
-            // draw boss
-            drawTile(tile, x, y, draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            // draw boss (shake offset via m_viewShakeX/Y, set around
+            // drawViewPortDynamic; HUD-style extras below stay stable)
+            drawTile(tile, x + m_viewShakeX, y + m_viewShakeY,
+                     draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
         }
 
         // skip drawing the healthbar and name

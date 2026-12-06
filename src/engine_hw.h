@@ -90,6 +90,11 @@ private:
     std::vector<uint16_t> m_fxCoverPass;
     std::vector<uint16_t> m_fxRevealPass;
 
+    // screen shake offset (feedback-cues phase 1, G1): render-local, set
+    // around drawViewPortDynamic so drawBossses can apply it too
+    int m_viewShakeX = 0;
+    int m_viewShakeY = 0;
+
     // overloaded
     void preloadAssets();
     int drawTitlePix(int offsetY) override;

@@ -42,5 +42,6 @@ enum SoundFx
     SOUND_SHOOT3,
     SOUND_SPLASH01,
     SOUND_DINOSAUR3,
-    SOUND_COUNT, // total number of sounds
+    SOUND_DOOR_BUMP, // locked door bump
+    SOUND_COUNT,     // total number of sounds
 };
