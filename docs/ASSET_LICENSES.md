@@ -82,8 +82,8 @@
     supplied — hash-matched)
   - `plop_01.ogg` — `SOUND_WATER_TICK` (C3 swamp step)
   - `bell_02.ogg` — `SOUND_SPAWN_TING` (F2 respawn)
-  - `bell_03.ogg` — `SOUND_TIME_STOP` (F3 freeze-duration bell reverb)
-  - `machine_01.ogg` — `SOUND_PUSH_GRIND` (D1 boulder/ice push)
+  - `gong_01.ogg` — `SOUND_TIME_STOP` (F3 freeze-duration bell reverb)
+  - `impact.ogg` — `SOUND_PUSH_GRIND` (D1 boulder/ice push)
 
 
 ## Super Pixel Effects Gigapack — art, sheet pass 2026-12-06
@@ -97,7 +97,7 @@
 - Used by: `sfx.png` frames via strips under
   `private_tools/sheet/data/feedback_gathering/` (frame subsets of the
   pack's pre-sliced PNG trees): `FX_WATER_BUBBLES`, `FX_DUST_PUFF`,
-  `FX_IMPACT_RING`, `FX_TIME_STOP`, `FX_WAKE_PUFF`
+  `FX_IMPACT_RING`, `FX_VINE_LASH`, `FX_TIME_STOP`, `FX_WAKE_PUFF`
 - NOTE: the packed `sfx.png`/`.idx` in `cs3-data-private/pixels/` must
   not be redistributed outside this project (no-redistribution clause)
 

@@ -691,13 +691,13 @@ void CGame::handleVamPlant(CActor &actor, const TileDef &def, std::vector<CActor
         {
             // C4 (vine lash): cue once per landed hit by mirroring
             // addHealth's own i-frame gate (HurtNone == stat 0); ungated it
-            // would toot every tick a plant touches the player.
-            // ponytail: sheet pass shipped the white ring only; the plan's
-            // green-tinted ring variant stays deferred until tinted art exists
+            // would toot every tick a plant touches the player. Green ring
+            // + swish shipped 2026-12-06 (vine_hiss.wav is an in-house
+            // placeholder until the OGA "Swish" pull lands).
             if (!m_gameStats->get(S_PLAYER_HURT))
             {
-                playSound(SOUND_HIT2);
-                spawnFx(FX_SMOKE_BOMB, p.x, p.y);
+                playSound(SOUND_VINE_HISS);
+                spawnFx(FX_VINE_LASH, p.x, p.y);
             }
             // apply damage from config
             addHealth(def.health);

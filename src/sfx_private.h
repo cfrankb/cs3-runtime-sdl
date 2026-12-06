@@ -40,4 +40,6 @@ enum FxLayer
     FX_WAKE_PUFF_FRAMES = 4,
     FX_WHIRLPOOL_BASEID = 114,  // Pixel-Spell-VFX/spritesheets/32x32/09_wind_tornado_strip.png:32
     FX_WHIRLPOOL_FRAMES = 8,
+    FX_VINE_LASH_BASEID = 122,  // feedback_gathering/impact_ring_green.png:48
+    FX_VINE_LASH_FRAMES = 7,
 };

@@ -21,5 +21,6 @@ enum Fx : uint16_t
     FX_TIME_STOP,  // 104..109
     FX_WAKE_PUFF,  // 110..113
     FX_WHIRLPOOL,  // 114..121
+    FX_VINE_LASH,  // 122..128
     MAX_FX
 };

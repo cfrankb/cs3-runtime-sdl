@@ -51,7 +51,8 @@ enum SoundFx
     SOUND_WATER_TICK,     // swamp step plop (plop_01.ogg, CC0 rubberduck)
     SOUND_PASSAGE_RUMBLE, // passage/secret opening rubble (bfh1_rock_falling_01.ogg, CC0 rubberduck)
     SOUND_SPAWN_TING,     // respawn appearance ting (bell_02.ogg, CC0 rubberduck)
-    SOUND_TIME_STOP,      // time-freeze bell reverb (bell_03.ogg, CC0 rubberduck)
-    SOUND_PUSH_GRIND,     // boulder/ice push grind (machine_01.ogg, CC0 rubberduck)
+    SOUND_TIME_STOP,      // time-freeze bell reverb (gong_01.ogg, CC0 rubberduck)
+    SOUND_PUSH_GRIND,     // boulder/ice push grind (impact.ogg, CC0 rubberduck)
+    SOUND_VINE_HISS,      // vamplant lash swish (vine_hiss.wav, in-house synth placeholder)
     SOUND_COUNT,          // total number of sounds
 };

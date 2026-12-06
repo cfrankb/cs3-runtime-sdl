@@ -22,7 +22,7 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | done |
 | C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | done |
 | C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0) + `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) | — | done (sheet pass 2026-12-06) |
-| D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_PUSH_GRIND` (`machine_01.ogg` sustained grind, CC0, supplied 2026-12-06 — POW ruled wrong by maintainer) | — | done |
+| D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_PUSH_GRIND` (`impact.ogg` sustained grind, CC0, supplied 2026-12-06 — POW ruled wrong by maintainer) | — | done |
 | F1 idle wake — `CGame::manageMonsters()` idle branch | `SOUND_DINOSAUR3` + `FX_WAKE_PUFF` | — | done (sheet pass 2026-12-06) |
 | A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, CC0 per maintainer attestation) + `FX_SFX_SPARKLE` (per-design) | — | done |
 
@@ -33,7 +33,9 @@ Seven new fx sheeted via `private_tools/sheet` (`config/sfx.txt` +
 (Pixel-Spell-VFX water splash, 6/8 fr), `FX_WATER_BUBBLES` (Gigapack
 bubble burst, 8/40 fr), `FX_DUST_PUFF` (Gigapack smoke burst brown,
 6/10 fr), `FX_IMPACT_RING` (Gigapack symmetrical impact white, 7 fr —
-D2 ice arrest; C4's green-tint variant deferred, no tinted art),
+D2 ice arrest; C4's green-tint variant shipped as its own entry
+`FX_VINE_LASH` (gigapack `symmetrical_impact_001` small_green, 48×48×7 —
+`ENGINE_VERSION` 0x02010004),
 `FX_TIME_STOP` (Gigapack spell_haste clock face — better than the
 proposal's hex-ripple sketch), `FX_WAKE_PUFF` (Gigapack looping smoke,
 4/15 fr), `FX_WHIRLPOOL` (Pixel-Spell-VFX wind tornado, 8 fr loop).
@@ -59,9 +61,11 @@ cues audio is now royalty-free — no license flags remain.**
 Also wired from the two CC0 packs the same day: `SOUND_WATER_TICK`
 (`plop_01`), `SOUND_PASSAGE_RUMBLE` (`bfh1_rock_falling_01`, replaces
 `SOUND_0009` in the passage/secret branch — menu use of 0009 untouched),
-`SOUND_SPAWN_TING` (`bell_02`, F2), `SOUND_TIME_STOP` (`bell_03`, F3 —
+`SOUND_SPAWN_TING` (`bell_02`, F2), `SOUND_TIME_STOP` (`gong_01`, F3 —
 reverb re-rings every 40 freeze ticks in `decTimers`, deterministic),
-`SOUND_PUSH_GRIND` (`machine_01`, D1 — maintainer ruled POW wrong).
+`SOUND_PUSH_GRIND` (`impact`, D1 — maintainer ruled POW wrong),
+`SOUND_VINE_HISS` (`vine_hiss.wav`, C4 — in-house synth placeholder
+until the OGA "Swish" pull, see asset notes).
 
 ## 4. Features deferred — design/scope calls
 
@@ -93,22 +97,27 @@ reverb re-rings every 40 freeze ticks in `decTimers`, deterministic),
 
 ## 5. Asset ids registered but unwired (kept for §1/§4 swaps)
 
-None beyond §4's `SHOOT3`/`BONUS`: no `SoundFx` ids or `[sounds]` lines
-were added ahead of their code. New `FxID`s from the parent's proposal
-table likewise not reserved — append them in the sheet pass itself.
+None. No `SoundFx` ids or `[sounds]` lines were added ahead of their
+code; the sheet pass (§2) appended the `Fx` ids with their wiring in the
+same commit. `FX_KEY_GLOW` is deliberately unregistered — sheet it with
+the A2 `drawKeys()` decision.
 
 ## 6. Verification still pending (not automatable in this environment)
 
 - [ ] Manual playtest: locked-door bump+thump, door unlock chime+sparkle,
-      lever pow+puff, crusher slam (shake+thump+smoke), plain/freeze trap
-      fx, swamp splash (silent with boat), idle-wake growl, boulder grind,
+      lever grit puff, crusher slam (shake+thump+dust puff), plain/freeze
+      trap fx, swamp splash on entry / bubbles while wading (silent and
+      splashless with boat), idle-wake growl+wake-puff, boulder grind,
       barrel/crusher HUD stable; editor (SW) pixel-identical.
-- [ ] Manual playtest (phase 3): passage/secret sparkle ripples outward
-      from the player, vamplant lash toots once per hit (not per tick),
-      fire-step flame pop, ice cube into monster thud+puff (cube survives),
-      chute whoosh, bell toll + player greys out while time is frozen and
-      returns on resume, timeout under 5 s double-beeps and flashes red;
-      timeout still decrements exactly one per second.
+- [ ] Manual playtest (phase 3 + sheet pass): passage/secret sparkle
+      ripples outward from the player, vamplant lash toots once per hit
+      (not per tick, green lash ring + swish placeholder — listen for a
+      synth-vs-whip mismatch), fire-step
+      flame pop, ice cube into monster thud+shockwave ring (cube
+      survives), chute whoosh+whirlpool vortex, bell toll plays the
+      clock-face time-stop fx and player greys out while time is frozen
+      and returns on resume, timeout under 5 s double-beeps and flashes
+      red; timeout still decrements exactly one per second.
 - [ ] Valgrind pass (tool not installed on the dev box).
 - [ ] Scripted replay diff as the determinism spot-check (shake is
       `S_TIME_TAKEN`-parity, cues are event-driven — ctest green, but the

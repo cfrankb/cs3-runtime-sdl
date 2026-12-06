@@ -63,6 +63,8 @@ std::vector<fxData_t> g_fxData = {
     {.id = FX_WAKE_PUFF, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48, .back = {0, 0}, .front = {FX_WAKE_PUFF_BASEID, FX_WAKE_PUFF_FRAMES}, .onEnd = nullptr},
     // E1 drop-shaft vortex (loops out its ttl on the descent)
     {.id = FX_WHIRLPOOL, .sheet = 0, .speed = 6, .flags = FX_REPEATABLE, .ttl = 40, .w = 32, .h = 32, .back = {0, 0}, .front = {FX_WHIRLPOOL_BASEID, FX_WHIRLPOOL_FRAMES}, .onEnd = nullptr},
+    // C4 vamplant lash (green symmetrical impact variant)
+    {.id = FX_VINE_LASH, .sheet = 0, .speed = 4, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48, .back = {0, 0}, .front = {FX_VINE_LASH_BASEID, FX_VINE_LASH_FRAMES}, .onEnd = nullptr},
     // classic sfx dialect hosts (C6/P4): 16px animz sequences at animator
     // global speed (animate() every 3 ticks), lockstep phase (D19), and the
     // retired SfxTimeout constants as ttl; pixel-identical to sfx_t.

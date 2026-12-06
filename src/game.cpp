@@ -64,7 +64,8 @@ namespace GamePrivate
     // fields to the CActor wire record (D30 R3)
     // 0x02010003: feedback-cues sheet pass inserts fx ids 9..15 ahead of the
     // FX_SFX_* block; saved fx_t.effectID values shift, old saves rejected
-    constexpr uint32_t ENGINE_VERSION = 0x02010003;
+    // 0x02010004: FX_VINE_LASH sheet entry shifts the FX_SFX_* ids by one more
+    constexpr uint32_t ENGINE_VERSION = 0x02010004;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common

@@ -72,7 +72,7 @@ skills), `message_t` banners, colormap tints, `flashScreen()`,
 | C1 | Crusher about to fall | Red target-tile telegraph on strike lane (boss `scheduleFx` pattern); dust puff + tick sound pre-drop; `EXPLOSION1` + flash + screen shake (G1) on impact | boss telegraph pattern (or new `SND_crusher_warn`, `SND_crusher_impact`, `SFX_DUST_PUFF`) | M |
 | C2 | Trap (EB) / freeze trap (EA) | Per-type fx at trigger tile: `FX_ICE_SPIKES` for freeze, `FX_SMOKE_BOMB` + `POUF` for plain trap | existing fx (or new `SND_trap_snap`, `SND_freeze_shatter`) | S |
 | C3 | Swamp entry / water tick | `SPLASH01` on entry, lighter splash per damage tick, bubble fx on tile | `SPLASH01` (or new `SND_water_tick`, `SFX_WATER_SPLASH`, `SFX_WATER_BUBBLES`) | S |
-| C4 | Vine lash | `SOUND_HIT2` + one-shot impact fx (green-tinted) when vine damages player | existing (or new `SND_vine_hiss`, `SFX_IMPACT_RING`) | S |
+| C4 | Vine lash | `SOUND_VINE_HISS` + `FX_VINE_LASH` (green ring) when vine damages player | shipped 2026-12-06 (hiss = in-house synth placeholder) | S |
 | C5 | Fire tile tick | Small `FX_SFX_FLAME` pop + OUCH per damage tick | existing | S |
 
 ### D. Pushables
@@ -136,6 +136,29 @@ fallback), `SPLASH01` (C3 entry), `SOUND_DINOSAUR3` (F1), `SOUND_POW`
 (D2), `SOUND_SPRING05` (E1 fallback), `SOUND_BELLS1` (F3).
 
 ## Proposed new fx frames for `sfx.png`
+
+**DELIVERED 2026-12-06 (sheet pass).** Seven of eight proposals plus the
+green C4 variant (all eight now sheeted); the id mechanism differed from
+the note at the end of this section: new sheet ids land in the generated
+`Fx` enum ahead of the hand-written `FxSfx` block, so the `FX_SFX_*` ids
+shift and `ENGINE_VERSION` bumped to `0x02010003`, then again to
+`0x02010004` for the green-ring follow-up (old saves are
+version-gated anyway; L12 trace golden regenerated). Actuals:
+`FX_WATER_SPLASH` 32×32×6 (Pixel-Spell-VFX water splash, 6 of 8),
+`FX_WATER_BUBBLES` 64×64×8 (gigapack bubble burst, not downscaled),
+`FX_DUST_PUFF` 32×32×6 (brown smoke burst), `FX_IMPACT_RING` 48×48×7
+(white `symmetrical_impact_001` small), `FX_VINE_LASH` 48×48×7
+(`symmetrical_impact_001` small_green — the plan's green C4 tint,
+shipped as its own entry instead of a `ColorMask`), `FX_TIME_STOP`
+64×64×6 (gigapack
+`spell_haste_001` clock face — literal rotating hands beat the
+hex-ripple sketch), `FX_WAKE_PUFF` 48×48×4 (looping grey smoke),
+`FX_WHIRLPOOL` 32×32×8 (Pixel-Spell-VFX wind tornado — side-on vortex,
+not top-down spiral, but seam-free loop). `FX_KEY_GLOW` NOT sheeted:
+its only candidate consumers (A2 `drawKeys()` pulse, B2) are deferred
+design calls; sheet it together with that decision. Config lines and
+frame-subset selections: `private_tools/sheet/config/sfx.txt`; ledgers:
+[feedback-cues-skip-notes.md](feedback-cues-skip-notes.md) §2.
 
 Sheet is 400×400 px, currently 77 packed frames (32×32, 32×48, 48×48;
 metadata `sfx.png` obLT chunk → generated `src/sfx_private.h` by the
