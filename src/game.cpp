@@ -191,6 +191,21 @@ bool CGame::move(const JoyAim aim)
 {
     if (m_player.canMove(aim))
     {
+        // feedback cues (docs/plans/feedback-cues-phase2-plan.md): player-only
+        // (monster AI never routes through move()), event-driven, no RNG
+        const Pos dest = CGame::translate(m_player.pos(), aim);
+        if (getTileDef(m_player.tileAt(aim)).type == TYPE_DOOR)
+        {
+            // A1: canMove already gated the key; chime + sparkle on the door
+            playSound(SOUND_DOOR_UNLOCK);
+            spawnFx(FX_SFX_SPARKLE, dest.x, dest.y);
+        }
+        else if (!m_gameStats->get(S_BOAT) && scanPos(dest, aim).isWater)
+        {
+            // C3: splash on entry; swamp damage lands per step in consume(),
+            // so one splash per step is one per damage event
+            playSound(SOUND_SPLASH01);
+        }
         playerMove(aim);
         consume();
         return true;
@@ -219,6 +234,9 @@ bool CGame::move(const JoyAim aim)
     {
         if (pushChain(pos.x, pos.y, aim))
         {
+            // D1: one grind per committed player push (outer call of the
+            // chain: a multi-boulder push shares the single cue)
+            playSound(SOUND_POW);
             playerMove(aim);
             return true;
         }
@@ -242,7 +260,10 @@ bool CGame::move(const JoyAim aim)
         LOGI("switch");
         const uint8_t attr = m_map.getAttr(pos.x, pos.y);
         const uint16_t switchTile = m_map.get(pos.x, pos.y);
-        m_map.set(pos.x, pos.y, switchTile + 1);
+        m_map.set(pos.x, pos.y, switchTile + 1); // lever flip visual
+        // A3: pull sound + dust stand-in until FX_DUST_PUFF exists
+        playSound(SOUND_POW);
+        spawnFx(FX_SMOKE_BOMB, pos.x, pos.y);
         manageTrigger(pos.x, pos.y, attr);
     }
     else if (def.type == TYPE_PUSHOVER &&
@@ -388,11 +409,17 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         m_gameStats->set(S_FREEZE_TIMER, FREEZE_TIMER);
         m_events.emplace_back(EVENT_FREEZE);
+        // C2: ice crackle + spikes fx (docs/plans/feedback-cues-phase2-plan.md)
+        playSound(SOUND_SPLASH01); // same dialect as the ice-cube melt
+        spawnFx(FX_ICE_SPIKES, x, y);
     }
     else if (attr == ATTR_TRAP)
     {
         m_events.emplace_back(EVENT_TRAP);
         addHealth(TRAP_DAMAGE);
+        // C2: snap sound + smoke stand-in for the trap jaw
+        playSound(SOUND_POUF);
+        spawnFx(FX_SMOKE_BOMB, x, y);
     }
     else if (attr == ATTR_POISON_TRAP)
     {

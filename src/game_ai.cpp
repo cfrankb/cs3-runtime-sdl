@@ -456,7 +456,13 @@ void CGame::manageMonsters(const uint32_t ticks)
         {
             const uint8_t distance = (attr & 0xf) + 1;
             if (actor.distance(m_player) <= distance)
+            {
+                // F1-lite: attr clear is the once-per-monster wake edge;
+                // growl (SOUND_DINOSAUR3 was unwired) + wake-puff stand-in
                 m_map.setAttr(pos.x, pos.y, 0);
+                playSound(SOUND_DINOSAUR3);
+                spawnFx(FX_SMOKE_BOMB, pos.x, pos.y);
+            }
             continue;
         }
 
@@ -761,6 +767,10 @@ void CGame::handleCrusher(CActor &actor, const bool speeds[])
             // small thump on every slam end (feedback-cues phase 1, G1)
             m_gameStats->set(S_SHAKE_TIMER, 3);
             m_gameStats->set(S_SHAKE_MAGNITUDE, 1);
+            // C1: impact sound + dust stand-in on the slam edge
+            // (docs/plans/feedback-cues-phase2-plan.md)
+            playSound(SOUND_CRUSHER_IMPACT);
+            spawnFx(FX_SMOKE_BOMB, actor.x(), actor.y());
         }
     }
     actor.setAim(aim);

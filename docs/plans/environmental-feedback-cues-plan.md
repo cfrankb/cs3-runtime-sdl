@@ -2,8 +2,10 @@
 
 Status: **UNDER REVIEW — maintainer feedback 2026-12-08 (round 2)
 received.** A2 door bump approved, G1 approved HW-only (SW renderer is
-map-editor-only), B2 dropped. Phase 1 (G1 + A2) implementation plan:
-[archive/feedback-cues-phase1-plan.md](archive/feedback-cues-phase1-plan.md). New sounds
+map-editor-only), B2 dropped. Phase 1 (G1 + A2) **implemented**:
+[archive/feedback-cues-phase1-plan.md](archive/feedback-cues-phase1-plan.md). Phase 2
+(starter set: A1, A3, C1 impact, C2, C3, D1, F1-lite, G2) proposed:
+[archive/feedback-cues-phase2-plan.md](archive/feedback-cues-phase2-plan.md). New sounds
 approved (royalty-free or described placeholders). `sfx.png` has room
 for new fx frames. No code touched yet.
 Date: 2026-12-08
@@ -198,4 +200,4 @@ None outstanding; see decision log.
 | New `sfx.png` frames | **approved in principle 2026-12-08** | room remains on sheet; detail provided above |
 | A2 locked-door bump | **approved 2026-12-08; implemented 2026-12-06** | red-cell blink + `door_bump.wav`; see `docs/plans/archive/feedback-cues-phase1-plan.md` |
 | B2 secret proximity shimmer | **dropped 2026-12-08** | secret walls already use distinct tiles; shimmer would duplicate the existing signal |
-| A1, A3, B1, C1–C5, D1–D2, E1, F1–F4, G2 | pending | |
+| A1, A3, B1, C1–C5, D1–D2, E1, F1–F4, G2 | pending | **A1, A3, C1 (impact only), C2, C3, D1, F1 (growl-only), G2 implemented 2026-12-06** — see `docs/plans/archive/feedback-cues-phase2-plan.md`; C1 pre-drop telegraph, `SOUND_SHOOT3`/`SOUND_BONUS` wiring deferred per that plan's §0; remaining items in phase 3 backlog |
