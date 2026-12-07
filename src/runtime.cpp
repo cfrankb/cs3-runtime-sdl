@@ -1732,6 +1732,11 @@ void CRuntime::setupTitleScreen()
     clearButtonStates();
     m_optionCooldown = 5;
     m_skill = m_game->skill();
+    // a stale active game menu (e.g. NEW GAME chosen from it) keeps
+    // menuItemAt() hitting its old rows on the title screen and swallows
+    // the left-click that should open the main menu
+    m_menus->setActive(MENUID_GAMEMENU, false);
+    m_menus->setLastMenu(nullptr, 0, 0);
     CMenu &menu = *m_menus->get(MENUID_MAINMENU);
     menu.clear();
 
