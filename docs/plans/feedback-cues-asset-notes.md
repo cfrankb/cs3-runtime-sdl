@@ -10,13 +10,14 @@ day by maintainer-supplied `UnlockDoor.ogg` (CC0 cleared per maintainer) and
 `SND_passage_rumble`→`bfh1_rock_falling_01`, `SND_trap_snap`,
 `SND_freeze_shatter`, `SND_time_stop`→`gong_01`,
 `SND_push_grind`→`impact`; `UnlockDoor.ogg` CC0 per maintainer).
-`SND_vine_hiss` shipped 2026-12-06 as in-house synth placeholder
-`vine_hiss.wav`; OGA pull still recommended.
-Still outstanding below: `SND_crusher_warn`.
-**The fx side is DONE 2026-12-06** — seven frames sheeted (see
+`SND_vine_hiss` supplied 2026-12-07 as `swosh-09.ogg` (qubodup
+"swoshes", public domain); synth `vine_hiss.wav` kept as fallback.
+Still outstanding below: `SND_crusher_warn` and `SND_crusher_impact`
+(both candidates ruled wrong; the crusher reversal is shake-only for now).
+**The fx side is DONE** — eight frames sheeted (see
 environmental-feedback-cues-plan.md §"Proposed new fx frames" DELIVERED
-block and skip-notes §2 for sources/actuals); only `FX_KEY_GLOW` stays
-unshipped pending its A2/B2 design calls.
+block and skip-notes §2 for sources/actuals); `FX_KEY_GLOW` followed
+2026-12-07 on the A2 locked-door deny.
 Nothing else here exists in the repo yet.
 Companion to [environmental-feedback-cues-plan.md](environmental-feedback-cues-plan.md)
 (§"Proposed new sounds", §"Proposed new fx frames") and
@@ -112,17 +113,25 @@ standard): mono, 44.1 kHz, trim silence, peak-normalize to existing
 - Fallback: visual-only telegraph (do NOT reuse `SOUND_BEEP` — clashes
   with timeout).
 
-### SND_crusher_impact — PULL
-- File: `crusher_impact.ogg` (~0.6 s) · Used by: C1 slam (pairs with
-  phase-1 shake)
-- Spec: heavy stone slab slam, grit rattle tail; ~octave below
-  `explosion1.ogg`.
-- Sources:
+### SND_crusher_impact — REGISTERED, UNWIRED (picks ruled wrong)
+- File: `bfh1_rock_hit_01.ogg` (0.11 s) staged in cfg · Used by: C1
+  stroke-end reversal (pairs with phase-1 shake) — call currently
+  **commented out** (2026-12-07): falling-rock, metal clank and stone
+  knock candidates all read wrong against the block's endless cycle;
+  shake-only ships while the hunt continues (skip-notes §4/§5).
+- **Spec correction:** the proposal below assumed a falling slab. Crushers
+  are 16×16 stone blocks repeating a vertical or lateral cycle; they never
+  fall. So: no pre-drop dust, no heavy slam — a single dry stone knock at
+  each stroke-end reversal, short enough to sit inside the cycle rhythm.
+  No fx at the reversal (`FX_DUST_PUFF` there read as smoke).
+- Original spec (kept for the record): heavy stone slab slam, grit rattle
+  tail; ~octave below `explosion1.ogg`. Candidates if the knock ever reads
+  wrong:
   1. Kenney **Impact Sounds** (130 CC0 material hits — `impactHeavy_*`,
      stone/wood variants): <https://kenney.nl/assets/impact-sounds>
-  2. OpenGameArt **75 CC0 breaking / falling / hit sfx** — falling/heavy
-     drops.
-  3. Freesound CC0 search "rockfall stone slam".
+  2. OpenGameArt **75 CC0 breaking / falling / hit sfx** — `bfh1_hit_05`
+     (0.28 s) / `bfh1_hit_09` (0.26 s), longer thuds.
+  3. Freesound CC0 search "stone knock".
 - Fallback: `SOUND_EXPLOSION1` (too bright; shake-only until pulled).
 
 ### SND_trap_snap — PULL
@@ -162,17 +171,14 @@ standard): mono, 44.1 kHz, trim silence, peak-normalize to existing
 - Synth fallback recipe:
   `ffmpeg -f lavfi -i "aevalsrc=sin(2*PI*(900-3000*t)*t)*exp(-20*t):d=0.12:s=44100" -ac 1 -c:a pcm_s16le water_tick.wav`
 
-### SND_vine_hiss — SUPPLIED 2026-12-06 (placeholder)
-- File: `vine_hiss.wav` (~0.2 s, mono 44.1k, peak −6.2 dB) · Used by: C4
-- Shipped as in-house ffmpeg synth of the recipe below (pink noise
-  800–4000 Hz fade-out + 180 Hz slap transient) — project-owned, no
-  license entry needed. Upgrade path unchanged:
-  1. OpenGameArt **Swish — bamboo stick weapon swoshes** — CC0 whip-ish:
-     <https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes>
-  2. Kenney **Impact Sounds** / **RPG Audio** — whoosh/swipe subset.
-  3. Freesound CC0 search "whip swish".
-  Swap = overwrite `data/sounds/vine_hiss.wav` (or point the cfg line at
-  a new file with the same uid slot).
+### SND_vine_hiss — SUPPLIED 2026-12-07 (real asset)
+- File: `swosh-09.ogg` (0.19 s, converted FLAC→ogg for the mixer — the
+  build disables `SDLMIXER_FLAC`) · Used by: C4 lash on player hits +
+  vamplant capture of a monster (swish + green ring at both sites)
+- Source: qubodup (Iwan Gabovitch) "swoshes" pack, public
+  domain/CC0/WTFPL — attribution optional, recorded in
+  `docs/ASSET_LICENSES.md`. The in-house synth `vine_hiss.wav` is kept
+  in `data/sounds/` as unreferenced fallback.
 
 ### SND_push_grind — PULL or SYNTH
 - File: `push_grind.wav` (~0.4 s, -12 dB vs `pow.ogg`) · Used by: D1
@@ -240,8 +246,9 @@ Shipped actuals (sources in `config/sfx.txt`; licenses in
 (6/29 — better than the hex-ripple spec below), wake = 
 `looping_smoke_burst_001` small_gray (4/15, no "z" glyph), whirlpool =
 Pixel-Spell-VFX `09_wind_tornado` (side-on vortex, seam-free).
-`FX_KEY_GLOW` not sheeted — awaiting the A2 `drawKeys()` pulse / B2
-design calls. The gigapack mapping table below misjudged two slots
+`FX_KEY_GLOW` = `status_sparkling_001` small_yellow, 6 even-spaced of 24
+(48 px kept, repeatable loop) — wired to the A2 locked-door bump. The
+gigapack mapping table below misjudged two slots
 (whirlpool "weak", time-stop "hand-redraw") — Pixel-Spell-VFX covered
 both without retouch.
 
@@ -350,12 +357,14 @@ mandatory).
   recolor.
 - Source: gigapack `symmetrical_impact_001..004`, recolored white.
 
-### FX_KEY_GLOW — ART (32×32 × 4, repeatable, dim)
-- Used by: A2 keyhole pulse (may graduate the phase-1 red rect), E1
-  pre-drop option.
-- Frames: warm-yellow glow mote + tiny 4-point star blink; alpha cap
-  ~40 %.
-- Source: gigapack `round_sparkle_burst_001..003`, yellow tint, dimmed.
+### FX_KEY_GLOW — ART — SHIPPED 2026-12-07 (48×48 × 6, repeatable)
+- Used by: A2 locked-door deny mote (graduates the phase-1 red rect).
+- Shipped: gigapack `status_sparkling_001` small_yellow, frames
+  0/4/8/12/16/20 of 24 — warm-yellow sparkle loop, art already dim so
+  no alpha cap was applied. The 32 px / alpha-40 % spec below is the
+  original proposal, kept for the record.
+- Original spec: warm-yellow glow mote + tiny 4-point star blink; alpha
+  cap ~40 %; source `round_sparkle_burst_001..003`, yellow tint, dimmed.
 
 ### FX_WHIRLPOOL — ART (32×32 × 8, repeatable)
 - Used by: E1 chute idle/drop.
@@ -395,7 +404,8 @@ mandatory).
    (sources deviated from the plan: Pixel-Spell-VFX supplied splash +
    whirlpool, gigapack `spell_haste_001` supplied the clock for
    `FX_TIME_STOP`; no retouch/downscale was needed — see SUPPLIED banner
-   above). `FX_KEY_GLOW` deliberately left for its design call. Trial the
+   above). `FX_KEY_GLOW` sheeted 2026-12-07 on the A2 deny mote; the
+   `drawKeys()` HUD-slot pulse idea stays open. Trial the
    gigapack "!" alert symbol as C1/F1 telegraph — still open (§4 of the
    skip-notes ledger).
 

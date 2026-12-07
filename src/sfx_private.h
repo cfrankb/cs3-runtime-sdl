@@ -42,4 +42,6 @@ enum FxLayer
     FX_WHIRLPOOL_FRAMES = 8,
     FX_VINE_LASH_BASEID = 122,  // feedback_gathering/impact_ring_green.png:48
     FX_VINE_LASH_FRAMES = 7,
+    FX_KEY_GLOW_BASEID = 129,  // feedback_gathering/key_glow.png:48
+    FX_KEY_GLOW_FRAMES = 6,
 };

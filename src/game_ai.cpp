@@ -115,7 +115,7 @@ CActor *CGame::spawnBullet(int x, int y, JoyAim aim, uint8_t tile)
 
     const TileDef &def = getTileDef(tile);
     CActor actor(x, y, def.type, aim);
-    actor.setTileID(tile); // identity travels with the actor (P0)
+    actor.setTileID(tile);                             // identity travels with the actor (P0)
     const TileDef &defPU = getTileDef(m_map.at(x, y)); // spawnable ground only
     if (defPU.type == TYPE_BACKGROUND || defPU.type == TYPE_STOP)
     {
@@ -269,30 +269,28 @@ void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
             // the icecube is an actor now: identity comes from the grid (P0)
             CGame *game = CGame::getGame();
             const int i = game->findMonsterAt(pos.x, pos.y);
-            return i != CGame::INVALID && game->getMonsters()[i].type() == TYPE_ICECUBE;
-        },
-                         [&boss, this](const HitResult &r) {
-                             const Pos &pos = r.pos;
-                             playSound(SOUND_SPLASH01);
-                             if (r.type != BossData::HitBoxType::SPECIAL1)
-                             {
-                                 const bool justDied = boss.sustainDamage(ICE_CUBE_DAMAGE);
-                                 if (justDied)
-                                     addPoints(boss.data()->score);
-                             }
+            return i != CGame::INVALID && game->getMonsters()[i].type() == TYPE_ICECUBE; }, [&boss, this](const HitResult &r) {
+            const Pos &pos = r.pos;
+            playSound(SOUND_SPLASH01);
+            if (r.type != BossData::HitBoxType::SPECIAL1)
+            {
+                const bool justDied = boss.sustainDamage(ICE_CUBE_DAMAGE);
+                if (justDied)
+                    addPoints(boss.data()->score);
+            }
 
-                             // meltIceCube
-                             CGame *game = CGame::getGame();
-                             CMap &map = CGame::getMap();
-                             int i = game->findMonsterAt(pos.x, pos.y);
-                             if (i != CGame::INVALID)
-                             {
-                                 queueRespawn(i);
-                                 game->deleteMonster(i);
-                                 game->spawnFx(FX_SFX_EXPLOSION6, pos.x, pos.y);
-                                 map.set(pos.x, pos.y, TILES_BLANK);
-                             } //
-                         });
+            // meltIceCube
+            CGame *game = CGame::getGame();
+            CMap &map = CGame::getMap();
+            int i = game->findMonsterAt(pos.x, pos.y);
+            if (i != CGame::INVALID)
+            {
+                queueRespawn(i);
+                game->deleteMonster(i);
+                game->spawnFx(FX_SFX_EXPLOSION6, pos.x, pos.y);
+                map.set(pos.x, pos.y, TILES_BLANK);
+            } //
+        });
     }
 
     // test if boss has set off barrel
@@ -302,11 +300,9 @@ void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
         // the barrel is an actor now: identity comes from the grid (P0)
         CGame *game = CGame::getGame();
         const int i = game->findMonsterAt(pos.x, pos.y);
-        return i != CGame::INVALID && game->getMonsters()[i].type() == TYPE_BARREL;
-    },
-                     [&boss, this](const HitResult &r) {
-                         fuseBarrel(r.pos); // lit fuse for barrel
-                     });
+        return i != CGame::INVALID && game->getMonsters()[i].type() == TYPE_BARREL; }, [&boss, this](const HitResult &r) {
+        fuseBarrel(r.pos); // lit fuse for barrel
+    });
 }
 
 void CGame::manageBosses(const uint32_t ticks)
@@ -692,8 +688,7 @@ void CGame::handleVamPlant(CActor &actor, const TileDef &def, std::vector<CActor
             // C4 (vine lash): cue once per landed hit by mirroring
             // addHealth's own i-frame gate (HurtNone == stat 0); ungated it
             // would toot every tick a plant touches the player. Green ring
-            // + swish shipped 2026-12-06 (vine_hiss.wav is an in-house
-            // placeholder until the OGA "Swish" pull lands).
+            // + swish (swosh-09.ogg, qubodup).
             if (!m_gameStats->get(S_PLAYER_HURT))
             {
                 playSound(SOUND_VINE_HISS);
@@ -728,6 +723,9 @@ void CGame::handleVamPlant(CActor &actor, const TileDef &def, std::vector<CActor
             CActor &m = m_monsters[j];
             m.setType(TYPE_VAMPLANT);
             m.setTileID(TILES_VAMPLANT); // identity travels with the actor (P0)
+            // capture: same lash cue as a vine hit (swish + green ring)
+            playSound(SOUND_VINE_HISS);
+            spawnFx(FX_VINE_LASH, p.x, p.y);
             break;
         }
     }
@@ -776,14 +774,17 @@ void CGame::handleCrusher(CActor &actor, const bool speeds[])
             aim = AIM_DOWN;
         if (aim != oldAim)
         {
-            // small thump on every slam end (feedback-cues phase 1, G1)
+            // small thump on every stroke-end (feedback-cues phase 1, G1)
             m_gameStats->set(S_SHAKE_TIMER, 3);
             m_gameStats->set(S_SHAKE_MAGNITUDE, 1);
-            // C1: impact sound + grit puff on the slam edge
-            // (docs/plans/feedback-cues-phase2-plan.md); pre-drop lane
-            // telegraph stays a deferred design call
-            playSound(SOUND_CRUSHER_IMPACT);
-            spawnFx(FX_DUST_PUFF, actor.x(), actor.y());
+            // C1: crushers are 16x16 stone blocks reciprocating over
+            // their whole lane (vertical or lateral), not falling bodies
+            // — no fx at the reversal (grit puff ruled jarring
+            // 2026-12-06). Candidate knocks (rock-fall, metal clank,
+            // stone knock) all read wrong against the cycle; sound stays
+            // muted until a right one is found (skip-notes §4/§5). Lane
+            // telegraph also stays a deferred design call.
+            // playSound(SOUND_CRUSHER_IMPACT);
         }
     }
     actor.setAim(aim);

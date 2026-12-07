@@ -1417,6 +1417,8 @@ void CRuntime::keyReflector(SDL_Keycode key, uint8_t keyState)
             result = Key_BackSpace;
             break;
         case SDLK_RETURN:
+            [[fallthrough]];
+        case SDLK_RETURN2: // keypad Enter
             result = Key_Enter;
             break;
         case SDLK_PERIOD:

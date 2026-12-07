@@ -44,7 +44,7 @@ enum SoundFx
     SOUND_DINOSAUR3,
     SOUND_DOOR_BUMP,      // locked door bump (bfh1_wood_hit_02.ogg, CC0 rubberduck)
     SOUND_DOOR_UNLOCK,    // door unlocked with key (UnlockDoor.ogg, CC0 per maintainer)
-    SOUND_CRUSHER_IMPACT, // crusher slam end (bfh1_rock_falling_02.ogg, CC0 rubberduck)
+    SOUND_CRUSHER_IMPACT, // crusher end-of-stroke knock (bfh1_rock_hit_01.ogg, CC0 rubberduck)
     SOUND_LEVER_PULL,     // lever pulled (slam_01.ogg, CC0 rubberduck — hash-verified)
     SOUND_TRAP_SNAP,      // plain trap jaw (bfh1_wood_breaking_02.ogg, CC0 rubberduck)
     SOUND_FREEZE_SHATTER, // freeze trap shatter (bfh1_glass_breaking_01.ogg, CC0 rubberduck)
@@ -53,6 +53,6 @@ enum SoundFx
     SOUND_SPAWN_TING,     // respawn appearance ting (bell_02.ogg, CC0 rubberduck)
     SOUND_TIME_STOP,      // time-freeze bell reverb (gong_01.ogg, CC0 rubberduck)
     SOUND_PUSH_GRIND,     // boulder/ice push grind (impact.ogg, CC0 rubberduck)
-    SOUND_VINE_HISS,      // vamplant lash swish (vine_hiss.wav, in-house synth placeholder)
+    SOUND_VINE_HISS,      // vamplant lash swish (swosh-09.ogg, qubodup public domain)
     SOUND_COUNT,          // total number of sounds
 };

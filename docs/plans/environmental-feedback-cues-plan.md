@@ -69,7 +69,7 @@ skills), `message_t` banners, colormap tints, `flashScreen()`,
 
 | # | Event | Cue | Reuse | Effort |
 |---|-------|-----|-------|--------|
-| C1 | Crusher about to fall | Red target-tile telegraph on strike lane (boss `scheduleFx` pattern); dust puff + tick sound pre-drop; `EXPLOSION1` + flash + screen shake (G1) on impact | boss telegraph pattern (or new `SND_crusher_warn`, `SND_crusher_impact`, `SFX_DUST_PUFF`) | M |
+| C1 | Crusher stroke-end | Red target-tile telegraph on the reciprocation lane (boss `scheduleFx` pattern); screen shake (G1) on reversal. **Corrected 2026-12-07:** crushers are 16×16 stone blocks repeating a vertical/lateral cycle — never fall, so no pre-drop dust and no heavy slam | boss telegraph pattern (or new `SND_crusher_warn`) | M |
 | C2 | Trap (EB) / freeze trap (EA) | Per-type fx at trigger tile: `FX_ICE_SPIKES` for freeze, `FX_SMOKE_BOMB` + `POUF` for plain trap | existing fx (or new `SND_trap_snap`, `SND_freeze_shatter`) | S |
 | C3 | Swamp entry / water tick | `SPLASH01` on entry, lighter splash per damage tick, bubble fx on tile | `SPLASH01` (or new `SND_water_tick`, `SFX_WATER_SPLASH`, `SFX_WATER_BUBBLES`) | S |
 | C4 | Vine lash | `SOUND_VINE_HISS` + `FX_VINE_LASH` (green ring) when vine damages player | shipped 2026-12-06 (hiss = in-house synth placeholder) | S |
@@ -154,9 +154,11 @@ shipped as its own entry instead of a `ColorMask`), `FX_TIME_STOP`
 `spell_haste_001` clock face — literal rotating hands beat the
 hex-ripple sketch), `FX_WAKE_PUFF` 48×48×4 (looping grey smoke),
 `FX_WHIRLPOOL` 32×32×8 (Pixel-Spell-VFX wind tornado — side-on vortex,
-not top-down spiral, but seam-free loop). `FX_KEY_GLOW` NOT sheeted:
-its only candidate consumers (A2 `drawKeys()` pulse, B2) are deferred
-design calls; sheet it together with that decision. Config lines and
+not top-down spiral, but seam-free loop). `FX_KEY_GLOW` sheeted
+2026-12-07 (48×48×6, gigapack `status_sparkling_001` small_yellow,
+even-spaced 6 of 24) and wired to the A2 locked-door bump as a "needs a
+key" mote; the `drawKeys()` HUD-slot pulse remains a deferred §4 call.
+Config lines and
 frame-subset selections: `private_tools/sheet/config/sfx.txt`; ledgers:
 [feedback-cues-skip-notes.md](feedback-cues-skip-notes.md) §2.
 

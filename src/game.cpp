@@ -65,7 +65,8 @@ namespace GamePrivate
     // 0x02010003: feedback-cues sheet pass inserts fx ids 9..15 ahead of the
     // FX_SFX_* block; saved fx_t.effectID values shift, old saves rejected
     // 0x02010004: FX_VINE_LASH sheet entry shifts the FX_SFX_* ids by one more
-    constexpr uint32_t ENGINE_VERSION = 0x02010004;
+    // 0x02010005: FX_KEY_GLOW sheet entry shifts the FX_SFX_* ids by one more
+    constexpr uint32_t ENGINE_VERSION = 0x02010005;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -235,6 +236,8 @@ bool CGame::move(const JoyAim aim)
         // see the S_FLASH comment in handleBarrel)
         m_gameStats->set(S_BUMP_TIMER, 6);
         playSound(SOUND_DOOR_BUMP);
+        // A2: dim key-glow mote over the locked door ("this needs a key")
+        spawnFx(FX_KEY_GLOW, pos.x, pos.y);
     }
     // push/fuse targets come from the actor grid, not from a cell stamp
     const int occupant = findMonsterAt(pos.x, pos.y);

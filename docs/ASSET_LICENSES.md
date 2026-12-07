@@ -53,7 +53,10 @@
 - ~~TODO: placeholder — replace with royalty-free CC0 debris thump~~ done
   below
 - Done 2026-12-06: replaced in cfg by `bfh1_rock_falling_02.ogg` (CC0 pack
-  below); wav kept in `data/sounds/` as in-house fallback
+  below); re-picks: crusher cue is now `bfh1_rock_hit_01.ogg`
+  (2026-12-07 — crushers are 16×16 stone blocks on a repeat cycle;
+  falling-rock and metal reads both wrong) — neither earlier pick remains
+  in cfg, wav kept in `data/sounds/` as in-house fallback
 
 ## 75 CC0 breaking / falling / hit sfx pack (rubberduck)
 - License: CC0 1.0 Universal (license field on the source page, checked
@@ -65,7 +68,10 @@
   “75 CC0 breaking / falling / hit sfx” by rubberduck, OpenGameArt.org
 - Files used (copied unchanged into `data/sounds/`):
   - `bfh1_wood_hit_02.ogg` — `SOUND_DOOR_BUMP` (A2 locked-door bump)
-  - `bfh1_rock_falling_02.ogg` — `SOUND_CRUSHER_IMPACT` (C1 crusher slam)
+  - `bfh1_rock_hit_01.ogg` — `SOUND_CRUSHER_IMPACT` (C1 crusher
+    stroke-end knock; re-picked 2026-12-07 over `rock_falling_02`).
+    Registered in cfg but the `playSound` call is commented out — the
+    reversal ships shake-only (skip-notes §4/§5)
   - `bfh1_wood_breaking_02.ogg` — `SOUND_TRAP_SNAP` (C2 plain trap)
   - `bfh1_glass_breaking_01.ogg` — `SOUND_FREEZE_SHATTER` (C2 freeze trap)
   - `bfh1_rock_falling_01.ogg` — `SOUND_PASSAGE_RUMBLE` (B1 passage/secret)
@@ -86,6 +92,17 @@
   - `impact.ogg` — `SOUND_PUSH_GRIND` (D1 boulder/ice push)
 
 
+## swoshes pack (qubodup) — supplied 2026-12-07
+- License: public domain / CC0 / WTFPL per the pack's own `swoosh.txt`
+  ("Free for *any* use"); author Iwan Gabovitch (qubodup.net), submitted
+  to opengameart.org
+- Source: `/home/cfrankb/medias/cc0_sounds/swoshes/` (43 FLAC swoshes)
+- Attribution: optional per author; credit anyway —
+  “swoshes by qubodup (Iwan Gabovitch), opengameart.org”
+- Files used: `swosh-09.ogg` — `SOUND_VINE_HISS` (C4 vamplant lash +
+  vamplant capture). Converted FLAC→ogg at supply time because the
+  runtime build forces `SDLMIXER_FLAC=OFF`; no gain/trim applied.
+
 ## Super Pixel Effects Gigapack — art, sheet pass 2026-12-06
 - License: unTied Games proprietary license
   (http://untiedgames.com/files/license.txt): bundling inside a game OK,
@@ -97,7 +114,8 @@
 - Used by: `sfx.png` frames via strips under
   `private_tools/sheet/data/feedback_gathering/` (frame subsets of the
   pack's pre-sliced PNG trees): `FX_WATER_BUBBLES`, `FX_DUST_PUFF`,
-  `FX_IMPACT_RING`, `FX_VINE_LASH`, `FX_TIME_STOP`, `FX_WAKE_PUFF`
+  `FX_IMPACT_RING`, `FX_VINE_LASH`, `FX_TIME_STOP`, `FX_WAKE_PUFF`,
+  `FX_KEY_GLOW` (status_sparkling_001 small_yellow, 2026-12-07)
 - NOTE: the packed `sfx.png`/`.idx` in `cs3-data-private/pixels/` must
   not be redistributed outside this project (no-redistribution clause)
 

@@ -18,7 +18,7 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | Event (call site) | Ships today | Real asset when supplied | Prerequisite |
 |---|---|---|---|
 | A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, CC0) + `FX_DUST_PUFF` | — | done (sheet pass 2026-12-06) |
-| C1 crusher slam — `CGame::handleCrusher()` reversal block | `SOUND_CRUSHER_IMPACT` (`bfh1_rock_falling_02.ogg`, CC0) + `FX_DUST_PUFF` | — | done (sheet pass; telegraph stays §4) |
+| C1 crusher stroke-end — `CGame::handleCrusher()` reversal block | phase-1 shake only — every `SOUND_CRUSHER_IMPACT` candidate (rock-fall, metal clank, `bfh1_rock_hit_01` knock) ruled wrong by maintainer; call commented out 2026-12-07, slot registered but unwired (§5) | — | sound open (§4) |
 | C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | done |
 | C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | done |
 | C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0) + `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) | — | done (sheet pass 2026-12-06) |
@@ -39,8 +39,9 @@ D2 ice arrest; C4's green-tint variant shipped as its own entry
 `FX_TIME_STOP` (Gigapack spell_haste clock face — better than the
 proposal's hex-ripple sketch), `FX_WAKE_PUFF` (Gigapack looping smoke,
 4/15 fr), `FX_WHIRLPOOL` (Pixel-Spell-VFX wind tornado, 8 fr loop).
-`FX_KEY_GLOW` NOT shipped — its only candidate consumer (A2 `drawKeys()`
-pulse) is still a §4 design call; sheet it together with that decision.
+`FX_KEY_GLOW` sheeted 2026-12-07 (`ENGINE_VERSION` 0x02010005) —
+gigapack `status_sparkling_001` small_yellow, 6 even-spaced of 24 fr,
+48×48; wired to the A2 locked-door deny (glow mote over the door).
 Note: the new sheet ids land ahead of the `FX_SFX_*` dialect block, so
 every saved `fx_t.effectID` shifts — `ENGINE_VERSION` bumped to
 `0x02010003` (gate rejects old saves anyway) and the L12 trace golden
@@ -50,7 +51,7 @@ Descriptions/counts: parent proposal §"Proposed new fx frames".
 ## 3. In-house synth placeholders to replace (royalty-free hunt)
 
 **CLOSED 2026-12-06.** All three in-house wavs superseded: `door_bump` →
-`bfh1_wood_hit_02.ogg`, `crusher_impact` → `bfh1_rock_falling_02.ogg`
+`bfh1_wood_hit_02.ogg`, `crusher_impact` → `bfh1_rock_hit_01.ogg`
 (CC0 rubberduck pack, `docs/ASSET_LICENSES.md`), `door_unlock` →
 `UnlockDoor.ogg`. Original wavs kept in `data/sounds/` as fallbacks
 (unreferenced). `slam_01.ogg` (`SOUND_LEVER_PULL`) **hash-matched to
@@ -64,17 +65,29 @@ Also wired from the two CC0 packs the same day: `SOUND_WATER_TICK`
 `SOUND_SPAWN_TING` (`bell_02`, F2), `SOUND_TIME_STOP` (`gong_01`, F3 —
 reverb re-rings every 40 freeze ticks in `decTimers`, deterministic),
 `SOUND_PUSH_GRIND` (`impact`, D1 — maintainer ruled POW wrong),
-`SOUND_VINE_HISS` (`vine_hiss.wav`, C4 — in-house synth placeholder
-until the OGA "Swish" pull, see asset notes).
+`SOUND_VINE_HISS` (`vine_hiss.wav` synth 2026-12-06, replaced
+2026-12-07 by `swosh-09.ogg` from qubodup's "swoshes" pack — C4 lash on
+the player **and** on vamplant capture of a monster, both with the
+`FX_VINE_LASH` ring; see asset notes).
 
 ## 4. Features deferred — design/scope calls
 
+- **C1 crusher stroke-end sound** — open since 2026-12-07: the shake
+  alone ships; rock-fall, metal clank and a dry stone knock all read
+  wrong against the 16×16 stone block's repetitive vertical/lateral
+  cycle (too heavy, wrong material, or too event-y for a loop that never
+  stops). Options: a much quieter/fainter tick, a per-material variant
+  from Kenney Impact Sounds, tying the sound to a longer period (every
+  other reversal), or ruling the event cue-less (shake is enough) and
+  closing §5's slot decision.
 - **C1 pre-drop lane telegraph** — crusher oscillates visibly and the
   slam already shakes + thumps; a strike-lane red telegraph needs path
   lookahead. Marker-art pattern to follow:
   [telegraph-art-task.md](telegraph-art-task.md). Decide: build or close.
-- **A2 `drawKeys()` matching-slot pulse** — phase-1 skip; add when
-  playtesting shows players miss the key↔door link.
+- **A2 `drawKeys()` matching-slot pulse** — the glow fx shipped
+  (2026-12-07, `FX_KEY_GLOW` on the locked-door deny); the HUD-slot
+  pulse idea stays deferred — add if playtesting shows players miss the
+  key↔door link despite the door-top mote.
 - **Boulder slam shake** — phase 1 deferred it to phase 2; phase 2 shipped
   the push grind (D1) but a boulder *stop* event (aim-clear paths in
   `handleIceCube`-style moves) still has no shake/puff. Decide: hook the
@@ -97,15 +110,32 @@ until the OGA "Swish" pull, see asset notes).
 
 ## 5. Asset ids registered but unwired (kept for §1/§4 swaps)
 
-None. No `SoundFx` ids or `[sounds]` lines were added ahead of their
-code; the sheet pass (§2) appended the `Fx` ids with their wiring in the
-same commit. `FX_KEY_GLOW` is deliberately unregistered — sheet it with
-the A2 `drawKeys()` decision.
+- `SOUND_CRUSHER_IMPACT` (cfg: `bfh1_rock_hit_01.ogg`) — registered and
+  supplied, but all candidate picks ruled wrong against the crusher's
+  reciprocating cycle; the `playSound` call in `handleCrusher()` is
+  commented out (2026-12-07). Re-audit candidates or source new ones
+  (§4); do not delete the id/line (append-only).
+
+Otherwise none: no other `SoundFx` ids or `[sounds]` lines were added
+ahead of their code; the sheet pass (§2) appended the `Fx` ids with their
+wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
 
 ## 6. Verification still pending (not automatable in this environment)
 
+- [ ] Manual playtest (new 2026-12-07): bump a locked door without the
+      key — expect red-cell blink + knock + one yellow sparkle-loop mote
+      over the door (~1 s, loops out its 24-tick ttl); with the key,
+      expect unlock chime + existing sparkle and NO glow.
+
+- [ ] Manual playtest (new 2026-12-07): a vamplant captures a wandering
+      monster (`else` conversion branch in `handleVamPlant()`) — expect
+      one swish + one green `FX_VINE_LASH` ring at the victim's tile.
+      Also confirm no double-cue when a plant touches the player and a
+      monster on the same tick (player hit is i-frame gated; conversion
+      `break`s after one target per plant per tick).
+
 - [ ] Manual playtest: locked-door bump+thump, door unlock chime+sparkle,
-      lever grit puff, crusher slam (shake+thump+dust puff), plain/freeze
+      lever grit puff, crusher stroke-end (shake only — see §4), plain/freeze
       trap fx, swamp splash on entry / bubbles while wading (silent and
       splashless with boat), idle-wake growl+wake-puff, boulder grind,
       barrel/crusher HUD stable; editor (SW) pixel-identical.
