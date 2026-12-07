@@ -456,9 +456,14 @@ void CGame::manageMonsters(const uint32_t ticks)
             if (actor.distance(m_player) <= distance)
             {
                 // F1-lite: attr clear is the once-per-monster wake edge;
-                // growl (SOUND_DINOSAUR3 was unwired) + wake breath puff
+                // growl + wake breath puff. Own id: SOUND_DINOSAUR3 is
+                // B0's attack_sound (bosses.ini) — sharing it made sleepers
+                // toot the boss alarm (maintainer ruling 2026-12-07).
                 m_map.setAttr(pos.x, pos.y, 0);
-                playSound(SOUND_DINOSAUR3);
+                if (actor.tileID() == TILES_EGG_WHOLE)
+                    playSound(SOUND_MONSTER_WAKE);
+                else
+                    playSound(SOUND_MONSTER_WAKE2);
                 spawnFx(FX_WAKE_PUFF, pos.x, pos.y);
             }
             continue;

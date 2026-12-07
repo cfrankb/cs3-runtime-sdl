@@ -309,6 +309,8 @@ void CGame::consume()
         m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
         addHealth(def.health);
         playTileSound(pu);
+        if (def.flags & FLAG_TREASURE)
+            spawnFx(FX_SFX_SPARKLE, m_player.x(), m_player.y());
     }
     else if (def.type == TYPE_KEY)
     {
@@ -329,8 +331,9 @@ void CGame::consume()
     }
     else if (isWater && m_gameStats->get(S_BOAT) == 0)
     {
-        // apply swamp damage if no boat
-        addHealth(def.health);
+        // apply swamp damage if no boat (no hit ring: wading has its own
+        // splash/bubble cues)
+        addHealth(def.health, /*silent=*/false, /*hitRing=*/false);
     }
     else if (def.type == TYPE_CHUTE)
     {
@@ -979,8 +982,9 @@ uint8_t CGame::managePlayer(const uint8_t *joystate)
     }
     else if (isWater && m_gameStats->get(S_BOAT) == 0)
     {
-        // apply health damage
-        addHealth(def.health);
+        // apply health damage (no hit ring: wading has its own
+        // splash/bubble cues)
+        addHealth(def.health, /*silent=*/false, /*hitRing=*/false);
     }
     else if (pu == TILES_FLAME || def.type == TYPE_FIRE)
     {
@@ -1143,7 +1147,7 @@ int CGame::clearAttr(const uint8_t attr)
  * @param hp negative value will be deducted. total hp will be constrained.
  * @param silent skip the hurt sound (poison drains, see decTimers)
  */
-void CGame::addHealth(const int hp, const bool silent)
+void CGame::addHealth(const int hp, const bool silent, const bool hitRing)
 {
     if (isClosure())
         return;
@@ -1164,7 +1168,15 @@ void CGame::addHealth(const int hp, const bool silent)
         const int hpToken = hp * (MAX_FACTOR - shields) * (1 + skill) / MAX_FACTOR;
         m_health = std::max(m_health + hpToken, 0);
         if (!silent)
+        {
             playSound(SOUND_OUCHFAST);
+            // feedback cues: impact ring on every landed hit (monster
+            // contact, trap, crusher, fire) — same HurtNone gate as the
+            // ouch, so once per i-frame window, no new ids. Water/swamp
+            // hits opt out: they already own splash/bubble cues.
+            if (hitRing)
+                spawnFx(FX_IMPACT_RING, m_player.x(), m_player.y());
+        }
     }
     checkClosure();
 }
@@ -1768,7 +1780,11 @@ void CGame::playSound(const int id) const
  */
 void CGame::playTileSound(int tileID) const
 {
-    int snd = SOUND_NONE;
+    // feedback cues: FLAG_TREASURE pickups (scrolls, potions, stars,
+    // heart) default to SOUND_BONUS — the orphan bonus id finally owns
+    // an event; explicit mappings below override the default
+    const TileDef &def = getTileDef(tileID);
+    int snd = (def.flags & FLAG_TREASURE) ? SOUND_BONUS : SOUND_NONE;
     if (tileID == TILES_CHEST || tileID == TILES_AMULET1)
     {
         snd = SOUND_COIN1;
@@ -2052,23 +2068,27 @@ void CGame::tickFx()
             m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(i));
         }
     }
-    for (auto it = m_fx.begin(); it != m_fx.end();)
+    // Index-based iteration: addHealth (skill hitboxes below) and onEnd
+    // callbacks can spawnFx() into m_fx; emplace_back would invalidate
+    // iterators (same hazard as spawnBullet into m_monsters, game_ai.cpp)
+    for (size_t i = 0; i < m_fx.size(); ++i)
     {
-        const fxData_t *def = fxDataAt(it->effectID);
+        const fxData_t *def = fxDataAt(m_fx[i].effectID);
         if (!def)
         {
             // dangling effectID (table shrank since save): end at once
-            it = m_fx.erase(it);
+            m_fx.erase(m_fx.begin() + static_cast<ptrdiff_t>(i));
+            --i;
             continue;
         }
-        it->timer++;
+        m_fx[i].timer++;
         // skill hitbox damage (plan fx-boss-skills §4): the current frame's
         // boxes placed at the fx anchor; overlap registers addHealth, whose
         // invincibility window throttles repeat hits
-        if (const bossSkillDef_t *skill = skillForFx(it->effectID))
+        if (const bossSkillDef_t *skill = skillForFx(m_fx[i].effectID))
         {
             const fx_layer_t &layer = def->front.count ? def->front : def->back;
-            const uint16_t frameID = fxFrameIndex(*it, *def, layer);
+            const uint16_t frameID = fxFrameIndex(m_fx[i], *def, layer);
             const Pos ppos = m_player.pos();
             const int px1 = ppos.x * FX_TILE_SIZE;
             const int py1 = ppos.y * FX_TILE_SIZE;
@@ -2081,8 +2101,8 @@ void CGame::tickFx()
                 for (int b = 0; b < frame.count; ++b)
                 {
                     const hitbox_t &box = frame.hitboxes[b];
-                    const int bx1 = it->x + box.x;
-                    const int by1 = it->y + box.y;
+                    const int bx1 = m_fx[i].x + box.x;
+                    const int by1 = m_fx[i].y + box.y;
                     if (bx1 < px2 && bx1 + box.width > px1 &&
                         by1 < py2 && by1 + box.height > py1)
                     {
@@ -2095,20 +2115,19 @@ void CGame::tickFx()
         }
         bool ended = false;
         if (def->flags & FX_REPEATABLE)
-            ended = it->timer >= def->ttl;
+            ended = m_fx[i].timer >= def->ttl;
         else
         {
             const uint16_t frames = std::max(def->back.count, def->front.count);
-            ended = it->timer >= static_cast<uint32_t>(frames) * def->speed;
+            ended = m_fx[i].timer >= static_cast<uint32_t>(frames) * def->speed;
         }
         if (ended)
         {
             if (def->onEnd)
-                def->onEnd(*this, *it);
-            it = m_fx.erase(it);
+                def->onEnd(*this, m_fx[i]);
+            m_fx.erase(m_fx.begin() + static_cast<ptrdiff_t>(i));
+            --i;
         }
-        else
-            ++it;
     }
 }
 

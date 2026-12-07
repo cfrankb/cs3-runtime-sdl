@@ -1,12 +1,13 @@
-# Feedback Cues — Skip / Deferral Ledger (Phases 1–2)
+# Feedback Cues — Skip / Deferral Ledger (Phases 1–3 + sheet passes)
 
-Status: **OPEN — maintainer action list**
+Status: **IMPLEMENTATION COMPLETE 2026-12-07 — remaining items are the
+§4 design calls, the §5 crusher-sound ruling and the §6 playtest lap.**
 Companions: [environmental-feedback-cues-plan.md](environmental-feedback-cues-plan.md)
 (decisions), [feedback-cues-asset-notes.md](feedback-cues-asset-notes.md)
 (asset supply recipes/sources), archived
 [phase 1](archive/feedback-cues-phase1-plan.md) /
 [phase 2](archive/feedback-cues-phase2-plan.md) plans.
-Date: 2026-12-06
+Date: 2026-12-07
 
 Every deliberate stand-in in code carries a `TODO (ponytail: feedback`
 marker and every in-house placeholder wav a `TODO` at its registration and
@@ -23,8 +24,11 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | done |
 | C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0) + `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) | — | done (sheet pass 2026-12-06) |
 | D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_PUSH_GRIND` (`impact.ogg` sustained grind, CC0, supplied 2026-12-06 — POW ruled wrong by maintainer) | — | done |
-| F1 idle wake — `CGame::manageMonsters()` idle branch | `SOUND_DINOSAUR3` + `FX_WAKE_PUFF` | — | done (sheet pass 2026-12-06) |
+| F1 idle wake — `CGame::manageMonsters()` idle branch | tileID split (maintainer 2026-12-07): `TILES_EGG_WHOLE` → `SOUND_MONSTER_WAKE` (`monster_11.ogg`), else `SOUND_MONSTER_WAKE2` (`monster.6.ogg`) — Starninjas CC0, replaced `SOUND_DINOSAUR3` see §4 + `FX_WAKE_PUFF` | — | done (sheet pass 2026-12-06) |
 | A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, CC0 per maintainer attestation) + `FX_SFX_SPARKLE` (per-design) | — | done |
+| A2 locked-door deny — `CGame::move()` blocked path | red-cell blink + `SOUND_DOOR_BUMP` (`bfh1_wood_hit_02.ogg`, CC0) + `FX_KEY_GLOW` mote over the door (sheeted 2026-12-07) | — | done (`drawKeys()` HUD-slot pulse open, §4) |
+| Treasure pickups (scrolls/potions/stars/heart) — `consume()`/`playTileSound()` | `SOUND_BONUS` (`bonus.ogg`) default for `FLAG_TREASURE` + `FX_SFX_SPARKLE`; chest/amulet/diamond/fruit keep their mappings | — | done (2026-12-07) |
+| Player hit (monster contact/trap/crusher/fire) — `addHealth()` hurt branch | `SOUND_OUCHFAST` + `FX_IMPACT_RING` at player tile, i-frame-gated; water/swamp wading passes `hitRing=false` | — | done (2026-12-07; incl. `tickFx` index-iteration hardening) |
 
 ## 2. `sfx.png` sheet pass — DONE 2026-12-06
 
@@ -92,12 +96,39 @@ the player **and** on vamplant capture of a monster, both with the
   the push grind (D1) but a boulder *stop* event (aim-clear paths in
   `handleIceCube`-style moves) still has no shake/puff. Decide: hook the
   aim-clear edge or close.
-- **`SOUND_SHOOT3`** — bullet-fire audio comes from the
-  `bulletData_t.sound` game-data table, not code; wiring = data edit +
-  maintainer taste on which bullets.
-- **`SOUND_BONUS`** — no unambiguous event left after A3/C2/D1/F1 took
-  `POW`/`POUF`/`SPLASH01`/`DINOSAUR3`. Candidates: sugar-rush level-up,
-  secret-find. Needs a call.
+- **`SOUND_SHOOT3`** — **CLOSED 2026-12-07 (maintainer ruling): no
+  action.** Already wired via data for B0 (earlier literal-grep audit
+  mis-reported it as unwired). The bbdragon (`TYPE_MONSTERV3`,
+  `game_ai.cpp:~604`) fires the same `TYPE_FIREBALL` silently — stays
+  silent by ruling: only two TYPE_FIREBALL users exist, adding a third
+  is redundant, and a distinct monster report would need a new sfx for
+  no real gain. Revisit only if a third TYPE_FIREBALL species ships.
+- **`SOUND_DINOSAUR3` double-identity** — **RESOLVED 2026-12-07.**
+  Phase 3's F1 wake cue adopted the then-unwired `SOUND_DINOSAUR3`,
+  but `bosses.ini` assigns it as B0's `attack_sound` — sleepers waking
+  during the boss fight tooted the boss alarm. Fix: new append-only id
+  `SOUND_MONSTER_WAKE` (cfg line 35, `monster_11.ogg`, Starninjas "16
+  Monster Growls", CC0 — quietest of pack: mean −25.1 dB vs dinosaur3's
+  −15.8); `SOUND_DINOSAUR3` returns to being B0-exclusive. Same day the
+  maintainer split the cue by identity: `TILES_EGG_WHOLE` keeps
+  `SOUND_MONSTER_WAKE` (`monster_11.ogg`), other idle monsters get
+  `SOUND_MONSTER_WAKE2` (`monster.6.ogg`, same pack). No
+  serialized-state change (sounds are not in the save stream).
+- **`SOUND_BONUS`** — **RESOLVED 2026-12-07.** It owns the
+  `FLAG_TREASURE` pickup family: `playTileSound()` now defaults treasure
+  pickups (scrolls, potions, stars, heart) to `SOUND_BONUS` with the
+  chest/amulet/fruit/diamond mappings overriding, and treasure pickups
+  sparkle (`FX_SFX_SPARKLE`) in `consume()`.
+- **Player-hit cue (new 2026-12-07)** — every landed hit through
+  `addHealth()` (monster contact, trap, crusher, fire; i-frame-gated
+  like the ouch) now draws `FX_IMPACT_RING` at the player tile beside
+  `SOUND_OUCHFAST`; no new ids. Water/swamp wading hits opt out via the
+  `hitRing` parameter (they own the splash/bubble cues). Side fix
+  shipped with it: `tickFx()`
+  switched from iterator to index iteration — the skill-hitbox
+  `addHealth` (and any `onEnd` spawner) could `emplace_back` into
+  `m_fx` mid-loop and invalidate the iterators (latent UB; exposed by
+  the new spawn, caught by `test_fx_skill_hit` hanging).
 - **Phase 3 — IMPLEMENTED 2026-12-06** (B1 ripple, C4 vine lash =
   `TYPE_VAMPLANT`, C5 fire pop, D2 ice-cube arrest slam, E1 chute whoosh,
   F2 was already shipped in `manageSpawns`, F3 bell toll + grey-out,
@@ -122,6 +153,12 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
 
 ## 6. Verification still pending (not automatable in this environment)
 
+- [ ] Manual playtest (new 2026-12-07): pick up a scroll/potion/stars/
+      heart — expect bonus.ogg + sparkle (chest/amulet/diamond/fruit
+      unchanged); take any hit (monster, trap, crusher, fire) — expect
+      ouch + one impact ring on Annie's tile per i-frame window, and no
+      ring for poison drains (silent path) or water/swamp wading damage
+      (splash/bubbles are their cue).
 - [ ] Manual playtest (new 2026-12-07): bump a locked door without the
       key — expect red-cell blink + knock + one yellow sparkle-loop mote
       over the door (~1 s, loops out its 24-tick ttl); with the key,

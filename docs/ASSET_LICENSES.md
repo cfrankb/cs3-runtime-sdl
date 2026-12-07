@@ -103,6 +103,22 @@
   vamplant capture). Converted FLAC→ogg at supply time because the
   runtime build forces `SDLMIXER_FLAC=OFF`; no gain/trim applied.
 
+## 16 Monster Growls pack (Starninjas) — supplied 2026-12-07
+- License: CC0 — opengameart.org "16 Monster Growls"
+  (https://opengameart.org/content/16-monster-growls), author Starninjas
+- Source: `/home/cfrankb/medias/cc0_sounds/monster_-_starninjas/`
+  (16 ogg growls, stereo)
+- Files used:
+  - `monster_11.ogg` — `SOUND_MONSTER_WAKE` (F1 wake growl,
+    `TILES_EGG_WHOLE`). Renamed from `monster.11.ogg` (dot convention),
+    flattened stereo→mono 44.1 kHz; no gain change (mean −25.1 / peak
+    −5.6 dB, quietest of the pack — chosen to stay distinct from B0's
+    `dinosaur3.ogg` attack roar at mean −15.8 dB).
+  - `monster.6.ogg` — `SOUND_MONSTER_WAKE2` (F1 wake growl, non-egg
+    idle monsters; maintainer tileID split 2026-12-07). Original pack
+    name kept; flattened stereo→mono 44.1 kHz, no gain change
+    (mean −21.5 / peak −2.4 dB).
+
 ## Super Pixel Effects Gigapack — art, sheet pass 2026-12-06
 - License: unTied Games proprietary license
   (http://untiedgames.com/files/license.txt): bundling inside a game OK,

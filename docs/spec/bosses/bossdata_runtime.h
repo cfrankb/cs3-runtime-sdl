@@ -38,6 +38,7 @@
 
 #include <cstdint>
 #include <cstddef>
+#include <string>
 
 #include "rect.h"
 #include "color.h"

@@ -1,15 +1,17 @@
 # Environmental Feedback Cues — Proposal
 
-Status: **UNDER REVIEW — maintainer feedback 2026-12-08 (round 2)
-received.** A2 door bump approved, G1 approved HW-only (SW renderer is
+Status: **IMPLEMENTED 2026-12-06/07 — all three phases and both sfx.png
+sheet passes shipped.** Maintainer feedback 2026-12-08 (round 2):
+A2 door bump approved, G1 approved HW-only (SW renderer is
 map-editor-only), B2 dropped. Phase 1 (G1 + A2) **implemented**:
 [archive/feedback-cues-phase1-plan.md](archive/feedback-cues-phase1-plan.md). Phase 2
 (starter set: A1, A3, C1 impact, C2, C3, D1, F1-lite, G2) **implemented**:
-[archive/feedback-cues-phase2-plan.md](archive/feedback-cues-phase2-plan.md). Skip/
-deferral ledger for maintainer follow-up:
-[feedback-cues-skip-notes.md](feedback-cues-skip-notes.md). New sounds
-approved (royalty-free or described placeholders). `sfx.png` has room
-for new fx frames. No code touched yet.
+[archive/feedback-cues-phase2-plan.md](archive/feedback-cues-phase2-plan.md). Phase 3
++ the fx sheet pass (9 frames incl. `FX_VINE_LASH` and `FX_KEY_GLOW`)
+shipped 2026-12-06/07. Survivors live as design calls and the crusher
+sound ruling in §4 of the ledger:
+[feedback-cues-skip-notes.md](feedback-cues-skip-notes.md). Archive this
++ both ledgers when the §6 playtest lap passes.
 Date: 2026-12-08
 Scope: visual and audio cues for environmental events in the 2D maze
 action-puzzler (collect diamonds, avoid hazards, open passages, find
@@ -55,7 +57,7 @@ skills), `message_t` banners, colormap tints, `flashScreen()`,
 | # | Event | Cue | Reuse | Effort |
 |---|-------|-----|-------|--------|
 | A1 | Key unlocks door | Key jingle on the *door tile* + one-shot `FX_SFX_SPARKLE` at door; door swap animates | `SOUND_KEY`, existing fx (or new `SFX_IMPACT_RING`, `SND_door_unlock`) | S |
-| A2 | Locked-door bump | Door tile flashes red 2–3 ticks (existing `ColorMask` red tint, no new sprite) + dull knock; pulse matching slot in `drawKeys()` | existing tint (or new `SND_door_bump`) | M |
+| A2 | Locked-door bump | Door tile flashes red 2–3 ticks (existing `ColorMask` red tint, no new sprite) + dull knock + `FX_KEY_GLOW` mote over the door (**shipped 2026-12-06/07**); `drawKeys()` HUD-slot pulse deferred | existing tint, `FX_KEY_GLOW` | M |
 | A3 | Lever/switch pull | Flip `TILES_LEVER_SW0/1` state visual + `SOUND_POW` + puff fx at lever | existing (or new `SND_lever_pull`, `SFX_DUST_PUFF`) | S |
 
 ### B. Passages & secrets
@@ -121,7 +123,7 @@ noted, mono, ~44 kHz, normalized to existing `data/sounds` loudness.
 | `SND_lever_pull` | A3 | 0.5 s | Stone-on-stone scrape ending in a heavy clunk + single ratchet click | "stone scrape clunk mechanism lever"; synth: descending noise sweep + click transient |
 | `SND_passage_rumble` | B1 | 1.0 s | Low grinding rumble, slight rise then fade, like a wall sliding on grit; mix under `FX_SMOKE_BOMB` stagger | "stone wall sliding rumble"; synth: brown noise, lowpass sweep 150→400 Hz, fade |
 | `SND_crusher_warn` | C1 | 0.4 s loop | Mechanical wind-up ticking, 3 accelerating ticks; telegraph only, quiet | "clockwork tick wind-up trap"; synth: 3 square blips, rising rate |
-| `SND_crusher_impact` | C1 | 0.6 s | Heavy stone slab slam with grit/debris rattle tail; punchier and lower than `explosion1.ogg` | "heavy stone slam rubble"; synth: noise burst + 60 Hz thump + short granular tail |
+| `SND_crusher_impact` | C1 | 0.6 s | Heavy stone slab slam with grit/debris rattle tail; punchier and lower than `explosion1.ogg` | **superseded 2026-12-07:** spec assumed a falling slab; falling-rock/metal-clank/stone-knock candidates all read wrong against the endless cycle — reversal ships shake-only, §4 ruling open |
 | `SND_trap_snap` | C2 | 0.25 s | Iron jaw snap with spring twang; dry, sharp | "bear trap snap spring metal"; synth: pitch-swept click + short ring 800→200 Hz |
 | `SND_freeze_shatter` | C2 | 0.4 s | Ice crackle-shatter: bright glassy shards, quick decay, tinselly | "ice shatter crystals"; synth: highpassed impulse train 2–6 kHz, fast decay |
 | `SND_water_tick` | C3 | 0.2 s | Small bubbly drip/plip for per-tick damage; much lighter than `splash01.ogg` | "bubble drip plip water"; synth: sine 900→300 Hz glide, 60 ms |
@@ -227,4 +229,4 @@ None outstanding; see decision log.
 | New `sfx.png` frames | **approved in principle 2026-12-08** | room remains on sheet; detail provided above |
 | A2 locked-door bump | **approved 2026-12-08; implemented 2026-12-06** | red-cell blink + `door_bump.wav`; see `docs/plans/archive/feedback-cues-phase1-plan.md` |
 | B2 secret proximity shimmer | **dropped 2026-12-08** | secret walls already use distinct tiles; shimmer would duplicate the existing signal |
-| A1, A3, B1, C1–C5, D1–D2, E1, F1–F4, G2 | pending | **A1, A3, C1 (impact only), C2, C3, D1, F1 (growl-only), G2 implemented 2026-12-06; B1, C4 (`TYPE_VAMPLANT` lash), C5, D2 (arrest-edge), E1, F2 (pre-existing), F3 (grey-out + toll), F4 (beep cadence + red flash) implemented 2026-12-06** — see `docs/plans/archive/feedback-cues-phase2-plan.md` and `docs/plans/feedback-cues-skip-notes.md`; C1 pre-drop telegraph, `SOUND_SHOOT3`/`SOUND_BONUS` wiring still open |
+| A1, A3, B1, C1–C5, D1–D2, E1, F1–F4, G2 | **implemented 2026-12-06/07** | **A1, A3, C1 (shake only — impact sound muted pending §4 ruling), C2, C3, D1, F1 (growl-only), G2 implemented 2026-12-06; B1, C4 (`TYPE_VAMPLANT` lash: green ring + swosh-09 swish on hit and capture), C5, D2 (arrest-edge), E1, F2 (pre-existing), F3 (grey-out + toll), F4 (beep cadence + red flash) implemented 2026-12-06/07** — see `docs/plans/archive/feedback-cues-phase2-plan.md` and `docs/plans/feedback-cues-skip-notes.md`; survivors: C1 pre-drop telegraph + crusher stroke-end sound ruling, A2 `drawKeys()` HUD-slot pulse (bullet fire audio closed: B0's `SOUND_SHOOT3` wired via bosses.ini, bbdragon stays silent by ruling; `SOUND_BONUS` owns treasure pickups) |

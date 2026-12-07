@@ -54,5 +54,7 @@ enum SoundFx
     SOUND_TIME_STOP,      // time-freeze bell reverb (gong_01.ogg, CC0 rubberduck)
     SOUND_PUSH_GRIND,     // boulder/ice push grind (impact.ogg, CC0 rubberduck)
     SOUND_VINE_HISS,      // vamplant lash swish (swosh-09.ogg, qubodup public domain)
+    SOUND_MONSTER_WAKE,   // egg wake growl (monster_11.ogg, Starninjas CC0; NOT dinosaur3 = B0 attack_sound)
+    SOUND_MONSTER_WAKE2,  // non-egg idle-monster wake growl (monster.6.ogg, Starninjas CC0)
     SOUND_COUNT,          // total number of sounds
 };
