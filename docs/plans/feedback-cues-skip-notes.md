@@ -1,7 +1,11 @@
 # Feedback Cues — Skip / Deferral Ledger (Phases 1–3 + sheet passes)
 
-Status: **IMPLEMENTATION COMPLETE 2026-12-07 — remaining items are the
-§4 design calls, the §5 crusher-sound ruling and the §6 playtest lap.**
+Status: **IMPLEMENTATION COMPLETE 2026-12-07 — §6 playtest lap in
+progress (nine cues confirmed 2026-12-07); remaining are the §4 design
+calls, the §5 crusher-sound ruling, the open §6 rows and the valgrind
+pass (blocked on glibc-debug).** Post-ledger additions 2026-12-07:
+B2 secret shimmer (reopened + shipped) and the low-health red screen
+breath, both in §1. Playtest lap: 15 cues confirmed 2026-12-07/08.
 Companions: [environmental-feedback-cues-plan.md](environmental-feedback-cues-plan.md)
 (decisions), [feedback-cues-asset-notes.md](feedback-cues-asset-notes.md)
 (asset supply recipes/sources), archived
@@ -18,18 +22,19 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 
 | Event (call site) | Ships today | Real asset when supplied | Prerequisite |
 |---|---|---|---|
-| A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, CC0) + `FX_DUST_PUFF` | — | done (sheet pass 2026-12-06) |
+| A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, CC0) + `FX_DUST_PUFF` | — | confirmed 2026-12-07 |
 | C1 crusher stroke-end — `CGame::handleCrusher()` reversal block | phase-1 shake only — every `SOUND_CRUSHER_IMPACT` candidate (rock-fall, metal clank, `bfh1_rock_hit_01` knock) ruled wrong by maintainer; call commented out 2026-12-07, slot registered but unwired (§5) | — | sound open (§4) |
-| C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | done |
-| C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | done |
-| C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0) + `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) | — | done (sheet pass 2026-12-06) |
+| C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | confirmed 2026-12-07 |
+| C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | confirmed 2026-12-07 |
+| C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0) + `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) | — | confirmed 2026-12-07 (incl. boat silence) |
 | D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_PUSH_GRIND` (`impact.ogg` sustained grind, CC0, supplied 2026-12-06 — POW ruled wrong by maintainer) | — | done |
-| F1 idle wake — `CGame::manageMonsters()` idle branch | tileID split (maintainer 2026-12-07): `TILES_EGG_WHOLE` → `SOUND_MONSTER_WAKE` (`monster_11.ogg`), else `SOUND_MONSTER_WAKE2` (`monster.6.ogg`) — Starninjas CC0, replaced `SOUND_DINOSAUR3` see §4 + `FX_WAKE_PUFF` | — | done (sheet pass 2026-12-06) |
-| A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, CC0 per maintainer attestation) + `FX_SFX_SPARKLE` (per-design) | — | done |
-| A2 locked-door deny — `CGame::move()` blocked path | red-cell blink + `SOUND_DOOR_BUMP` (`bfh1_wood_hit_02.ogg`, CC0) + `FX_KEY_GLOW` mote over the door (sheeted 2026-12-07) | — | done (`drawKeys()` HUD-slot pulse open, §4) |
-| Treasure pickups (scrolls/potions/stars/heart) — `consume()`/`playTileSound()` | `SOUND_BONUS` (`bonus.ogg`) default for `FLAG_TREASURE`; chest/amulet/diamond/fruit keep their mappings; no fx (sparkle reserved for passages/secrets) | — | done (2026-12-07) |
-| Player hit (monster contact/trap/crusher/fire) — `addHealth()` hurt branch | `SOUND_OUCHFAST` + `FX_IMPACT_RING` at player tile, i-frame-gated; water/swamp wading passes `hitRing=false` | — | done (2026-12-07; incl. `tickFx` index-iteration hardening) |
-| B2 secret-proximity shimmer — `CGameMixin::stepGamePlay()` → `CGame::manageSecretShimmer()` | dim `FX_KEY_GLOW` motes breathe in-phase on every unopened cell sharing a secret attr value (0x40-4f) while the player is within 4 tiles of any of them; opened groups `clearAttr()` and go quiet | — | done (2026-12-07, reopened same day; playtest §6) |
+| F1 idle wake — `CGame::manageMonsters()` idle branch | tileID split (maintainer 2026-12-07): `TILES_EGG_WHOLE` → `SOUND_MONSTER_WAKE` (`monster_11.ogg`), else `SOUND_MONSTER_WAKE2` (`monster.6.ogg`) — Starninjas CC0, replaced `SOUND_DINOSAUR3` see §4 + `FX_WAKE_PUFF` | — | confirmed 2026-12-07 |
+| A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, CC0 per maintainer attestation) + `FX_SFX_SPARKLE` (per-design) | — | confirmed 2026-12-08 |
+| A2 locked-door deny — `CGame::move()` blocked path | red-cell blink + `SOUND_DOOR_BUMP` (`bfh1_wood_hit_02.ogg`, CC0) + `FX_KEY_GLOW` mote over the door (sheeted 2026-12-07) | — | confirmed 2026-12-07 (`drawKeys()` HUD-slot pulse open, §4) |
+| Treasure pickups (scrolls/potions/stars/heart) — `consume()`/`playTileSound()` | `SOUND_BONUS` (`bonus.ogg`) default for `FLAG_TREASURE`; chest/amulet/diamond/fruit keep their mappings; no fx (sparkle reserved for passages/secrets) | — | confirmed 2026-12-07 |
+| Player hit (monster contact/trap/crusher/fire) — `addHealth()` hurt branch | `SOUND_OUCHFAST` + `FX_IMPACT_RING` at player tile, i-frame-gated; water/swamp wading passes `hitRing=false` | — | confirmed 2026-12-07 (incl. `tickFx` index-iteration hardening) |
+| B2 secret-proximity shimmer — `CGameMixin::stepGamePlay()` → `CGame::manageSecretShimmer()` | dim `FX_KEY_GLOW` motes breathe in-phase on every unopened cell sharing a secret attr value (0x40-4f) while the player is within 4 tiles of any of them; opened groups `clearAttr()` and go quiet | — | confirmed 2026-12-07 |
+| Low health — `EngineHW::drawScreen()` red-breath block | dim red screen pulse (~1 Hz, alpha 25↔55) at ≤ ¼ `maxHealth()`, god-mode/death opt-out; draw-time wall-clock phase, zero serialized state; SW backend skipped by map-editor-only ruling | — | confirmed 2026-12-07 |
 
 ## 2. `sfx.png` sheet pass — DONE 2026-12-06
 
@@ -155,45 +160,55 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
 
 ## 6. Verification still pending (not automatable in this environment)
 
-- [ ] Manual playtest (new 2026-12-07): pick up a scroll/potion/stars/
-      heart — expect bonus.ogg, no sparkle (sparkle = passages/secrets
-      only); chest/amulet/diamond/fruit unchanged; take any hit (monster,
-      trap, crusher, fire) — expect
-      ouch + one impact ring on Annie's tile per i-frame window, and no
+- [x] Manual playtest (new 2026-12-07, confirmed 2026-12-07): take any hit
+      (monster, trap, crusher, fire) — expect ouch + one impact ring on
+      Annie's tile per i-frame window, and no
       ring for poison drains (silent path) or water/swamp wading damage
       (splash/bubbles are their cue).
-- [ ] Manual playtest (new 2026-12-07): bump a locked door without the
+- [x] Manual playtest (new 2026-12-07, confirmed 2026-12-07): pick up a
+      scroll/potion/stars/
+      heart — expect bonus.ogg, no sparkle (sparkle = passages/secrets
+      only); chest/amulet/diamond/fruit unchanged.
+- [x] Manual playtest (new 2026-12-07, confirmed 2026-12-07): bump a
+      locked door without the
       key — expect red-cell blink + knock + one yellow sparkle-loop mote
       over the door (~1 s, loops out its 24-tick ttl); with the key,
       expect unlock chime + existing sparkle and NO glow.
 
-- [ ] Manual playtest (new 2026-12-07): a vamplant captures a wandering
-      monster (`else` conversion branch in `handleVamPlant()`) — expect
-      one swish + one green `FX_VINE_LASH` ring at the victim's tile.
-      Also confirm no double-cue when a plant touches the player and a
-      monster on the same tick (player hit is i-frame gated; conversion
-      `break`s after one target per plant per tick).
+- [x] Manual playtest (new 2026-12-07, confirmed 2026-12-07): a vamplant
+      lashes the player — one green `FX_VINE_LASH` ring + swish per hit,
+      not per tick (i-frame gating).
+- [x] Manual playtest (new 2026-12-07, confirmed 2026-12-08): a vamplant
+      captures a wandering monster (`else` conversion branch in
+      `handleVamPlant()`) — one swish + one green `FX_VINE_LASH` ring at
+      the victim's tile; no double-cue when a plant touches the player and
+      a monster on the same tick.
 
-- [ ] Manual playtest: locked-door bump+thump, door unlock chime+sparkle,
-      lever grit puff, crusher stroke-end (shake only — see §4), plain/freeze
-      trap fx, swamp splash on entry / bubbles while wading (silent and
-      splashless with boat), idle-wake growl+wake-puff, boulder grind,
+- [x] Manual playtest (phase 1/2, confirmed 2026-12-07): lever grit puff,
+      plain/freeze trap fx, swamp splash on entry / bubbles while wading
+      (silent and splashless with boat), idle-wake growl+wake-puff.
+- [x] Manual playtest (phase 1/2, confirmed 2026-12-08): door unlock
+      chime+sparkle (on top of the earlier bump+thump, lever puff and
+      trap confirmations).
+- [ ] Manual playtest: crusher stroke-end
+      (shake only — see §4), boulder grind,
       barrel/crusher HUD stable; editor (SW) pixel-identical.
-- [ ] Manual playtest (phase 3 + sheet pass): passage/secret sparkle
-      ripples outward from the player, vamplant lash toots once per hit
-      (not per tick, green lash ring + swish placeholder — listen for a
-      synth-vs-whip mismatch), fire-step
-      flame pop, ice cube into monster thud+shockwave ring (cube
-      survives), chute whoosh+whirlpool vortex, bell toll plays the
+- [x] Manual playtest (phase 3, confirmed 2026-12-07): passage/secret
+      sparkle ripples outward from the player; ice cube into monster
+      thud+shockwave ring (cube survives); timeout under 5 s double-beeps
+      and flashes red, timeout still decrements exactly one per second.
+- [ ] Manual playtest (phase 3 + sheet pass): fire-step
+      flame pop, chute whoosh+whirlpool vortex, bell toll plays the
       clock-face time-stop fx and player greys out while time is frozen
-      and returns on resume, timeout under 5 s double-beeps and flashes
-      red; timeout still decrements exactly one per second.
-- [ ] Manual playtest (new 2026-12-07): B2 secret shimmer — approach an
-      unopened secret (attr 0x40-4f) and confirm the whole attr group
-      (trigger cell and passage walls together) breathes in-phase dim
-      `FX_KEY_GLOW` from ~4 tiles out, that opening it silences the group,
-      and that the motes read as hints not a beacon. Levels with no
-      secrets draw no motes.
+      and returns on resume.
+- [x] Manual playtest (new 2026-12-07, confirmed 2026-12-07): B2 secret
+      shimmer — the whole attr group (trigger cell and passage walls
+      together) breathes in-phase dim `FX_KEY_GLOW` from ~4 tiles out;
+      opening silences the group; motes read as hints not a beacon.
+- [x] Manual playtest (new 2026-12-07, confirmed 2026-12-07): take damage
+      down to ≤ ¼ health —
+      dim red breath over the screen (~1 Hz), subtle enough to read the
+      level through; heart row and event text stay crisp over the tint.
 - [ ] Valgrind pass — tool installed 2026-12-07 (3.25.1) but cannot run
       any binary on this box: Manjaro's `ld.so` is stripped and glibc
       2.44 debuginfo is absent, so memcheck dies at startup ("mandatory
@@ -212,4 +227,6 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
 - `hasKeyDoorAt()` wrapper — YAGNI; `CGame::doorKeyTile()` is the single
   shared door↔key expression (phase-1 plan §3 note).
 - SW/EngineSW cue parity — maintainer ruling 2026-12-08: SW renderer is
-  map-editor-only.
+  map-editor-only. **Superseded 2026-12-08**: mirroring plan at
+  [hw-sw-cue-parity-plan.md](hw-sw-cue-parity-plan.md); the §6
+  pixel-identity row below stays open until that plan lands.

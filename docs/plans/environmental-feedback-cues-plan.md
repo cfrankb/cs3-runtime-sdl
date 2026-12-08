@@ -3,14 +3,23 @@
 Status: **IMPLEMENTED 2026-12-06/07 — all three phases and both sfx.png
 sheet passes shipped.** Maintainer feedback 2026-12-08 (round 2):
 A2 door bump approved, G1 approved HW-only (SW renderer is
-map-editor-only), B2 dropped. Phase 1 (G1 + A2) **implemented**:
+map-editor-only), B2 dropped — then REOPENED and SHIPPED 2026-12-07
+(in-phase `FX_KEY_GLOW` per attr group, ledger §1). Post-proposal
+addition 2026-12-07: low-health red screen breath (ledger §1). Phase 1
+(G1 + A2) **implemented**:
 [archive/feedback-cues-phase1-plan.md](archive/feedback-cues-phase1-plan.md). Phase 2
 (starter set: A1, A3, C1 impact, C2, C3, D1, F1-lite, G2) **implemented**:
 [archive/feedback-cues-phase2-plan.md](archive/feedback-cues-phase2-plan.md). Phase 3
 + the fx sheet pass (9 frames incl. `FX_VINE_LASH` and `FX_KEY_GLOW`)
 shipped 2026-12-06/07. Survivors live as design calls and the crusher
 sound ruling in §4 of the ledger:
-[feedback-cues-skip-notes.md](feedback-cues-skip-notes.md). Archive this
+[feedback-cues-skip-notes.md](feedback-cues-skip-notes.md). Playtest lap
+running 2026-12-07/08: fifteen cues confirmed (impact ring, door bump,
+door unlock chime, vamplant-vs-player lash, vamplant monster capture,
+B2 shimmer, treasure
+sound, low-health breath,
+passage sparkle ripple, ice slam, timeout cadence, lever puff, trap fx,
+swamp splash/bubbles, idle-wake growl+puff — ledger §6). Archive this
 + both ledgers when the §6 playtest lap passes.
 Date: 2026-12-08
 Scope: visual and audio cues for environmental events in the 2D maze
@@ -228,5 +237,6 @@ None outstanding; see decision log.
 | G1 screen shake | **approved 2026-12-08; implemented 2026-12-06** | HW-only; SW is map-editor-only; S_TIME_TAKEN-parity offset (no RNG); see `docs/plans/archive/feedback-cues-phase1-plan.md` |
 | New `sfx.png` frames | **approved in principle 2026-12-08** | room remains on sheet; detail provided above |
 | A2 locked-door bump | **approved 2026-12-08; implemented 2026-12-06** | red-cell blink + `door_bump.wav`; see `docs/plans/archive/feedback-cues-phase1-plan.md` |
-| B2 secret proximity shimmer | **dropped 2026-12-08** | secret walls already use distinct tiles; shimmer would duplicate the existing signal |
+| B2 secret proximity shimmer | **dropped 2026-12-08; REOPENED and SHIPPED 2026-12-07** | dropped over distinct secret-wall tiles; maintainer re-ruled — the in-phase group pulse is the trigger↔passage relation cue. Ships as `CGame::manageSecretShimmer()`: dim `FX_KEY_GLOW` breathes in-phase on every unopened cell sharing the secret attr value within 4 tiles; playtest-confirmed 2026-12-07 |
+| Low-health screen breath (post-proposal) | **requested and implemented 2026-12-07** | `EngineHW::drawScreen()` dim red pulse (~1 Hz, alpha 25↔55) at ≤ ¼ `maxHealth()`, god-mode/death opt-out; draw-time wall-clock phase, zero serialized state, no version bump; SW skipped by editor-only ruling; playtest-confirmed 2026-12-07 |
 | A1, A3, B1, C1–C5, D1–D2, E1, F1–F4, G2 | **implemented 2026-12-06/07** | **A1, A3, C1 (shake only — impact sound muted pending §4 ruling), C2, C3, D1, F1 (growl-only), G2 implemented 2026-12-06; B1, C4 (`TYPE_VAMPLANT` lash: green ring + swosh-09 swish on hit and capture), C5, D2 (arrest-edge), E1, F2 (pre-existing), F3 (grey-out + toll), F4 (beep cadence + red flash) implemented 2026-12-06/07** — see `docs/plans/archive/feedback-cues-phase2-plan.md` and `docs/plans/feedback-cues-skip-notes.md`; survivors: C1 pre-drop telegraph + crusher stroke-end sound ruling, A2 `drawKeys()` HUD-slot pulse (bullet fire audio closed: B0's `SOUND_SHOOT3` wired via bosses.ini, bbdragon stays silent by ruling; `SOUND_BONUS` owns treasure pickups; B2 secret shimmer closed by the new §1 cue row) |

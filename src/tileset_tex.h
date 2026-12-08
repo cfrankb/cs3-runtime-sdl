@@ -17,6 +17,7 @@
 */
 
 #pragma once
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 #include <string_view>

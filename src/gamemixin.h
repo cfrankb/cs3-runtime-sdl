@@ -19,6 +19,7 @@
 #pragma once
 
 #ifdef USE_QFILE
+#include <cstddef>
 #include <QTimer>
 #endif
 #include <cstdint>

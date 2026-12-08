@@ -1,8 +1,11 @@
 #!/usr/bin/python
 
+import ftplib
+import io
 import ntpath
 import glob
 import os
+import sys
 import datetime
 import zlib
 import shutil
@@ -25,10 +28,20 @@ def crc_of_file(file_path: str):
 
 DEST_BASE = "/home/cfrankb/toolkit/qt/cs3-map-edit/src"
 DEST_CODE = DEST_BASE + "/runtime/"
-DEST_PIXELS = DEST_BASE + "/data/"
+DEST_PIXELS = DEST_BASE + "/data/pixels/"
 DEST_BOSSES = DEST_BASE + "/data/bosses/"
 TAB = " " * 4
 
+patterns_pixels = [
+    "data/pixels/animz.obl",
+    "data/pixels/sheet[0-9].obl",
+    "data/pixels/tiles.obl",
+    "data/pixels/uisheet.png",
+    "data/pixels/layer[0-9].png",
+    "data/pixels/layer[0-9].json", 
+    "data/pixels/sfx.png",
+    # "data/bosses/bosses.ini",
+]
 
 def is_excluded(f: str):
     excluded_basename = [
@@ -80,37 +93,29 @@ def sync_code(sync_list):
                 sync_list.append([f, DEST_CODE + "/".join(f.split("/")[1:]), False])
 
 
-def sync_data(sync_list):
-    def copy_list(patterns, dest, prefix):
-        for pattern in patterns:
-            matches = sorted(glob.glob(pattern))
-            if not matches:
-                continue  # or warn(f"no match: {pattern}") to catch typos
-            for f in matches:
-                if prefix:
-                    item = [f, dest + f[len(prefix):], False]
-                else:
-                    item = [f, dest + ntpath.basename(f), False]
-                sync_list.append(item)
+def copy_list(sync_list, patterns, dest, prefix):
+    for pattern in patterns:
+        matches = sorted(glob.glob(pattern))
+        if not matches:
+            continue  # or warn(f"no match: {pattern}") to catch typos
+        for f in matches:
+            if prefix:
+                item = [f, dest + f[len(prefix):], False]
+            else:
+                item = [f, dest + ntpath.basename(f), False]
+            sync_list.append(item)
 
-    patterns_pixels = [
-        "data/pixels/animz.obl",
-        "data/pixels/sheet[0-9].obl",
-        "data/pixels/tiles.obl",
-        "data/pixels/uisheet.png",
-        "data/pixels/layer[0-9].png",
-        "data/pixels/layer[0-9].json", 
-        "data/pixels/sfx.png",
-       # "data/bosses/bosses.ini",
-    ]
-    copy_list(patterns=patterns_pixels, dest=DEST_PIXELS, prefix=None)
+
+def sync_data(sync_list):
+    copy_list(sync_list, patterns=patterns_pixels, dest=DEST_PIXELS, prefix=None)
 
     patterns_bosses = [
         "data/bosses/bosses.ini",
         "data/bosses/data/*.json",
     ]
-    copy_list(patterns=patterns_bosses, dest=DEST_BOSSES, prefix='data/bosses/')
-    os.utime(join(DEST_BASE, "mapedit.qrc"))
+    copy_list(sync_list, patterns=patterns_bosses, dest=DEST_BOSSES, prefix='data/bosses/')
+    if os.path.exists(join(DEST_BASE, "mapedit.qrc")):
+        os.utime(join(DEST_BASE, "mapedit.qrc"))
 
 def sync_map(sync_list):
     sync_list.append(["tests/in/levels2.mapz", "data/levels.mapz", True])
@@ -159,10 +164,79 @@ def process_list(sync_list, action, verbose):
         tfile.write("\n")
 
 
-sync_list = []
+def remote_crc(ftp, rpath):
+    crc = [0]
+    ftp.retrbinary("RETR " + rpath, lambda b: crc.__setitem__(0, zlib.crc32(b, crc[0])))
+    return crc[0] & 0xFFFFFFFF
 
+
+def ftp_mkdirs(ftp, rdir):
+    ftp.cwd("/")
+    for p in [x for x in rdir.split("/") if x]:
+        try:
+            ftp.mkd(p)
+        except ftplib.error_perm:
+            pass  # already exists or not allowed
+        ftp.cwd(p)
+    ftp.cwd("/")
+
+
+def process_list_ftp(sync_list, ftp, remote_base, verbose):
+    made = set()
+    for f, dpath, backup in sync_list:
+        if not os.path.exists(f):
+            print(f"missing file: {f}")
+            continue
+        rel = dpath[len(DEST_BASE) + 1:] if dpath.startswith(DEST_BASE) else dpath
+        rpath = remote_base + "/" + "/".join(rel.split(os.sep))
+        rdir = rpath.rsplit("/", 1)[0]
+        if rdir not in made:
+            ftp_mkdirs(ftp, rdir)
+            made.add(rdir)
+        try:
+            rcrc = remote_crc(ftp, rpath)
+        except ftplib.error_perm:
+            rcrc = None
+        if rcrc is not None:
+            if crc_of_file(f) == rcrc:
+                if verbose:
+                    print(f"[ ] {f}")
+                continue
+            print(f"[X] {f}")
+        else:
+            print(f"[X] {f} +{Path(f).stat().st_size} [missing]")
+        if backup:
+            try:
+                ftp.rename(rpath, rpath + ".bak_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
+            except ftplib.error_perm:
+                pass
+        ftp.storbinary("STOR " + rpath, open(f, "rb"))
+
+
+sync_list = []
 sync_code(sync_list=sync_list)
 sync_data(sync_list=sync_list)
 sync_map(sync_list=sync_list)
-
 process_list(sync_list=sync_list, action="copy", verbose=False)
+
+if "--ftp" in sys.argv:
+    # experimental: push only the patterns_pixels subset to the remote server
+    push_list = []
+    copy_list(push_list, patterns=patterns_pixels, dest=DEST_PIXELS, prefix=None)
+
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import ftp as ftp_mod
+
+    cfg = ftp_mod.read_config()
+    remote_base = cfg.get("ftp", {}).get("path", "").rstrip("/")
+    conn = ftp_mod.connect(cfg)
+    process_list_ftp(sync_list=push_list, ftp=conn, remote_base=remote_base, verbose=False)
+
+    # write manifest-list.txt: complete file list of the destination folder
+    pix_dir = remote_base + "/" + DEST_PIXELS[len(DEST_BASE) + 1:].rstrip("/")
+    names = sorted(n.rsplit("/", 1)[-1] for n in conn.nlst(pix_dir))
+    names = [n for n in names if n != "manifest-list.txt"]
+    conn.storbinary("STOR " + pix_dir + "/manifest-list.txt",
+                    io.BytesIO("".join(n + "\n" for n in names).encode()))
+    print(f"manifest-list.txt: {len(names)} files -> {pix_dir}")
+    conn.quit()
