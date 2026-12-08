@@ -422,6 +422,7 @@ void CGameMixin::stepGamePlay(const uint8_t *joyState)
         game.manageMonsters(m_ticks);
         game.manageBosses(m_ticks);
         game.manageSpawns(m_ticks);
+        game.manageSecretShimmer(m_ticks);
         game.tickFx();
         // P3 pixel transit (D30 R3): one visual step per tick, after the
         // manage* commits so a tick-T commit draws pxAt(1) in tick T.

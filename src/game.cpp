@@ -17,6 +17,7 @@
 */
 #include <unordered_map>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <stdarg.h>
 #include <string>
@@ -309,8 +310,6 @@ void CGame::consume()
         m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
         addHealth(def.health);
         playTileSound(pu);
-        if (def.flags & FLAG_TREASURE)
-            spawnFx(FX_SFX_SPARKLE, m_player.x(), m_player.y());
     }
     else if (def.type == TYPE_KEY)
     {
@@ -2128,6 +2127,65 @@ void CGame::tickFx()
             m_fx.erase(m_fx.begin() + static_cast<ptrdiff_t>(i));
             --i;
         }
+    }
+}
+
+/**
+ * @brief B2 secret-proximity shimmer (feedback-cues-skip-notes.md §4)
+ *
+ * When the player stands within SECRET_SHIMMER_RANGE of any cell of a
+ * secret attr group, every still-unopened cell of that group breathes a
+ * dim FX_KEY_GLOW in lockstep: the shared attr value IS the
+ * trigger-to-passage link, so one synchronized pulse across the cells
+ * draws the relation without naming it. Opened groups clearAttr() and go
+ * quiet. Refresh pass runs on the mote's own ttl cycle and skips cells
+ * that already hold a live instance, so motes persist (no stacking) and
+ * stay in phase; no RNG, replay/save safe.
+ *
+ * @param ticks the caller-owned gameplay tick clock
+ */
+void CGame::manageSecretShimmer(const uint32_t ticks)
+{
+    const fxData_t *glow = fxDataAt(FX_KEY_GLOW);
+    if (!glow || glow->ttl == 0 || (ticks % glow->ttl) != 0)
+        return;
+    constexpr int SHIMMER_RANGE = 4; // Chebyshev tiles
+    const attrMap_t &attrs = m_map.attrs();
+    const Pos p = m_player.pos();
+    // pass 1: which secret attr values are near the player at all
+    std::vector<uint8_t> near;
+    for (const auto &entry : attrs)
+    {
+        const uint8_t attr = entry.second;
+        if (!RANGE(attr, SECRET_ATTR_MIN, SECRET_ATTR_MAX))
+            continue;
+        const Pos c = CMap::toPos(entry.first);
+        const int dx = std::abs(static_cast<int>(c.x) - static_cast<int>(p.x));
+        const int dy = std::abs(static_cast<int>(c.y) - static_cast<int>(p.y));
+        if (dx <= SHIMMER_RANGE && dy <= SHIMMER_RANGE &&
+            std::find(near.begin(), near.end(), attr) == near.end())
+            near.push_back(attr);
+    }
+    if (near.empty())
+        return;
+    // pass 2: pulse every cell sharing one of those attr values, whole
+    // group spawned in this same pass so the motes are in phase
+    for (const auto &entry : attrs)
+    {
+        if (std::find(near.begin(), near.end(), entry.second) == near.end())
+            continue;
+        const Pos c = CMap::toPos(entry.first);
+        bool live = false;
+        for (const auto &fx : m_fx)
+        {
+            if (fx.effectID == FX_KEY_GLOW && fx.ox == c.x && fx.oy == c.y)
+            {
+                live = true;
+                break;
+            }
+        }
+        if (!live)
+            spawnFx(FX_KEY_GLOW, c.x, c.y);
     }
 }
 

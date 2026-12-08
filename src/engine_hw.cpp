@@ -343,6 +343,26 @@ void EngineHW::drawScreen()
     if (flash)
         flashScreen();
 
+    // Low-health pulse (feedback-cues): a dim red breath over the world
+    // while health is at or below a quarter of max, so danger reads
+    // without watching the heart row. Draw-time only: the phase comes
+    // from the wall clock, gameplay/save/replay state is untouched.
+    // God mode and death opt out. Skipped by ruling in the SW renderer
+    // (map-editor-only).
+    const int lowHp = game.health();
+    const int lowHpMax = game.maxHealth();
+    if (!game.isGodMode() && lowHp > 0 && lowHpMax > 0 && lowHp * 4 <= lowHpMax)
+    {
+        const Uint32 beat = SDL_GetTicks() / 500; // ~1 Hz breath
+        const SDL_Color red{200, 0, 0, static_cast<Uint8>(beat % 2 ? 55 : 25)};
+        SDL_BlendMode oldMode = 0;
+        SDL_GetRenderDrawBlendMode(m_renderer, &oldMode);
+        SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
+        const SDL_FRect full{0, 0, getWidth() * SCALEF, getHeight() * SCALEF};
+        drawRect(m_renderer, full, red, true);
+        SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
+    }
+
     const int hurtStage = game.statsConst().at(S_PLAYER_HURT);
     const bool isPlayerHurt = hurtStage != CGame::HurtNone;
     //  if (isPlayerHurt)

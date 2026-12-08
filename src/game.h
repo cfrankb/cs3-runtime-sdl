@@ -192,6 +192,13 @@ public:
     void scheduleFx(const int effectID, const int tileX, const int tileY, const int ticks);
     const std::vector<pendingFx_t> &pendingFx() const { return m_pendingFx; }
     void tickFx();
+    // B2 secret-proximity shimmer (feedback-cues-skip-notes.md §4): dim
+    // FX_KEY_GLOW motes breathe in-phase on the unopened cells sharing a
+    // secret attr (0x40-4f) while the player stands near any cell of that
+    // attr group. The shared attr value IS the trigger-to-passage link, so
+    // one pulse across the group draws the relation; opened secrets
+    // clearAttr() themselves and stop hinting.
+    void manageSecretShimmer(const uint32_t ticks);
     void getFxToDraw(const fxView_t &view, const bool front,
                      std::vector<fxDraw_t> &out) const;
     static CGame *getGame();

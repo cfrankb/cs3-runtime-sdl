@@ -27,8 +27,9 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | F1 idle wake — `CGame::manageMonsters()` idle branch | tileID split (maintainer 2026-12-07): `TILES_EGG_WHOLE` → `SOUND_MONSTER_WAKE` (`monster_11.ogg`), else `SOUND_MONSTER_WAKE2` (`monster.6.ogg`) — Starninjas CC0, replaced `SOUND_DINOSAUR3` see §4 + `FX_WAKE_PUFF` | — | done (sheet pass 2026-12-06) |
 | A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, CC0 per maintainer attestation) + `FX_SFX_SPARKLE` (per-design) | — | done |
 | A2 locked-door deny — `CGame::move()` blocked path | red-cell blink + `SOUND_DOOR_BUMP` (`bfh1_wood_hit_02.ogg`, CC0) + `FX_KEY_GLOW` mote over the door (sheeted 2026-12-07) | — | done (`drawKeys()` HUD-slot pulse open, §4) |
-| Treasure pickups (scrolls/potions/stars/heart) — `consume()`/`playTileSound()` | `SOUND_BONUS` (`bonus.ogg`) default for `FLAG_TREASURE` + `FX_SFX_SPARKLE`; chest/amulet/diamond/fruit keep their mappings | — | done (2026-12-07) |
+| Treasure pickups (scrolls/potions/stars/heart) — `consume()`/`playTileSound()` | `SOUND_BONUS` (`bonus.ogg`) default for `FLAG_TREASURE`; chest/amulet/diamond/fruit keep their mappings; no fx (sparkle reserved for passages/secrets) | — | done (2026-12-07) |
 | Player hit (monster contact/trap/crusher/fire) — `addHealth()` hurt branch | `SOUND_OUCHFAST` + `FX_IMPACT_RING` at player tile, i-frame-gated; water/swamp wading passes `hitRing=false` | — | done (2026-12-07; incl. `tickFx` index-iteration hardening) |
+| B2 secret-proximity shimmer — `CGameMixin::stepGamePlay()` → `CGame::manageSecretShimmer()` | dim `FX_KEY_GLOW` motes breathe in-phase on every unopened cell sharing a secret attr value (0x40-4f) while the player is within 4 tiles of any of them; opened groups `clearAttr()` and go quiet | — | done (2026-12-07, reopened same day; playtest §6) |
 
 ## 2. `sfx.png` sheet pass — DONE 2026-12-06
 
@@ -117,8 +118,9 @@ the player **and** on vamplant capture of a monster, both with the
 - **`SOUND_BONUS`** — **RESOLVED 2026-12-07.** It owns the
   `FLAG_TREASURE` pickup family: `playTileSound()` now defaults treasure
   pickups (scrolls, potions, stars, heart) to `SOUND_BONUS` with the
-  chest/amulet/fruit/diamond mappings overriding, and treasure pickups
-  sparkle (`FX_SFX_SPARKLE`) in `consume()`.
+  chest/amulet/fruit/diamond mappings overriding. No pickup fx:
+  `FX_SFX_SPARKLE` is reserved for passages/secrets (maintainer
+  ruling 2026-12-07).
 - **Player-hit cue (new 2026-12-07)** — every landed hit through
   `addHealth()` (monster contact, trap, crusher, fire; i-frame-gated
   like the ouch) now draws `FX_IMPACT_RING` at the player tile beside
@@ -154,8 +156,9 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
 ## 6. Verification still pending (not automatable in this environment)
 
 - [ ] Manual playtest (new 2026-12-07): pick up a scroll/potion/stars/
-      heart — expect bonus.ogg + sparkle (chest/amulet/diamond/fruit
-      unchanged); take any hit (monster, trap, crusher, fire) — expect
+      heart — expect bonus.ogg, no sparkle (sparkle = passages/secrets
+      only); chest/amulet/diamond/fruit unchanged; take any hit (monster,
+      trap, crusher, fire) — expect
       ouch + one impact ring on Annie's tile per i-frame window, and no
       ring for poison drains (silent path) or water/swamp wading damage
       (splash/bubbles are their cue).
@@ -185,7 +188,21 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
       clock-face time-stop fx and player greys out while time is frozen
       and returns on resume, timeout under 5 s double-beeps and flashes
       red; timeout still decrements exactly one per second.
-- [ ] Valgrind pass (tool not installed on the dev box).
+- [ ] Manual playtest (new 2026-12-07): B2 secret shimmer — approach an
+      unopened secret (attr 0x40-4f) and confirm the whole attr group
+      (trigger cell and passage walls together) breathes in-phase dim
+      `FX_KEY_GLOW` from ~4 tiles out, that opening it silences the group,
+      and that the motes read as hints not a beacon. Levels with no
+      secrets draw no motes.
+- [ ] Valgrind pass — tool installed 2026-12-07 (3.25.1) but cannot run
+      any binary on this box: Manjaro's `ld.so` is stripped and glibc
+      2.44 debuginfo is absent, so memcheck dies at startup ("mandatory
+      redirection of memcmp in ld-linux-x86-64.so.2 not found"). Fix is
+      maintainer-side: enable the debug repos in `/etc/pacman.conf` and
+      `sudo pacman -S glibc-debug`, then re-run
+      `valgrind --leak-check=full --show-leak-kinds=definite
+      --error-exitcode=97 ./build/tests/t_<suite> <test_name>` per suite
+      (suite binaries take a test-name argument; run from the repo root).
 - [ ] Scripted replay diff as the determinism spot-check (shake is
       `S_TIME_TAKEN`-parity, cues are event-driven — ctest green, but the
       one-diff check was never actually run).
@@ -196,4 +213,3 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
   shared door↔key expression (phase-1 plan §3 note).
 - SW/EngineSW cue parity — maintainer ruling 2026-12-08: SW renderer is
   map-editor-only.
-- B2 secret-proximity shimmer — dropped 2026-12-08.
