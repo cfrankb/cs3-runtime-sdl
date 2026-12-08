@@ -1337,7 +1337,8 @@ void EngineSW::drawHealthBar(CFrame &bitmap, const bool isPlayerHurt)
                            : isPlayerHurt         ? PINK
                            : m_game->isPoisoned() ? GREEN
                                                   : RED;
-    auto drawHearth = [&bitmap, color, this](auto bx, auto by, auto health) {
+    // typed params, not auto: generic lambda triggers a GCC-11 ICE (tsubst_copy)
+    auto drawHearth = [&bitmap, color, this](int bx, int by, int health) {
         if (m_fontData.empty()) // audit glyph-loop guard: hearts use their own path
             return;
         // const uint8_t *heart = getCustomChars() + (CHARS_HEART - CHARS_CUSTOM) * FONT_SIZE;

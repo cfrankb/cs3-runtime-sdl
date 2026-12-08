@@ -24,3 +24,4 @@ levels2.mapz
 .tmp/*
 *.log
 build-*/*
+.ftp/*

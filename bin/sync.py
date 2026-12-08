@@ -1,7 +1,9 @@
 #!/usr/bin/python
 
+import configparser
 import ftplib
 import io
+import json
 import ntpath
 import glob
 import os
@@ -164,10 +166,34 @@ def process_list(sync_list, action, verbose):
         tfile.write("\n")
 
 
-def remote_crc(ftp, rpath):
-    crc = [0]
-    ftp.retrbinary("RETR " + rpath, lambda b: crc.__setitem__(0, zlib.crc32(b, crc[0])))
-    return crc[0] & 0xFFFFFFFF
+def read_config(path=".ftp/config.ini"):
+    if not os.path.isfile(path):
+        print(f"config not found: {path}")
+        sys.exit(1)
+    cp = configparser.ConfigParser()
+    cp.read(path)
+    return {s: dict(cp.items(s)) for s in cp.sections()}
+
+
+def ftp_connect(cfg):
+    """Connect to the FTP server described by [ftp] in the config."""
+    s = cfg.get("ftp") or next(iter(cfg.values()), {})
+    host = s.get("host")
+    if not host:
+        print("config missing 'host'")
+        sys.exit(1)
+    port = int(s.get("port", 21))
+    user = s.get("user", "anonymous")
+    password = s.get("password", "")
+    ftp = ftplib.FTP_TLS() if s.get("tls", "true").lower() in ("1", "true", "yes") else ftplib.FTP()
+    ftp.connect(host, port, timeout=15)
+    if isinstance(ftp, ftplib.FTP_TLS):
+        ftp.auth()
+    ftp.login(user, password)
+    if isinstance(ftp, ftplib.FTP_TLS):
+        ftp.prot_p()
+    print(f"connected to {host}:{port} as {user} -> {ftp.pwd()}")
+    return ftp
 
 
 def ftp_mkdirs(ftp, rdir):
@@ -181,7 +207,7 @@ def ftp_mkdirs(ftp, rdir):
     ftp.cwd("/")
 
 
-def process_list_ftp(sync_list, ftp, remote_base, verbose):
+def process_list_ftp(sync_list, ftp, remote_base, known, on_server, verbose):
     made = set()
     for f, dpath, backup in sync_list:
         if not os.path.exists(f):
@@ -189,28 +215,24 @@ def process_list_ftp(sync_list, ftp, remote_base, verbose):
             continue
         rel = dpath[len(DEST_BASE) + 1:] if dpath.startswith(DEST_BASE) else dpath
         rpath = remote_base + "/" + "/".join(rel.split(os.sep))
+        name = rpath.rsplit("/", 1)[-1]
+        lcrc = crc_of_file(f)
+        if name in on_server and known.get(name) == lcrc:
+            if verbose:
+                print(f"[ ] {f}")
+            continue
+        print(f"[X] {f}")
         rdir = rpath.rsplit("/", 1)[0]
         if rdir not in made:
             ftp_mkdirs(ftp, rdir)
             made.add(rdir)
-        try:
-            rcrc = remote_crc(ftp, rpath)
-        except ftplib.error_perm:
-            rcrc = None
-        if rcrc is not None:
-            if crc_of_file(f) == rcrc:
-                if verbose:
-                    print(f"[ ] {f}")
-                continue
-            print(f"[X] {f}")
-        else:
-            print(f"[X] {f} +{Path(f).stat().st_size} [missing]")
         if backup:
             try:
                 ftp.rename(rpath, rpath + ".bak_" + datetime.datetime.now().strftime("%Y%m%d_%H%M%S"))
             except ftplib.error_perm:
                 pass
-        ftp.storbinary("STOR " + rpath, open(f, "rb"))
+        ftp.storbinary("STOR " + rpath, open(f, "rb"), BLOCK)
+        known[name] = lcrc
 
 
 sync_list = []
@@ -224,19 +246,27 @@ if "--ftp" in sys.argv:
     push_list = []
     copy_list(push_list, patterns=patterns_pixels, dest=DEST_PIXELS, prefix=None)
 
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import ftp as ftp_mod
-
-    cfg = ftp_mod.read_config()
+    cfg = read_config()
     remote_base = cfg.get("ftp", {}).get("path", "").rstrip("/")
-    conn = ftp_mod.connect(cfg)
-    process_list_ftp(sync_list=push_list, ftp=conn, remote_base=remote_base, verbose=False)
+    conn = ftp_connect(cfg)
 
-    # write manifest-list.txt: complete file list of the destination folder
     pix_dir = remote_base + "/" + DEST_PIXELS[len(DEST_BASE) + 1:].rstrip("/")
-    names = sorted(n.rsplit("/", 1)[-1] for n in conn.nlst(pix_dir))
-    names = [n for n in names if n != "manifest-list.txt"]
+    # local sidecar cache of last-pushed CRCs: identical reruns upload nothing.
+    # ponytail: trusts the remote wasn't changed externally; delete this file to force a re-push.
+    cache_path = ".ftp/push-cache.json"
+    known = json.load(open(cache_path)) if os.path.isfile(cache_path) else {}
+    try:
+        on_server = {n.rsplit("/", 1)[-1] for n in conn.nlst(pix_dir)}
+    except ftplib.error_perm:
+        on_server = set()  # folder does not exist yet
+
+    process_list_ftp(sync_list=push_list, ftp=conn, remote_base=remote_base, known=known, on_server=on_server, verbose=False)
+
+    # write manifest-list.txt: plain complete file list of the destination folder
+    ftp_mkdirs(conn, pix_dir)
+    names = sorted(n.rsplit("/", 1)[-1] for n in conn.nlst(pix_dir) if not n.endswith("manifest-list.txt"))
     conn.storbinary("STOR " + pix_dir + "/manifest-list.txt",
-                    io.BytesIO("".join(n + "\n" for n in names).encode()))
+                    io.BytesIO("".join(n + "\n" for n in names).encode()), BLOCK)
     print(f"manifest-list.txt: {len(names)} files -> {pix_dir}")
+    json.dump(known, open(cache_path, "w"))
     conn.quit()

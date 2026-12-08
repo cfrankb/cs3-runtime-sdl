@@ -795,7 +795,8 @@ void EngineHW::preloadHearts()
     // heap: TileSet::load() takes ownership and deletes m_frame in its destructor
     CFrame *bitmap = new CFrame((FONT_SIZE + 1) * FONT_SIZE, 3 * FONT_SIZE);
 
-    auto drawHeart = [bitmap, this](auto bx, auto by, auto health, auto color) {
+    // typed params, not auto: generic lambda triggers a GCC-11 ICE (tsubst_copy)
+    auto drawHeart = [bitmap, this](int bx, int by, int health, Color color) {
         //      const uint8_t *heart = getCustomChars() + (CHARS_HEART - CHARS_CUSTOM) * FONT_SIZE;
         const uint8_t *heart = m_font.rawData() + (CHARS_HEART - CHARS_CUSTOM + CHARS_CUSTOM_BASE) * FONT_SIZE;
         for (uint32_t y = 0; y < FONT_SIZE; ++y)
