@@ -1,5 +1,13 @@
 # Task: Integrate Steamworks SDK via a C-ABI Shim Bridge (Linux Native + MinGW Windows Cross-Compile)
 
+> **Status (2026-12-08):** Implemented as `external/steam_shim/` (repo convention, not
+> `third_party/`); runners: `bin/build.sh steam_shim_linux` / `steam_shim_mingw`.
+> Windows shim is built with `zig c++ -target x86_64-windows-gnu` (zig 0.17 cannot provide
+> an MSVC CRT; the pure-C boundary makes the GNU-CRT shim ABI-safe for the MinGW exe).
+> Shim surface trimmed to lifecycle + user info; achievements/cloud exports deferred until
+> a caller exists. Legacy direct-link path kept (`-DUSE_STEAM_SHIM=OFF`, AGENTS.md
+> compatibility rule).
+
 ## Context & Constraints
 - **Host Build OS:** Linux.
 - **Primary Compiler:** `g++` (native GCC on Linux; `x86_64-w64-mingw32-g++` for Windows cross-compilation).

@@ -230,7 +230,10 @@ elseif(IS_MINGW OR BUILDING_FOR_STEAM OR IS_CROSS_MSVC)
     )
 
     set(CMAKE_POSITION_INDEPENDENT_CODE ON)
-    add_subdirectory(external/zlib zlib)
+    if(NOT TARGET zlibstatic)
+        # native GCC/Linux branch may already have vendored zlib
+        add_subdirectory(external/zlib zlib)
+    endif()
 endif()
 
 add_subdirectory(external/SDL3 SDL3)
@@ -260,15 +263,99 @@ if(IS_CROSS_MSVC)
 endif()
 
 
+option(USE_STEAM_SHIM "Isolate Valve Steamworks behind the external/steam_shim C-ABI library" OFF)
+if(NOT DEFINED STEAM_APP_ID)
+    set(STEAM_APP_ID "480" CACHE STRING "Steam AppID (480 = Spacewar placeholder until official ID exists)")
+endif()
+
 if(BUILDING_FOR_STEAM)
+    # Define path to your unzipped Steamworks SDK
+    set(STEAMWORKS_SDK_PATH "${CMAKE_SOURCE_DIR}/external/steamworks/sdk")
+
+    if(USE_STEAM_SHIM)
+        # C-ABI shim route: Valve headers are compiled only into the shim
+        # library, never into the engine (see docs/plans/steam_steam.md).
+        set(STEAM_SHIM_DIR "${CMAKE_SOURCE_DIR}/external/steam_shim")
+
+        target_sources(${PROJECT_NAME} PRIVATE src/steam_helper.cpp)
+        target_compile_definitions(${PROJECT_NAME} PRIVATE
+            STEAM_BUILD USE_STEAM_SHIM STEAM_APP_ID=${STEAM_APP_ID})
+        target_include_directories(${PROJECT_NAME} PRIVATE "${STEAM_SHIM_DIR}")
+
+        if(IS_MINGW)
+            # MinGW g++ cannot compile Valve's headers; zig's clang builds
+            # the shim DLL, dlltool makes the import lib for the MinGW exe.
+            find_program(ZIG_COMPILER zig REQUIRED)
+            set(STEAM_WIN_BIN "${STEAMWORKS_SDK_PATH}/redistributable_bin/win64")
+            set(STEAM_SHIM_DLL "${CMAKE_BINARY_DIR}/steam_shim.dll")
+            set(STEAM_SHIM_IMPLIB "${CMAKE_BINARY_DIR}/libsteam_shim.a")
+
+            add_custom_command(OUTPUT ${STEAM_SHIM_DLL}
+                COMMAND ${ZIG_COMPILER} c++ -std=c++17 -shared -target x86_64-windows-gnu
+                    "-I${STEAMWORKS_SDK_PATH}/public"
+                    -o "${STEAM_SHIM_DLL}"
+                    "${STEAM_SHIM_DIR}/steam_shim.cpp"
+                    "${STEAM_WIN_BIN}/steam_api64.lib"
+                DEPENDS "${STEAM_SHIM_DIR}/steam_shim.cpp" "${STEAM_SHIM_DIR}/steam_shim.h"
+                COMMENT "Building steam_shim.dll with zig"
+            )
+            add_custom_command(OUTPUT ${STEAM_SHIM_IMPLIB}
+                COMMAND x86_64-w64-mingw32-dlltool
+                    -d "${STEAM_SHIM_DIR}/steam_shim.def"
+                    -l "${STEAM_SHIM_IMPLIB}"
+                    -D steam_shim.dll
+                DEPENDS "${STEAM_SHIM_DIR}/steam_shim.def" ${STEAM_SHIM_DLL}
+                COMMENT "Creating MinGW import library for steam_shim.dll"
+            )
+            target_link_libraries(${PROJECT_NAME} PRIVATE ${STEAM_SHIM_IMPLIB})
+            add_custom_target(generate_steam_shim_lib DEPENDS ${STEAM_SHIM_IMPLIB})
+            add_dependencies(${PROJECT_NAME} generate_steam_shim_lib)
+
+            add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${STEAM_SHIM_DLL}" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${STEAM_WIN_BIN}/steam_api64.dll" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${CMAKE_SOURCE_DIR}/packages/steam/steam_appid.txt" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+                COMMENT "Copying steam_shim.dll, steam_api64.dll and steam_appid.txt next to the exe"
+            )
+        else()
+            # Linux native / clang-msvc cross: the active toolchain compiles
+            # Valve's headers fine, so build the shim normally.
+            add_library(steam_shim SHARED "${STEAM_SHIM_DIR}/steam_shim.cpp")
+            set_target_properties(steam_shim PROPERTIES POSITION_INDEPENDENT_CODE ON)
+            target_include_directories(steam_shim PRIVATE "${STEAMWORKS_SDK_PATH}/public")
+            if(WIN32)
+                target_link_libraries(steam_shim PRIVATE
+                    "${STEAMWORKS_SDK_PATH}/redistributable_bin/win64/steam_api64.lib")
+                set(STEAM_REDIST "${STEAMWORKS_SDK_PATH}/redistributable_bin/win64/steam_api64.dll")
+            else()
+                target_link_libraries(steam_shim PRIVATE
+                    "${STEAMWORKS_SDK_PATH}/redistributable_bin/linux64/libsteam_api.so")
+                set_target_properties(steam_shim PROPERTIES INSTALL_RPATH "$ORIGIN")
+                set(STEAM_REDIST "${STEAMWORKS_SDK_PATH}/redistributable_bin/linux64/libsteam_api.so")
+            endif()
+
+            add_dependencies(${PROJECT_NAME} steam_shim)
+            target_link_libraries(${PROJECT_NAME} PRIVATE steam_shim)
+            target_link_options(${PROJECT_NAME} PRIVATE "-Wl,-rpath,$ORIGIN")
+
+            add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    ${STEAM_REDIST} "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+                COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${CMAKE_SOURCE_DIR}/packages/steam/steam_appid.txt" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+                COMMENT "Copying steam redist and steam_appid.txt next to the exe"
+            )
+        endif()
+    else()
+
     # Add the Steam-specific source file to the target
     target_sources(${PROJECT_NAME} PRIVATE src/steam_helper.cpp)
 
     # Also define the macro we discussed earlier so the C++ code knows
     target_compile_definitions(${PROJECT_NAME} PRIVATE STEAM_BUILD)
-
-    # Define path to your unzipped Steamworks SDK
-    set(STEAMWORKS_SDK_PATH "${CMAKE_SOURCE_DIR}/external/steamworks/sdk")
 
     # Add include directory
     target_include_directories(${PROJECT_NAME} PRIVATE "${STEAMWORKS_SDK_PATH}/public")
@@ -331,6 +418,7 @@ if(BUILDING_FOR_STEAM)
     #set(CMAKE_INSTALL_RPATH "$ORIGIN")
     #set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
 
+    endif()
 endif()
 
 enable_testing()

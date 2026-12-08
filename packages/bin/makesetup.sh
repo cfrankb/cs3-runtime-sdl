@@ -7,6 +7,8 @@ show_help () {
     printf '\navailable targets:\n\n'
     echo "mingw         Windows/mingw"
     echo "msvc          Windows/clang/msvc)"
+    echo "steam_shim_mingw   Windows/mingw (steam via C-ABI shim)"
+    echo "steam_shim_linux   Linux (steam via C-ABI shim)"
     echo "setup         make setup application"
 }
 
@@ -15,7 +17,7 @@ run_common() {
     mkdir -p setup/data
     mkdir -p setup/legal
     cp -R data/* setup/data
-    cp ${BPATH}/*.exe setup
+    cp ${BPATH}/${BIN_GLOB:-*.exe} setup
     cp -R docs/legal/* setup/legal
     rm -f setup/legal/*.odt
     cp docs/*.md setup/legal
@@ -51,6 +53,23 @@ elif [[ "$1" == "msvc" ]] ; then
     cp ${BPATH}/SDL3_mixer/external/ogg-build/*.dll ${DEST}
     cp ${BPATH}/SDL3_mixer/external/vorbis-build/lib/*.dll ${DEST}
     cp external/steamworks/sdk/redistributable_bin/win64/steam_api64.dll ${DEST}
+    cp packages/steam/steam_appid.txt ${DEST}
+    ls -l ${DEST}
+elif [[ "$1" == "steam_shim_mingw" ]] ; then
+    BPATH=build/steam-shim-mingw
+    run_common
+    PTHREAD_DLL=$(find /usr/x86_64-w64-mingw32/ | grep libwinpthread-1.dll | head -n 1)
+    echo PTHREAD_DLL=$PTHREAD_DLL
+    cp $PTHREAD_DLL ${DEST}
+    cp ${BPATH}/steam_shim.dll ${DEST}
+    cp external/steamworks/sdk/redistributable_bin/win64/steam_api64.dll ${DEST}
+    cp packages/steam/steam_appid.txt ${DEST}
+    ls -l ${DEST}
+elif [[ "$1" == "steam_shim_linux" ]] ; then
+    BPATH=build/steam-shim-linux
+    BIN_GLOB="cs3-runtime"
+    run_common
+    cp ${BPATH}/libsteam_shim.so ${BPATH}/libsteam_api.so ${DEST}
     cp packages/steam/steam_appid.txt ${DEST}
     ls -l ${DEST}
 elif [[ "$1" == "setup" ]] ; then

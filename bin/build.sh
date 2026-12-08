@@ -9,6 +9,8 @@ show_help () {
     echo "msvc          Windows/clang/msvc"
     echo "steam_linux   g++ Linux (steam)"
     echo "steam_msvc    Windows/clang/msvc (steam)"
+    echo "steam_shim_linux   g++ Linux (steam via C-ABI shim)"
+    echo "steam_shim_mingw   Windows/mingw cross (steam via zig-built shim)"
     exit 1
 }
 
@@ -74,6 +76,22 @@ elif [[ "$1" == "steam_mingw" ]] ; then
     cmake -DCMAKE_TOOLCHAIN_FILE=packages/cmake/mingw.toolchain.cmake -DIS_MINGW=ON -B ${BPATH} \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_SYSTEM_NAME=Windows
+    cmake --build ${BPATH} -- VERBOSE=1
+elif [[ "$1" == "steam_shim_linux" ]] ; then
+    BPATH=build/steam-shim-linux
+    echo "BUILD PATH: ${BPATH}"
+    cmake -B ${BPATH} -DCMAKE_BUILD_TYPE=Release -DBUILDING_FOR_STEAM=ON -DUSE_STEAM_SHIM=ON -S .
+    cmake --build ${BPATH} -- VERBOSE=1
+elif [[ "$1" == "steam_shim_mingw" ]] ; then
+    # Steam via the C-ABI shim; zig's clang builds steam_shim.dll because
+    # mingw g++ cannot compile Valve's headers.
+    export CC=/usr/bin/x86_64-w64-mingw32-gcc
+    export CXX=/usr/bin/x86_64-w64-mingw32-g++
+    BPATH=build/steam-shim-mingw
+    cmake -DCMAKE_TOOLCHAIN_FILE=packages/cmake/mingw.toolchain.cmake -DIS_MINGW=ON -B ${BPATH} \
+    -DCMAKE_BUILD_TYPE=Release \
+    -DCMAKE_SYSTEM_NAME=Windows \
+    -DBUILDING_FOR_STEAM=ON -DUSE_STEAM_SHIM=ON -S .
     cmake --build ${BPATH} -- VERBOSE=1
 elif [[ "$1" == "run_ems" ]] ; then
     emrun --hostname 0.0.0.0 build/ems/cs3-runtime.html

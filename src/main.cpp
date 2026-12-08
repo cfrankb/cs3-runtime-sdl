@@ -288,7 +288,11 @@ int main(int argc, char *args[])
     LOGI("Starting Game %s: Build [%s]", VERSION, BUILD_HASH);
 
 #if STEAM_BUILD
+# ifdef USE_STEAM_SHIM
+    bool skipSteam = false;
+# else
     bool skipSteam = true;
+# endif
 
     LOGI("running special steam build.");
     if (!skipSteam && !InitSteam())
