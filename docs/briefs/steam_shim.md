@@ -1,6 +1,7 @@
 # Brief: Steamworks C-ABI Shim — build-from-scratch recipe
 
-Distilled from the `external/steam_shim/` implementation (see `docs/plans/steam_steam.md`).
+Distilled from the `external/steam_shim/` implementation (see
+`docs/plans/archive/steam_steam.md`, follow-ups in `docs/plans/steam_shim_followup.md`).
 Target: a game engine that must support a **Linux native** build and a **Linux-hosted
 MinGW `g++` Windows cross-compile**, without Valve's headers ever being compiled by
 MinGW GCC.

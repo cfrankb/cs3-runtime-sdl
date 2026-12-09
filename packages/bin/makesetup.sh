@@ -23,6 +23,7 @@ run_common() {
     cp docs/*.md setup/legal
     #cp LICENSE setup
     cp docs/legal/eula.txt setup/LICENSE
+    itools/mapzutil/build/mapzutil setup/data/levels.mapz -s
 }
 
 make_setup() {
