@@ -90,6 +90,10 @@
   - `bell_02.ogg` — `SOUND_SPAWN_TING` (F2 respawn)
   - `gong_01.ogg` — `SOUND_TIME_STOP` (F3 freeze-duration bell reverb)
   - `impact.ogg` — `SOUND_PUSH_GRIND` (D1 boulder/ice push)
+  - `weird_04.ogg` — `SOUND_WEIRD_04` (C3 water/swamp wade step A,
+    parity-alternating with `weird_05.ogg`; maintainer-supplied trial
+    2026-12-09)
+  - `weird_05.ogg` — `SOUND_WEIRD_05` (C3 water/swamp wade step B)
 
 
 ## swoshes pack (qubodup) — supplied 2026-12-07

@@ -208,9 +208,12 @@ bool CGame::move(const JoyAim aim)
         }
         else if (!m_gameStats->get(S_BOAT) && scanPos(dest, aim).isWater)
         {
-            // C3: light water tick per step; swamp damage lands per step
-            // in consume(), so one tick per damage event
-            playSound(SOUND_WATER_TICK);
+            // C3: wet step per tile-to-tile motion — two uncanny rubberduck
+            // textures alternating on destination-cell parity ((x+y)&1):
+            // pseudo-random per step, deterministic (no RNG; the recorder
+            // replays identical positions). Swamp damage lands per step in
+            // consume(), so one sound per damage event.
+            playSound(((dest.x + dest.y) & 1) ? SOUND_WEIRD_04 : SOUND_WEIRD_05);
             // splash burst on the first entry step, rising bubbles while wading
             if (scanPos(m_player.pos(), JoyAim::AIM_NONE).isWater)
                 spawnFx(FX_WATER_BUBBLES, dest.x, dest.y);

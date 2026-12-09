@@ -56,5 +56,7 @@ enum SoundFx
     SOUND_VINE_HISS,      // vamplant lash swish (swosh-09.ogg, qubodup public domain)
     SOUND_MONSTER_WAKE,   // egg wake growl (monster_11.ogg, Starninjas CC0; NOT dinosaur3 = B0 attack_sound)
     SOUND_MONSTER_WAKE2,  // non-egg idle-monster wake growl (monster.6.ogg, Starninjas CC0)
+    SOUND_WEIRD_04,       // water/swamp wade step A (weird_04.ogg, CC0 rubberduck; parity alt. with WEIRD_05)
+    SOUND_WEIRD_05,       // water/swamp wade step B (weird_05.ogg, CC0 rubberduck)
     SOUND_COUNT,          // total number of sounds
 };

@@ -26,7 +26,7 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | C1 crusher stroke-end — `CGame::handleCrusher()` reversal block | phase-1 shake only — every `SOUND_CRUSHER_IMPACT` candidate (rock-fall, metal clank, `bfh1_rock_hit_01` knock) ruled wrong by maintainer; call commented out 2026-12-07, slot registered but unwired (§5) | — | sound open (§4) |
 | C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | confirmed 2026-12-07 |
 | C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | confirmed 2026-12-07 |
-| C3 water entry — `CGame::move()` success path | `SOUND_WATER_TICK` (`plop_01.ogg`, CC0) + `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) | — | confirmed 2026-12-07 (incl. boat silence) |
+| C3 water entry — `CGame::move()` success path | wade steps alternate `SOUND_WEIRD_04`/`SOUND_WEIRD_05` (`weird_04/05.ogg`, CC0 rubberduck) on destination-cell parity (pseudo-random per tile, deterministic); `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) unchanged; `SOUND_WATER_TICK` (`plop_01.ogg`) retired from the call to §5 | — | trial 2026-12-09 (replaces the confirmed 2026-12-07 plop — replay the §6 water row after audition) |
 | D1 boulder/ice push — `CGame::move()` `pushChain` branch | `SOUND_PUSH_GRIND` (`impact.ogg` sustained grind, CC0, supplied 2026-12-06 — POW ruled wrong by maintainer) | — | done |
 | F1 idle wake — `CGame::manageMonsters()` idle branch | tileID split (maintainer 2026-12-07): `TILES_EGG_WHOLE` → `SOUND_MONSTER_WAKE` (`monster_11.ogg`), else `SOUND_MONSTER_WAKE2` (`monster.6.ogg`) — Starninjas CC0, replaced `SOUND_DINOSAUR3` see §4 + `FX_WAKE_PUFF` | — | confirmed 2026-12-07 |
 | A1 door unlock — `CGame::move()` success path | `SOUND_DOOR_UNLOCK` (`UnlockDoor.ogg`, CC0 per maintainer attestation) + `FX_SFX_SPARKLE` (per-design) | — | confirmed 2026-12-08 |
@@ -153,6 +153,10 @@ the player **and** on vamplant capture of a monster, both with the
   reciprocating cycle; the `playSound` call in `handleCrusher()` is
   commented out (2026-12-07). Re-audit candidates or source new ones
   (§4); do not delete the id/line (append-only).
+- `SOUND_WATER_TICK` (cfg: `plop_01.ogg`) — superseded in the wade call
+  by the `SOUND_WEIRD_04/05` parity trial (2026-12-09, §1 C3 row); id
+  and cfg line kept (append-only), confirmed plop restorable in one
+  line if the trial fails the ear test.
 
 Otherwise none: no other `SoundFx` ids or `[sounds]` lines were added
 ahead of their code; the sheet pass (§2) appended the `Fx` ids with their
