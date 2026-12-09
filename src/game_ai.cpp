@@ -419,6 +419,21 @@ void CGame::manageBosses(const uint32_t ticks)
             }
         }
     }
+
+    // A goal boss finishing its death can complete the level, and nothing
+    // else calls checkClosure() at that moment: the diamond-side calls
+    // (consume/clearAttr/addHealth) all happened earlier, and the mixin's
+    // per-tick poll only runs when an exit tile exists. Without this edge,
+    // diamonds-before-boss levels never close. checkClosure() is a no-op
+    // until isLevelCompleted() holds, so polling every tick is safe.
+    for (const auto &b : m_bosses)
+    {
+        if (b.isDone() && b.isGoal())
+        {
+            checkClosure();
+            break;
+        }
+    }
 }
 
 /**

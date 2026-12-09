@@ -513,6 +513,33 @@ namespace
         return true;
     }
 
+    // Regression 2026-12-09: on levels where the diamonds go before the
+    // goal boss, the diamond-side checkClosure() calls all ran too early
+    // and nothing re-checked when the boss's death ended (no-exit levels
+    // never closed). manageBosses() must fire the closure edge itself:
+    // this test never calls checkClosure() directly.
+    bool testClosureBossDeath()
+    {
+        CBoss *boss = nullptr;
+        if (!setupAlive(&boss))
+            return true;
+        boss->setState(CBoss::BossState::Death);
+        for (uint32_t i = 1; i < 4096 && !boss->isDone(); ++i)
+            g_game->manageBosses(i);
+        if (!boss->isDone())
+        {
+            LOGE("closure/boss-death: boss never reached Hidden");
+            return false;
+        }
+        if (!isClosed() || g_game->closusureTimer() != CLOSURE_TIMER)
+        {
+            LOGE("closure/boss-death: closure %d timer %d",
+                 isClosed(), g_game->closusureTimer());
+            return false;
+        }
+        return true;
+    }
+
     bool testClosureExitGate()
     {
         CBoss *boss = nullptr;
@@ -746,6 +773,7 @@ bool test_game()
            testClosureDeath() &&
            testShieldDamage() &&
            testClosureLevelComplete() &&
+           testClosureBossDeath() &&
            testClosureExitGate() &&
            testClosureChute() &&
            testLevelBounds() &&
