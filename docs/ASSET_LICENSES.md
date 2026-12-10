@@ -158,6 +158,13 @@
     attack/hurt/death, `alien_03` = Beholder hurt;
     `weird_01_cr`/`weird_03_cr`/`alien_04`/`monster_01` remain
     registered unwired alternates
+  - `bug_12.ogg` / `bug_13.ogg` — registered 2026-12-10 from the
+    sequel pack (“80 CC0 creature sfx 2”, source page above, staged at
+    `/home/cfrankb/medias/cc0_sounds/80-CC0-creature-sfx-2/`), copied
+    byte-identical; `bug_13` = `SOUND_BOSS_ARACHINE_HISS` (Arachine
+    lunge attack, spectral pick — shortest most noise-like insect
+    hiss of the pack; provisional, ear-test swap is append-only),
+    `bug_12` = `SOUND_BOSS_ARACHINE_HISS_ALT` unwired alternate
 
 ## 75 CC0 breaking / falling / hit sfx pack — additional file
 - `bfh1_hit_07.ogg` — `SOUND_MON_DIE_HV` (heavy mob blast death; pack

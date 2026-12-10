@@ -91,9 +91,9 @@ the same order**; copy the ogg into `setup/data/sounds/`.
 | 9 | `SOUND_BOSS_HURT` | `monster.9.ogg` (1.24 s / −18.5 dB, starninjas) | local | proposed |
 | 10 | `SOUND_BOSS_DIE` | Breviceps 466830 + `slam_03.ogg` layer, or single | hunt + local | needs pick |
 | 11 | ~~`SOUND_BOSS_GHOST_MOAN`~~ | — | — | **⚖ withdrawn 2026-12-09: boss b1 stays silent until further notice (maintainer ruling)** |
-| 12 | `SOUND_BOSS_HARPY_SCREECH` | CC0 bird-screech hunt | online | needs hunt |
+| 12 | `SOUND_BOSS_HARPY_SCREECH` | local creature pack | local | **SHIPPED 2026-12-10** as `SOUND_SCREAM_02` (approval ledger; online hunt not needed) |
 | 13 | `SOUND_BOSS_BEHOLDER_RAY` | kenney `laser1-9` (Digital Audio, CC0) | local | proposed |
-| 14 | `SOUND_BOSS_ARACHINE_HISS` | CC0 insect-scuttle hunt | online | needs hunt |
+| 14 | `SOUND_BOSS_ARACHINE_HISS` | local sequel pack `bug_13.ogg` | local | **SHIPPED 2026-12-10** — spectral pick (shortest most noise-like insect hiss: 0.28 s, −21.5 dB, flatness 0.32 @ centroid 6.5 kHz); provisional, ear-test swap append-only; alt `bug_12` (`SOUND_BOSS_ARACHINE_HISS_ALT`) registered unwired |
 
 Proposed-species attack rows (`SOUND_SKELETON_ATTACK` ← `monster_06`,
 BABYDRAGON ← `roar_03`, DEICO ← `grunt_02`, LUTIN ← `cute_01`, MANKA ←
@@ -229,8 +229,10 @@ bullets). Add `attack_sound SOUND_BOSS_BEHOLDER_RAY` etc. rows to
   opengameart.org/content/80-cc0-creature-sfx + …-2) to
   `docs/ASSET_LICENSES.md` and `setup/legal/ASSET_LICENSES.md` — one
   line per pack, then per-file rows like the existing `slam_01` entry.
-- Harpy screech / Arachine hiss / boss-die hunt: CC0-only candidates,
-  log URL + license at pickup (reject CC-BY/NC regardless of "free").
+- Harpy screech / Arachine hiss: resolved locally 2026-12-10 (asset
+  table rows 12/14) — no online hunt needed. Future hunts: CC0-only
+  candidates, log URL + license at pickup (reject CC-BY/NC regardless
+  of "free").
 
 ## Track V — VFX supply: PVFX Foundry 1.2 (added 2026-12-09, maintainer pointer)
 

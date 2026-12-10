@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-10 |
-| Git HEAD | 8878794 |
+| Git HEAD | e20e5c8 |
 | Files tracked | 122 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 122 |
@@ -24,10 +24,10 @@ See [README](README.md) for the verification procedure.
 - [x] `src/assetman.cpp` `fd156396d2a83648` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
-- [x] `src/boss.cpp` `66b3e1aef315efbf` — covered by t_boss
+- [x] `src/boss.cpp` `f10ec7deca99edbc` — covered by t_boss
 - [x] `src/boss.h` `727822c522dfc644` — covered by t_boss
-- [x] `src/bossdata.cpp` `c673a0723b32bcde` — covered by t_bossdata
-- [x] `src/bossdata.h` `163da63bd04405e0` — covered by t_bossdata
+- [x] `src/bossdata.cpp` `e0c9f46f39ef31f2` — covered by t_bossdata
+- [x] `src/bossdata.h` `ced8d935e72a38af` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
 - [ ] `src/color.h` `b24ca2504f97fa00`
@@ -37,11 +37,11 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `37189c1671f5486a` — covered by t_engine
-- [x] `src/engine.h` `8f773bbb1ed83c11` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `bfb46f5757d0489c`
+- [x] `src/engine.h` `b3aafd2c283e83ee` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `2d02579a8fe38503`
 - [ ] `src/engine_hw.h` `45e261e93f376366`
-- [x] `src/engine_sw.cpp` `d9610ba1c30b0408` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `240ed173c5efcfab` — covered by t_gamemixin
+- [x] `src/engine_sw.cpp` `260d3bf5b7f6e6aa` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.h` `2c9b667ab407a857` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
@@ -79,7 +79,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/menuitem.h` `4d3f07a93300a57b` — covered by t_menu
 - [x] `src/menumanager.cpp` `ee098d968c967064` — covered by t_menu
 - [x] `src/menumanager.h` `2dc722c339a62c28` — covered by t_menu
-- [x] `src/names.cpp` `6056a5413f7194e7` — covered by t_tables
+- [x] `src/names.cpp` `fa7d52a164d9a387` — covered by t_tables
 - [x] `src/names.h` `2fb985996841e507` — covered by t_tables
 - [x] `src/parseargs.cpp` `d4fa1a4d9aa0f9cf` — covered by t_parseargs
 - [x] `src/parseargs.h` `3f41edcb703df911` — covered by t_parseargs
@@ -94,7 +94,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
 - [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
-- [x] `src/sounds.h` `296f0081451d5a06` — covered by t_combatcues
+- [x] `src/sounds.h` `f008c829d50fa64c` — covered by t_combatcues
 - [ ] `src/sprtypes.h` `3bc9923633583b30`
 - [x] `src/statedata.cpp` `406688e893ab4afa` — covered by t_statedata
 - [x] `src/statedata.h` `6bc791e225d46ed0` — covered by t_statedata

@@ -350,6 +350,11 @@ namespace
                 LOGE("harpy attack_sound not SOUND_SCREAM_02");
                 return false;
             }
+            if (d.type == 0xb4 && d.attack_sound != SOUND_BOSS_ARACHINE_HISS)
+            {
+                LOGE("arachine attack_sound not SOUND_BOSS_ARACHINE_HISS");
+                return false;
+            }
         }
         return true;
     }

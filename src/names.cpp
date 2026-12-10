@@ -119,6 +119,8 @@ const NameValue kSounds[] = {
     _N(SOUND_ALIEN_04),
     _N(SOUND_MONSTER_01),
     _N(SOUND_MONSTER_07),
+    _N(SOUND_BOSS_ARACHINE_HISS),
+    _N(SOUND_BOSS_ARACHINE_HISS_ALT),
     _N(SOUND_COUNT),
 };
 

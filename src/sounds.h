@@ -80,5 +80,7 @@ enum SoundFx
     SOUND_ALIEN_04,       // beholder death alt candidate (alien_04.ogg, CC0 rubberduck 80-CC0-creature)
     SOUND_MONSTER_01,     // beholder pain alt candidate (monster_01.ogg, CC0 rubberduck 80-CC0-creature)
     SOUND_MONSTER_07,     // harpy pain voice (monster_07.ogg, CC0 rubberduck 80-CC0-creature)
-    SOUND_COUNT,          // total number of sounds
+    SOUND_BOSS_ARACHINE_HISS,     // arachine lunge hiss (bug_13.ogg, CC0 rubberduck 80-CC0-creature-2)
+    SOUND_BOSS_ARACHINE_HISS_ALT, // arachine hiss alt (bug_12.ogg, CC0 rubberduck 80-CC0-creature-2)
+    SOUND_COUNT,                  // total number of sounds
 };
