@@ -22,6 +22,7 @@
 #include <string>
 #include <set>
 #include <unordered_map>
+#include <utility>
 #include <memory>
 #include "actor.h"
 #include "map.h"
@@ -193,13 +194,17 @@ public:
     void scheduleFx(const int effectID, const int tileX, const int tileY, const int ticks);
     const std::vector<pendingFx_t> &pendingFx() const { return m_pendingFx; }
     void tickFx();
-    // B2 secret-proximity shimmer (feedback-cues-skip-notes.md §4): dim
-    // FX_KEY_GLOW motes breathe in-phase on the unopened cells sharing a
-    // secret attr (0x40-4f) while the player stands near any cell of that
-    // attr group. The shared attr value IS the trigger-to-passage link, so
-    // one pulse across the group draws the relation; opened secrets
-    // clearAttr() themselves and stop hinting.
-    void manageSecretShimmer(const uint32_t ticks);
+    // B2 secret hint cadence (docs/plans/secret-hint-cadence-plan.md,
+    // ruling 2026-12-09): when any cell of a secret attr (0x40-4f) group
+    // enters the view tile rect, the whole unopened group pulses once with
+    // in-phase FX_KEY_GLOW motes; the cue lasts at most 1 s (the motes'
+    // own ttl) and then stays silent for a random 5-25 s. The hint ends
+    // when the attr is removed (opened secrets clearAttr() themselves).
+    // @param ticks caller-owned gameplay tick clock (cooldowns decrement
+    // per call; the value itself is unused)
+    // @param viewTiles current view tile rect (left/top inclusive,
+    // right/bottom exclusive)
+    void manageSecretShimmer(const uint32_t ticks, const fxView_t &viewTiles);
     void getFxToDraw(const fxView_t &view, const bool front,
                      std::vector<fxDraw_t> &out) const;
     static CGame *getGame();
@@ -279,6 +284,8 @@ private:
     std::vector<CBoss> m_bosses;
     std::vector<fx_t> m_fx;
     std::vector<pendingFx_t> m_pendingFx; // telegraph countdowns; not saved
+    std::vector<std::pair<uint8_t, int16_t>>
+        m_secretHints; // secret hint cooldowns (attr, ticks); not saved
     uint32_t m_fxTick = 0;                // free-running fx clock (poison aura); not saved
     CActor m_player;
     CMapArch *m_mapArch = nullptr;

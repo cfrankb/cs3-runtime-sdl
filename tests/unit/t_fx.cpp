@@ -21,6 +21,7 @@
 #include "../../src/boss.h"
 #include "../../src/bossdata.h"
 #include "../../src/actor.h"
+#include "../../src/attr.h"
 #include "../../src/game.h"
 #include "../../src/gamesfx.h"
 #include "../../src/gamestats.h"
@@ -658,4 +659,55 @@ bool test_fx_sheet_tail_scan()
     }
     std::filesystem::remove(path);
     return true;
+}
+
+bool test_fx_secret_hint()
+{
+    // B2 hint cadence (docs/plans/secret-hint-cadence-plan.md, ruling
+    // 2026-12-09): one pulse per in-view trigger, cue capped by the mote
+    // ttl, random 5-25 s silence, hint dies with the attr.
+    resetWorld();
+    g_game->getFx().clear();
+    CMap &map = CGame::getMap();
+    map.setAttr(3, 3, SECRET_ATTR_MIN); // two-cell secret group, one attr
+    map.setAttr(3, 4, SECRET_ATTR_MIN);
+    map.setAttr(1, 1, PASSAGE_ATTR_MIN); // non-secret: never hints
+    const fxView_t inView{0, 0, MAP_SIZE, MAP_SIZE};
+    const fxView_t offView{100, 100, 112, 112};
+
+    auto glowCount = []()
+    {
+        int n = 0;
+        for (const fx_t &fx : g_game->getFx())
+            if (fx.effectID == FX_KEY_GLOW)
+                ++n;
+        return n;
+    };
+
+    // in view: the whole group pulses exactly once
+    g_game->manageSecretShimmer(1, inView);
+    if (!checkEq(glowCount(), 2, "hint pulse motes"))
+        return false;
+    // further in-view calls inside the 5-25 s cooldown: no re-spawn
+    g_game->manageSecretShimmer(2, inView);
+    if (!checkEq(glowCount(), 2, "hint cooldown no-respawn"))
+        return false;
+    // attr removed: live motes die immediately and the cooldown entry is
+    // purged too (proven by the immediate re-pulse below)
+    map.setAttr(3, 3, 0);
+    map.setAttr(3, 4, 0);
+    g_game->manageSecretShimmer(3, inView);
+    if (!checkEq(glowCount(), 0, "hint dies with attr"))
+        return false;
+    map.setAttr(5, 5, SECRET_ATTR_MIN);
+    g_game->manageSecretShimmer(4, inView);
+    if (!checkEq(glowCount(), 1, "hint repulse after attr purge"))
+        return false;
+    // forced cooldown expiry (worst case 599 ticks) + still in view:
+    // the group pulses again
+    for (uint32_t i = 0; i < 601; ++i)
+        g_game->manageSecretShimmer(5 + i, offView);
+    g_game->getFx().clear();
+    g_game->manageSecretShimmer(700, inView);
+    return glowCount() == 1;
 }

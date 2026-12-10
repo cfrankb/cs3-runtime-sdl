@@ -33,7 +33,7 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | A2 locked-door deny — `CGame::move()` blocked path | red-cell blink + `SOUND_DOOR_BUMP` (`bfh1_wood_hit_02.ogg`, CC0) + `FX_KEY_GLOW` mote over the door (sheeted 2026-12-07) | — | confirmed 2026-12-07 (`drawKeys()` HUD-slot pulse open, §4) |
 | Treasure pickups (scrolls/potions/stars/heart) — `consume()`/`playTileSound()` | `SOUND_BONUS` (`bonus.ogg`) default for `FLAG_TREASURE`; chest/amulet/diamond/fruit keep their mappings; no fx (sparkle reserved for passages/secrets) | — | confirmed 2026-12-07 |
 | Player hit (monster contact/trap/crusher/fire) — `addHealth()` hurt branch | `SOUND_OUCHFAST` + `FX_IMPACT_RING` at player tile, i-frame-gated; water/swamp wading passes `hitRing=false` | — | confirmed 2026-12-07 (incl. `tickFx` index-iteration hardening) |
-| B2 secret-proximity shimmer — `CGameMixin::stepGamePlay()` → `CGame::manageSecretShimmer()` | dim `FX_KEY_GLOW` motes breathe in-phase on every unopened cell sharing a secret attr value (0x40-4f) while the player is within 4 tiles of any of them; opened groups `clearAttr()` and go quiet | — | confirmed 2026-12-07 |
+| B2 secret hint cadence — `CGameMixin::stepGamePlay()` → `CGame::manageSecretShimmer()` | retuned per maintainer ruling 2026-12-09 (secret-hint-cadence-plan.md): dim `FX_KEY_GLOW` motes pulse once in-phase on every unopened cell sharing a secret attr value (0x40-4f) when a group cell scrolls into the view tile rect; cue ≤ 1 s (mote ttl), random 5–25 s silence before the next pulse, hint dies with `clearAttr()` | — | automated `test_fx_secret_hint`; playtest open |
 | Low health — `EngineHW::drawScreen()` red-breath block | dim red screen pulse (~1 Hz, alpha 25↔55) at ≤ ¼ `maxHealth()`, god-mode/death opt-out; draw-time wall-clock phase, zero serialized state; SW backend skipped by map-editor-only ruling | — | confirmed 2026-12-07 |
 
 ## 2. `sfx.png` sheet pass — DONE 2026-12-06
@@ -209,6 +209,11 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
       shimmer — the whole attr group (trigger cell and passage walls
       together) breathes in-phase dim `FX_KEY_GLOW` from ~4 tiles out;
       opening silences the group; motes read as hints not a beacon.
+      (RETIRED 2026-12-09 by the cadence ruling below.)
+- [ ] Manual playtest (cadence retune 2026-12-09): the B2 shimmer breathes
+      once when the wall scrolls into view, goes dark within 1 s, stays
+      silent 5-25 s before any repeat; opening the secret stops everything
+      immediately.
 - [x] Manual playtest (new 2026-12-07, confirmed 2026-12-07): take damage
       down to ≤ ¼ health —
       dim red breath over the screen (~1 Hz), subtle enough to read the

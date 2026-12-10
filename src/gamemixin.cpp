@@ -422,7 +422,11 @@ void CGameMixin::stepGamePlay(const uint8_t *joyState)
         game.manageMonsters(m_ticks);
         game.manageBosses(m_ticks);
         game.manageSpawns(m_ticks);
-        game.manageSecretShimmer(m_ticks);
+        // B2 hint cadence: the mixin's own camera gives the tile rect, so
+        // HW and SW paths get the identical game-side trigger.
+        const viewGeometry_t vg = viewGeometry();
+        game.manageSecretShimmer(
+            m_ticks, fxView_t{vg.mx, vg.my, vg.mx + vg.viewCols, vg.my + vg.viewRows});
         game.tickFx();
         // P3 pixel transit (D30 R3): one visual step per tick, after the
         // manage* commits so a tick-T commit draws pxAt(1) in tick T.

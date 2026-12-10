@@ -27,3 +27,4 @@ bool test_fx_save_roundtrip();
 bool test_fx_sheet_meta();
 bool test_fx_poison_aura();
 bool test_fx_sheet_tail_scan();
+bool test_fx_secret_hint();

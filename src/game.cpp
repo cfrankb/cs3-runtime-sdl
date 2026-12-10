@@ -2134,61 +2134,92 @@ void CGame::tickFx()
 }
 
 /**
- * @brief B2 secret-proximity shimmer (feedback-cues-skip-notes.md §4)
+ * @brief B2 secret/passage hint cadence (docs/plans/secret-hint-cadence-plan.md)
  *
- * When the player stands within SECRET_SHIMMER_RANGE of any cell of a
- * secret attr group, every still-unopened cell of that group breathes a
- * dim FX_KEY_GLOW in lockstep: the shared attr value IS the
- * trigger-to-passage link, so one synchronized pulse across the cells
- * draws the relation without naming it. Opened groups clearAttr() and go
- * quiet. Refresh pass runs on the mote's own ttl cycle and skips cells
- * that already hold a live instance, so motes persist (no stacking) and
- * stay in phase; no RNG, replay/save safe.
+ * Maintainer ruling 2026-12-09: the hint pulses when a secret attr group
+ * (0x40-4f) scrolls into view, lasts at most 1 s (the FX_KEY_GLOW mote's
+ * own ttl) and does not repeat for a random 5-25 s. The hint ends when the
+ * attr is removed. Every unopened cell sharing the attr value pulses
+ * in-phase: the shared attr value IS the trigger-to-passage link. The
+ * cooldown table (m_secretHints) is runtime-only like m_pendingFx -- not
+ * saved, no ENGINE_VERSION impact; silence lengths come from the
+ * replay-safe gameplay rng.
  *
- * @param ticks the caller-owned gameplay tick clock
+ * @param ticks caller-owned gameplay tick clock (unused: cooldowns
+ * decrement once per call)
+ * @param viewTiles current view tile rect (left/top inclusive,
+ * right/bottom exclusive)
  */
-void CGame::manageSecretShimmer(const uint32_t ticks)
+void CGame::manageSecretShimmer(const uint32_t /*ticks*/, const fxView_t &viewTiles)
 {
     const fxData_t *glow = fxDataAt(FX_KEY_GLOW);
-    if (!glow || glow->ttl == 0 || (ticks % glow->ttl) != 0)
+    if (!glow || glow->ttl == 0)
         return;
-    constexpr int SHIMMER_RANGE = 4; // Chebyshev tiles
+    constexpr int HINT_SILENCE_MIN = 120; // 5 s at 24 Hz
+    constexpr int HINT_SILENCE_MAX = 600; // 25 s at 24 Hz (range() is exclusive)
     const attrMap_t &attrs = m_map.attrs();
-    const Pos p = m_player.pos();
-    // pass 1: which secret attr values are near the player at all
-    std::vector<uint8_t> near;
+
+    // maintenance: decrement cooldowns; an entry whose attr has no cells
+    // left in attrs (opened secrets clearAttr()) dies with it
+    for (size_t i = m_secretHints.size(); i-- > 0;)
+    {
+        const uint8_t attr = m_secretHints[i].first;
+        const bool cooled = --m_secretHints[i].second > 0;
+        const bool alive = std::any_of(attrs.begin(), attrs.end(),
+                                       [attr](const attrMap_t::value_type &e)
+                                       { return e.second == attr; });
+        if (!cooled || !alive)
+            m_secretHints.erase(m_secretHints.begin() + static_cast<ptrdiff_t>(i));
+    }
+    // a hint dies with its attr even mid-pulse: erase tile-placed KEY_GLOW
+    // motes whose cell no longer holds a secret attr. Motes on door cells
+    // are the A2 denial cue (cadence ruling out of scope), left to ttl.
+    for (size_t i = m_fx.size(); i-- > 0;)
+    {
+        const fx_t &fx = m_fx[i];
+        if (fx.effectID != FX_KEY_GLOW || fx.ox < 0 ||
+            RANGE(m_map.getAttr(static_cast<uint8_t>(fx.ox),
+                                static_cast<uint8_t>(fx.oy)),
+                  SECRET_ATTR_MIN, SECRET_ATTR_MAX))
+            continue;
+        if (getTileDef(m_map.at(fx.ox, fx.oy)).type == TYPE_DOOR)
+            continue;
+        m_fx.erase(m_fx.begin() + static_cast<ptrdiff_t>(i));
+    }
+
+    // trigger: a group pulses when a cell lands in the view tile rect and
+    // no cooldown entry gates it; cooldown (>=120) outlives the cue (ttl
+    // 24), so no per-cell "live" keep-alive refresh is needed
+    std::vector<uint8_t> pulse;
     for (const auto &entry : attrs)
     {
         const uint8_t attr = entry.second;
         if (!RANGE(attr, SECRET_ATTR_MIN, SECRET_ATTR_MAX))
             continue;
-        const Pos c = CMap::toPos(entry.first);
-        const int dx = std::abs(static_cast<int>(c.x) - static_cast<int>(p.x));
-        const int dy = std::abs(static_cast<int>(c.y) - static_cast<int>(p.y));
-        if (dx <= SHIMMER_RANGE && dy <= SHIMMER_RANGE &&
-            std::find(near.begin(), near.end(), attr) == near.end())
-            near.push_back(attr);
-    }
-    if (near.empty())
-        return;
-    // pass 2: pulse every cell sharing one of those attr values, whole
-    // group spawned in this same pass so the motes are in phase
-    for (const auto &entry : attrs)
-    {
-        if (std::find(near.begin(), near.end(), entry.second) == near.end())
+        if (std::find_if(m_secretHints.begin(), m_secretHints.end(),
+                         [attr](const std::pair<uint8_t, int16_t> &c)
+                         { return c.first == attr; }) != m_secretHints.end())
+            continue;
+        if (std::find(pulse.begin(), pulse.end(), attr) != pulse.end())
             continue;
         const Pos c = CMap::toPos(entry.first);
-        bool live = false;
-        for (const auto &fx : m_fx)
+        if (c.x >= viewTiles.left && c.x < viewTiles.right &&
+            c.y >= viewTiles.top && c.y < viewTiles.bottom)
+            pulse.push_back(attr);
+    }
+    for (const uint8_t attr : pulse)
+    {
+        // whole group spawned in this same pass so the motes are in phase
+        for (const auto &entry : attrs)
         {
-            if (fx.effectID == FX_KEY_GLOW && fx.ox == c.x && fx.oy == c.y)
-            {
-                live = true;
-                break;
-            }
-        }
-        if (!live)
+            if (entry.second != attr)
+                continue;
+            const Pos c = CMap::toPos(entry.first);
             spawnFx(FX_KEY_GLOW, c.x, c.y);
+        }
+        m_secretHints.emplace_back(
+            attr, static_cast<int16_t>(
+                      getRandom().range(HINT_SILENCE_MIN, HINT_SILENCE_MAX)));
     }
 }
 
