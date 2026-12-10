@@ -678,6 +678,63 @@ void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
     }
 }
 
+// combat-cues B3: pendingFx charge-glow lookups (parity gap 6, mirrors
+// EngineHW). pendingFx holds only the handful of live windups, so a linear
+// scan per sprite is fine.
+// ponytail: bucket by tile if windups ever get numerous.
+static const CGame::pendingFx_t *glowAtTile(const std::vector<CGame::pendingFx_t> &pending,
+                                            const int tx, const int ty)
+{
+    for (const CGame::pendingFx_t &p : pending)
+        if (p.glowColor != TELEGRAPH_NONE && p.glowCaster < 0 && p.tileX == tx && p.tileY == ty)
+            return &p;
+    return nullptr;
+}
+
+static const CGame::pendingFx_t *glowForBoss(const std::vector<CGame::pendingFx_t> &pending,
+                                             const int idx)
+{
+    for (const CGame::pendingFx_t &p : pending)
+        if (p.glowColor != TELEGRAPH_NONE && p.glowCaster == idx)
+            return &p;
+    return nullptr;
+}
+
+// charge glow (combat-cues B3, parity gap 6): additive re-blit of the
+// actor's own pixels onto the viewport (hw drawGlowBlit). The severity
+// colours mirror hw's texture colour mods: yellow (255,255,0) keeps R+G,
+// red (255,64,64) keeps R plus ~1/4 G/B. Blink period = remaining windup
+// ticks, so the pulse accelerates as the strike lands (hw alpha 0x80/0x30).
+void EngineSW::addGlowBlit(CFrame &bitmap, CFrame &sprite, const int x, const int y,
+                           const uint8_t color, const int ttl, const bool flipX)
+{
+    const uint32_t blink = (m_ticks / std::max(ttl, 1)) & 1 ? 0x80 : 0x30;
+    const int x0 = std::max(x, 0);
+    const int y0 = std::max(y, 0);
+    const int x1 = std::min(x + sprite.width(), getWidth());
+    const int y1 = std::min(y + sprite.height(), getHeight());
+    for (int py = y0; py < y1; ++py)
+    {
+        for (int px = x0; px < x1; ++px)
+        {
+            const uint32_t d = bitmap.at(px, py);
+            if ((d & 0xff000000) == 0)
+                continue; // keep transparent pixels clean
+            const int sxp = flipX ? x + sprite.width() - 1 - px : px - x;
+            const uint32_t s = sprite.at(sxp, py - y);
+            const uint32_t k = ((s >> 24) * blink) / 255; // source alpha x blink
+            if (!k)
+                continue; // transparent sprite pixels add nothing
+            const uint32_t addG = color == TELEGRAPH_YELLOW ? ((s >> 8) & 0xff) : (((s >> 8) & 0xff) >> 2);
+            const uint32_t addB = color == TELEGRAPH_YELLOW ? 0 : ((s & 0xff) >> 2);
+            const uint32_t r = std::min<uint32_t>(255, ((d >> 16) & 0xff) + (((s >> 16) & 0xff) * k) / 255);
+            const uint32_t g = std::min<uint32_t>(255, ((d >> 8) & 0xff) + (addG * k) / 255);
+            const uint32_t b = std::min<uint32_t>(255, (d & 0xff) + (addB * k) / 255);
+            bitmap.at(px, py) = (d & 0xff000000) | (r << 16) | (g << 8) | b;
+        }
+    }
+}
+
 void EngineSW::drawFx(CFrame &bitmap, const bool front, const int viewLeft, const int viewTop)
 {
     if (!m_fxSheet && !m_ctx.m_animz)
@@ -940,6 +997,15 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         if (!tile)
             continue; // BUG-C8 guard mirrors the tile pass
         drawActorSprite(bitmap, g, tile, sprite.x, sprite.y);
+        // charge glow (combat-cues B3, parity gap 6): windup tells pulse the
+        // shooter sprite (hw drawGlowBlit mirror)
+        if (const CGame::pendingFx_t *glow =
+                glowAtTile(m_game->pendingFx(), sprite.x >> 4, sprite.y >> 4))
+        {
+            int px, py;
+            spritePxOrigin(g, sprite.x, sprite.y, px, py);
+            addGlowBlit(bitmap, *tile, px, py, glow->glowColor, glow->ticks);
+        }
     }
 
     // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
@@ -954,6 +1020,14 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         if (tile == nullptr)
             continue; // BUG-C8: bad animz/tile index; skip like base tiles
         drawActorSprite(bitmap, g, tile, sprite.x, sprite.y);
+        // charge glow (combat-cues B3, parity gap 6): special-case actors too
+        if (const CGame::pendingFx_t *glow =
+                glowAtTile(m_game->pendingFx(), sprite.x >> 4, sprite.y >> 4))
+        {
+            int px, py;
+            spritePxOrigin(g, sprite.x, sprite.y, px, py);
+            addGlowBlit(bitmap, *tile, px, py, glow->glowColor, glow->ticks);
+        }
     }
 
     drawFx(bitmap, true, g.fxLeft, g.fxTop);
@@ -983,9 +1057,12 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
     constexpr int MAX_HP_GAUGE = 64;
     constexpr int GRID_SIZE = 8;
 
-    // bosses are drawn on a 8x8 grid overlayed on top of the regular 16x16 grid
-    for (const auto &boss : m_game->bosses())
+    // bosses are drawn on a 8x8 grid overlayed on top of the regular 16x16
+    // grid; index iteration: the boss-list index keys charge-glow entries
+    const std::vector<CBoss> &bosses = m_game->bosses();
+    for (size_t bi = 0; bi < bosses.size(); ++bi)
     {
+        const CBoss &boss = bosses[bi];
         // don't process completed bosses
         if (boss.isDone())
             continue;
@@ -1047,6 +1124,12 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
                      COLOR_NOCHANGE,
                      nullptr,
                      draw.mirrored);
+            // charge glow (combat-cues B3, parity gap 6): skill windup /
+            // bullet muzzle cast (hw drawGlowBlit mirror, flip-respecting;
+            // addGlowBlit clips to the view itself)
+            if (const CGame::pendingFx_t *glow =
+                    glowForBoss(m_game->pendingFx(), static_cast<int>(bi)))
+                addGlowBlit(bitmap, frame, x, y, glow->glowColor, glow->ticks, draw.mirrored);
         }
 
         // skip drawing the healthbar and name

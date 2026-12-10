@@ -4,27 +4,27 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-05 |
-| Git HEAD | 7c99796 |
+| Date | 2026-12-10 |
+| Git HEAD | 8878794 |
 | Files tracked | 122 |
-| Covered by cs3-tests | 70 |
-| Verified items | 83 / 122 |
+| Covered by cs3-tests | 73 |
+| Verified items | 86 / 122 |
 
 See [README](README.md) for the verification procedure.
 
 ## src/
 
-- [x] `src/actor.cpp` `7059ecd113a0f4ef` — covered by t_actor, t_game_ai (testGhost)
+- [x] `src/actor.cpp` `a59549a50dafbd8c` — covered by t_actor, t_game_ai (testGhost)
 - [x] `src/actor.h` `61c61014becc8ed0` — covered by t_actor
 - [x] `src/ai_path.cpp` `b46f72c0f6387e6b` — covered by t_ai_path, t_actor
-- [x] `src/ai_path.h` `da876301799c3e4b` — covered by t_ai_path, t_actor
+- [x] `src/ai_path.h` `cea50ecaea62c5da` — covered by t_ai_path, t_actor
 - [x] `src/animator.cpp` `6f0d1fa637caf9ef` — covered by t_animator
 - [x] `src/animator.h` `f54e7cab488027bb` — covered by t_animator
 - [ ] `src/animzdata.h` `69dd22ca3d973aad`
 - [x] `src/assetman.cpp` `fd156396d2a83648` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
-- [x] `src/boss.cpp` `e4b30d3daa0944e2` — covered by t_boss
+- [x] `src/boss.cpp` `66b3e1aef315efbf` — covered by t_boss
 - [x] `src/boss.h` `727822c522dfc644` — covered by t_boss
 - [x] `src/bossdata.cpp` `c673a0723b32bcde` — covered by t_bossdata
 - [x] `src/bossdata.h` `163da63bd04405e0` — covered by t_bossdata
@@ -36,74 +36,74 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3`
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `5817d29065713c40` — covered by t_engine
-- [x] `src/engine.h` `8dd2cd193a67f88c` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `2e483c628216994e`
-- [ ] `src/engine_hw.h` `27b89a5a14f92aa1`
-- [x] `src/engine_sw.cpp` `16422d429a852c26` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `b4a4005164285ec0` — covered by t_gamemixin
+- [x] `src/engine.cpp` `37189c1671f5486a` — covered by t_engine
+- [x] `src/engine.h` `8f773bbb1ed83c11` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `bfb46f5757d0489c`
+- [ ] `src/engine_hw.h` `45e261e93f376366`
+- [x] `src/engine_sw.cpp` `d9610ba1c30b0408` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.h` `240ed173c5efcfab` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
-- [x] `src/game.cpp` `08b2fde04715f8fd` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `27a0f8d0a27b430d` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `191b28f031313e61` — covered by t_game_ai
+- [x] `src/game.cpp` `e587d54b4564f588` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `a85c23330dcd3370` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `a170141d4ac32644` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
 - [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `bc44bfc32ed9cc02` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `034c201b46ccfa50` — covered by t_runtime, t_gamemixin
-- [x] `src/gamesfx.cpp` `670acb178e026270` — covered by t_fx
-- [x] `src/gamesfx.h` `a8a13f5acd5c1089` — covered by t_fx
+- [x] `src/gamemixin.cpp` `ca3f34434eeb6fe7` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `f16f803d53cb83d5` — covered by t_runtime, t_gamemixin
+- [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
+- [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
-- [x] `src/gamestats.h` `db36a8378baf9128` — covered by t_gamestats
+- [x] `src/gamestats.h` `a222e7aa0bfc8d6b` — covered by t_gamestats
 - [x] `src/gameui.cpp` `00334bc49c514026` — covered by t_gameui
-- [x] `src/gameui.h` `6e986224ea513449` — covered by t_gameui
+- [x] `src/gameui.h` `846a0e2826e0a3f1` — covered by t_gameui
 - [ ] `src/isprite.h` `4207150543c2d9f5`
 - [ ] `src/joyaim.h` `4e7e7f88cf5c0e02`
 - [x] `src/layer.cpp` `7e9d13c49baa8dfc` — covered by t_map*
-- [x] `src/layer.h` `5b326b8fb740de7a` — covered by t_map*
+- [x] `src/layer.h` `81babadc3ef344c7` — covered by t_map*
 - [x] `src/layerdata.cpp` `ac81acaf0a834d9f` — covered by t_tables
 - [x] `src/layerdata.h` `bf205d3921bb6b67` — covered by t_tables
 - [x] `src/level.cpp` `cf0211482c836b0f` — covered by t_level
 - [x] `src/level.h` `874516f8070fd532` — covered by t_level
 - [x] `src/logger.cpp` `8a953cf4a6759361` — covered by t_logger
 - [ ] `src/logger.h` `675db989f5a0c1a1` — covered by t_logger
-- [ ] `src/main.cpp` `bf14b7a079521e26`
+- [ ] `src/main.cpp` `4a76f1393ea433a5`
 - [x] `src/map.cpp` `48f1a503646865d5` — covered by t_map*, t_runtime
-- [x] `src/map.h` `8db233e8a83c33f7` — covered by t_map*, t_runtime
+- [x] `src/map.h` `00cfce416c900982` — covered by t_map*, t_runtime
 - [x] `src/maparch.cpp` `98605da56ae8827d` — covered by t_maparch_*
-- [x] `src/maparch.h` `9c6b979a896e52b2` — covered by t_maparch_*
+- [x] `src/maparch.h` `a2df2ee79555b442` — covered by t_maparch_*
 - [x] `src/menu.cpp` `8595b0b453d98e44` — covered by t_menu
-- [x] `src/menu.h` `f4cf9a46341c10c7` — covered by t_menu
+- [x] `src/menu.h` `c1458edfc86907b3` — covered by t_menu
 - [x] `src/menuitem.cpp` `58a52b5b43909d52` — covered by t_menu
-- [x] `src/menuitem.h` `55e29074aba864ae` — covered by t_menu
+- [x] `src/menuitem.h` `4d3f07a93300a57b` — covered by t_menu
 - [x] `src/menumanager.cpp` `ee098d968c967064` — covered by t_menu
 - [x] `src/menumanager.h` `2dc722c339a62c28` — covered by t_menu
-- [x] `src/names.cpp` `872f81a7ee3aab6f` — covered by t_tables
-- [x] `src/names.h` `4abc4fbcaaecaa2a` — covered by t_tables
+- [x] `src/names.cpp` `6056a5413f7194e7` — covered by t_tables
+- [x] `src/names.h` `2fb985996841e507` — covered by t_tables
 - [x] `src/parseargs.cpp` `d4fa1a4d9aa0f9cf` — covered by t_parseargs
 - [x] `src/parseargs.h` `3f41edcb703df911` — covered by t_parseargs
 - [x] `src/randomz.cpp` `ec222ecf543375d2` — covered by t_randomz
 - [x] `src/randomz.h` `4e6d1464dd9a4607` — covered by t_randomz
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
-- [x] `src/recorder.h` `ea6d5a523969090a` — covered by t_recorder
+- [x] `src/recorder.h` `16513a70886eb992` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `5e388abaaf95b9e9` — covered by t_runtime
-- [x] `src/runtime.h` `f90511f372e0a09a` — covered by t_runtime
+- [x] `src/runtime.cpp` `86e26e463eee38ef` — covered by t_runtime
+- [x] `src/runtime.h` `2a16b2a58ff0093d` — covered by t_runtime
 - [ ] `src/scopeguard.h` `e63e098021991a44`
-- [ ] `src/sfx_private.h` `48082bdcfba1fb6e`
-- [ ] `src/sfx_public.h` `e4f24fc78880f557`
+- [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
+- [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
-- [ ] `src/sounds.h` `ac00a2436762f36c`
+- [x] `src/sounds.h` `296f0081451d5a06` — covered by t_combatcues
 - [ ] `src/sprtypes.h` `3bc9923633583b30`
 - [x] `src/statedata.cpp` `406688e893ab4afa` — covered by t_statedata
 - [x] `src/statedata.h` `6bc791e225d46ed0` — covered by t_statedata
 - [x] `src/states.cpp` `e224af3f495c6aa0` — covered by t_states, t_stateparser
 - [x] `src/states.h` `62a6fd1786ae028c` — covered by t_states, t_stateparser
-- [ ] `src/steam_helper.cpp` `18782318f261ad20`
+- [ ] `src/steam_helper.cpp` `10e44ceb6ff5d571`
 - [ ] `src/steam_helper.h` `342510a577baecdd`
 - [x] `src/strhelper.cpp` `742d1a46a9649a36` — covered by t_strhelper
-- [x] `src/strhelper.h` `faa42b2398e7575a` — covered by t_strhelper
+- [x] `src/strhelper.h` `0d78453b625ad414` — covered by t_strhelper
 - [ ] `src/summary.h` `1ffe8d997dfe07f3`
 - [ ] `src/theme.h` `cac18f341241b32f`
 - [x] `src/tilesdata.cpp` `6da61cc63267b22b` — covered by t_tables
@@ -112,18 +112,18 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/tilesdebug.h` `3c82e45296d77958`
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e`
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400`
-- [ ] `src/tileset_tex.h` `bd3fbed9186d7742`
+- [ ] `src/tileset_tex.h` `0073af0fa470993b`
 
 ## src/shared/
 
 - [x] `src/shared/FileMem.cpp` `55057ac122fe2b22` — covered by t_ifile
-- [x] `src/shared/FileMem.h` `1ed3f6247872ab7b` — covered by t_ifile
+- [x] `src/shared/FileMem.h` `c6a599b20136d945` — covered by t_ifile
 - [x] `src/shared/FileWrap.cpp` `7e19cdc6b9ec0dcd` — covered by t_ifile, t_recorder
 - [x] `src/shared/FileWrap.h` `979cc0c4d7b65267` — covered by t_ifile, t_recorder
 - [x] `src/shared/Frame.cpp` `50e5d2af9c0278dc` — covered by t_frame, t_frameset
 - [x] `src/shared/Frame.h` `8f36eea27a514d0f` — covered by t_frame, t_frameset
 - [x] `src/shared/FrameSet.cpp` `d6aa64a05d2706d6` — covered by t_frameset
-- [x] `src/shared/FrameSet.h` `c2ad06019dee15a3` — covered by t_frameset
+- [x] `src/shared/FrameSet.h` `a8f8a79cbc917e70` — covered by t_frameset
 - [x] `src/shared/IFile.h` `ffac8b69a6de4d72` — covered by t_ifile
 - [x] `src/shared/ISerial.h` `8bbb96943065cc61` — covered by t_ifile
 - [x] `src/shared/PngMagic.cpp` `8c644ec38f8f4962` — covered by t_pngmagic

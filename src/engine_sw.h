@@ -159,6 +159,9 @@ public:
     void plotLine(CFrame &bitmap, int x0, int y0, const int x1, const int y1, const Color color);
     void tintTelegraphTile(CFrame &bitmap, const int tx, const int ty, const int viewLeft, const int viewTop,
                            const uint8_t color);
+    // charge-glow additive re-blit (parity gap 6, mirrors EngineHW::drawGlowBlit)
+    void addGlowBlit(CFrame &bitmap, CFrame &sprite, const int x, const int y,
+                     const uint8_t color, const int ttl, const bool flipX = false);
     CFrame *tile2Frame(const uint16_t tileID);
     // player frame + tints, drawn from the player actor (P0 identity detach)
     CFrame *player2Frame(ColorMask &colorMask, std::unordered_map<uint32_t, uint32_t> *&colorMap);

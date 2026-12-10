@@ -1,0 +1,330 @@
+# Combat Cues — Implementation Plan (monsters & bosses)
+
+Status: **TRACK A SHIPPED 2026-12-09** (sounds: ids 1–10 + Beholder ray,
+voice table, death/hatch/contact hooks, boss pain/death with b1 skip,
+Beholder ini row, `t_combatcues` suite; pain ids still deferred per §0).
+**TRACK B SHIPPED 2026-12-09** (`TelegraphColor` enum + `telegraphColorFor`
+picker in `gamesfx.h`; `fxDraw_t.telegraphColor`; `pendingFx_t` glow fields
++ `scheduleTell`; RED/YELLOW tile hints both renderers; V3/ghost pre-fire
+YELLOW tells (`MONSTER_TELL_LEAD = 8`); HW additive charge-glow re-blits
+for shooters and bosses with ttl-accelerating blink; SW glow shipped
+2026-12-10 via the parity plan §3.3 (`EngineSW::addGlowBlit`); `t_combatcues` severity/pipeline tests).
+**TRACK V FIRST SLICE SHIPPED 2026-12-10** (pvfx `status/target-mark`
+baked into `sfx.png` RED + our hue-rotate YELLOW derivative via
+`private_tools/sheet` config pass; telegraph marker loop replaces the
+rect placeholder in both renderers, rect kept as pre-bake-sheet fallback;
+`FX_TARGET_MARK` id insert shifts the `FX_SFX_*` block →
+`ENGINE_VERSION` 0x02010006 + trace golden regen; strikes and the rest
+of the slot table remain PLAN backlog). Date: 2026-12-09. Spun off
+from [additional-feedback-cues-exploration-plan.md](additional-feedback-cues-exploration-plan.md)
+(§2d/§2e tell design, §2f sound matrices, Decision Log rulings).
+Ledgers that bind this plan: [feedback-cues-skip-notes.md](feedback-cues-skip-notes.md),
+[hw-sw-cue-parity-plan.md](hw-sw-cue-parity-plan.md) (§3.3 blend helper).
+
+Three tracks; A and B are independent (either can ship alone), V
+supplies art for B:
+
+- **Track A — sounds** (monster deaths, egg hatch, species attacks,
+  boss attack/pain/death). No renderer changes.
+- **Track B — telegraph colors + glow** (yellow/red severity rule,
+  charge-glow on casters). No new sound ids.
+- **Track V — vfx supply** (PVFX Foundry CC0 pack → marker art, skill
+  strike fx, death poofs). Rides Track B; art/bake phase.
+
+No `ENGINE_VERSION` bump anywhere: nothing here adds, removes, or
+retypes a `CActor`/`CMap`/`CLayer` member; `m_pendingFx` is runtime-only
+"not saved" (`game.h:281`), `fxDraw_t` is a per-frame view struct
+(`gamesfx.h:167`), and all asset/ini/cfg growth is append-only.
+
+---
+
+## 0. Ground truth (verified 2026-12-09)
+
+| Fact | Site |
+|------|------|
+| Sound uid = `[sounds]` line index + 1 (`m_sound->add(name, i + 1)`) | `runtime.cpp:1555-1563` |
+| Enum `SoundFx` starts `SOUND_NONE=0`; last id `SOUND_WEIRD_05`; `SOUND_COUNT` sentinel | `sounds.h:21-62` |
+| Parallel name table `_N(SOUND_*)` (used by boss ini `resolveSound`, `bossdata.cpp:654`) | `names.cpp:60-102` |
+| Sound files live in `setup/data/sounds/`, path built as `sounds/<file>` | `runtime.cpp:1559` |
+| Monster contact hit on player = `addHealth(def.health)` | `game_ai.cpp` handleMonsterV3 (2 sites), handleDrone (1 site) |
+| `addHealth` damage lands only when `hp<0 && !S_GOD_MODE_TIMER && S_PLAYER_HURT==HurtNone` | `game.cpp:1152-1171` |
+| **Mobs have no HP**: the only mob damage edge is `blastRadius` instant-kill (`deletedMonsters.emplace(id); spawnFx(FX_SFX_EXPLOSION0…)` — silent today) | `game_ai.cpp:920-932` |
+| Egg → babydragon swap | `handleEgg`, `game_ai.cpp:966-990` |
+| V3/ghost shooter gate (deterministic): `def.bullet && def.rate && ticks % def.rate == 0` → `spawnBullet` | `game_ai.cpp:616-625` |
+| Boss bullet cast (`playSound(bd->attack_sound)` already wired) | `handleBossBullet`, `game_ai.cpp:180-218` |
+| Boss SKILL_FX cast: `scheduleFx(effectId, player tile, telegraphTtl)` + `playSound(attack_sound)` | `game_ai.cpp:369-380` |
+| Boss damage funnel (pain/death hook point): `CBoss::sustainDamage` → `justDied`; callers `game_ai.cpp:277,962` | `boss.cpp:388-403` |
+| Telegraph hint render: HW red `SDL_Color{255,0,0,64}` / SW `tintTelegraphTile` ×3/4 blend | `engine_hw.cpp:1189-1201`, `engine_sw.cpp:641-676` |
+| `pendingFx_t {effectId,tileX,tileY,ticks}`; expiry always `spawnFx` | `game.h:186-192`, `game.cpp:2060-2072` |
+| Telegraph entries emitted for **every** pendingFx in the front pass | `game.cpp:2222-2238` |
+| `m_bosses` never erased mid-level (only `clear()` in spawn/reset) → boss-list index is a stable handle | `game.cpp:827,1585` |
+| HW boss draw loop (glow host): `EngineHW::drawBossses` iterating `m_game->bosses()` | `engine_hw.cpp:1217-1229` |
+| HW actor draw: `gatherActors(...)` sprite loop in `drawViewPortDynamic` | `engine_hw.cpp:921-981` |
+
+**Finding that refines the §2f matrix:** mobs take no incremental
+damage — there is no player weapon in the runtime yet, and blast kills
+are instant. The **pain (hurt) column has no hook to attach to** and is
+deferred to a future combat phase; the hurt ids are *not* registered
+now (append-only lets them join later without breakage). Death sounds
+fire at the blast kill branch instead.
+
+---
+
+## Track A — sounds
+
+### A1. New ids (append-only; three parallel lists stay aligned)
+
+Append to `SoundFx` (before `SOUND_COUNT`), `kSounds[]` in
+`names.cpp`, and the `[sounds]` section of `setup/data/game.cfg` **in
+the same order**; copy the ogg into `setup/data/sounds/`.
+
+| # | id | file | source | status |
+|---|----|------|--------|--------|
+| 1 | `SOUND_INSECT_ATTACK` | `bug_02.ogg` | rubberduck 80-CC0-creature-SFX | maintainer pick |
+| 2 | `SOUND_TEDDY_ATTACK` | `eat_04.ogg` | same pack | maintainer pick |
+| 3 | `SOUND_OCTOPUS_ATTACK` | `alien_02.ogg` | same pack | maintainer pick |
+| 4 | `SOUND_MUSH_ATTACK` | `bug_04.ogg` | same pack | maintainer pick |
+| 5 | `SOUND_EGG_HATCH` | TBD (pick from 80-CC0 pack: `cute_0x`/`misc_0x`/`burble`) | same pack | needs pick |
+| 6 | `SOUND_MON_DIE_SM` | TBD (`die`-ish rubberduck file) | same pack | needs pick |
+| 7 | `SOUND_MON_DIE_MD` | TBD | same pack | needs pick |
+| 8 | `SOUND_MON_DIE_HV` | `bfh1_hit_07.ogg` + growl layer, or single file | bfh1 pack | needs pick |
+| 9 | `SOUND_BOSS_HURT` | `monster.9.ogg` (1.24 s / −18.5 dB, starninjas) | local | proposed |
+| 10 | `SOUND_BOSS_DIE` | Breviceps 466830 + `slam_03.ogg` layer, or single | hunt + local | needs pick |
+| 11 | ~~`SOUND_BOSS_GHOST_MOAN`~~ | — | — | **⚖ withdrawn 2026-12-09: boss b1 stays silent until further notice (maintainer ruling)** |
+| 12 | `SOUND_BOSS_HARPY_SCREECH` | CC0 bird-screech hunt | online | needs hunt |
+| 13 | `SOUND_BOSS_BEHOLDER_RAY` | kenney `laser1-9` (Digital Audio, CC0) | local | proposed |
+| 14 | `SOUND_BOSS_ARACHINE_HISS` | CC0 insect-scuttle hunt | online | needs hunt |
+
+Proposed-species attack rows (`SOUND_SKELETON_ATTACK` ← `monster_06`,
+BABYDRAGON ← `roar_03`, DEICO ← `grunt_02`, LUTIN ← `cute_01`, MANKA ←
+`ooh` (barking_01 rejected), YAHOO ← `troll_03`, YIGA ← `scream_02`,
+ZOMBIE ← `burble_01`, WHTEWORM ← `burble_02`, ETURTLE ← `grunt_04`)
+join this table only after the maintainer confirms each pick. Ghost mob
+and boss b1: no ids (ruled silent until further notice 2026-12-09).
+
+### A2. Static tile→sound table (game_ai.cpp)
+
+```cpp
+// species voice table (docs/plans/combat-cues-implementation-plan.md A2)
+struct monsterVoice_t { uint16_t tileID; int attack; int die; };
+static constexpr monsterVoice_t g_monsterVoices[] = {
+    {TILES_INSECT1,  SOUND_INSECT_ATTACK,  SOUND_MON_DIE_SM},
+    {TILES_TEDDY93,  SOUND_TEDDY_ATTACK,   SOUND_MON_DIE_MD},
+    /* …confirmed rows only; missing entry = SOUND_NONE */
+};
+```
+
+Linear scan (≤16 entries) via `monsterVoiceFor(tileID)`; species with no
+entry stay silent, so rows confirm independently. No TileDef change.
+
+### A3. Hooks (4 edits, all in game_ai.cpp / boss.cpp)
+
+1. **Death**: in `blastRadius` mob kill branch (`game_ai.cpp:920-932`),
+   before the `spawnFx`, `playSound(voice.die)` (skip when NONE; skip
+   `TILES_GHOST`). Barrel/icecube keep their existing sounds. When
+   Track V's death-poof bake lands, the voice table grows an `fxID`
+   column and the hardcoded `FX_SFX_EXPLOSION0` picks per tier.
+2. **Egg hatch**: at the `handleEgg` swap (`game_ai.cpp:976+`),
+   `playSound(SOUND_EGG_HATCH)`.
+3. **Species attack**: make `addHealth` return `bool` ("damage landed",
+   the HurtNone/god-mode/closure gate at `game.cpp:1152-1165` is already
+   the single choke point); at the 3 contact sites call
+   `if (addHealth(def.health)) playSound(voice.attack);`. Void-callers
+   unaffected (bool return is source-compatible everywhere).
+4. **Boss pain/death**: inside `CBoss::sustainDamage` (`boss.cpp:388`):
+   death → `CGame::getGame()->playSound(SOUND_BOSS_DIE)`; hurt →
+   `SOUND_BOSS_HURT` **only on state transition into Hurt** (test
+   `m_state != Hurt` before `setState(Hurt)`), so the state machine
+   (`boss.cpp:284/317` recovery) rate-limits the ouch — no new fields.
+   **b1 (Ghost) exception**: "silent until further notice" covers
+   hurt/death too — one guard in the hooks: skip both sounds when the
+   boss's identity is b1 (`m_bossData` id/name check, no new member).
+
+### A4. Boss attack audio = pure ini data
+
+`attack_sound` is already resolved (`bossdata.cpp:654`) and played by
+both cast paths (`game_ai.cpp:379` SKILL_FX, `game_ai.cpp:210`
+bullets). Add `attack_sound SOUND_BOSS_BEHOLDER_RAY` etc. rows to
+`setup/data/bosses/bosses.ini` for the confirmed bosses. No code.
+
+---
+
+## Track B — telegraph colors + charge glow
+
+### B1. Severity-colored telegraphs (both renderers)
+
+- New shared enum in `gamesfx.h`:
+  `TELEGRAPH_NONE/RED/YELLOW` (uint8_t).
+- `fxDraw_t.telegraph: bool` → `telegraphColor: uint8_t`
+  (`gamesfx.h:174`); `pendingFx_t` gains `uint8_t glowColor` +
+  `int16_t glowCaster = -1` (runtime-only struct, `game.h:186`).
+- `scheduleFx` gains defaulted params
+  `(effectID, x, y, ticks, color = TELEGRAPH_RED, caster = -1)` —
+  existing boss callsites unchanged except the color pick.
+- Color pick at the SKILL_FX schedule site (`game_ai.cpp:373`):
+  `static constexpr int TELEGRAPH_RED_DAMAGE = 12;`
+  `sk.damage >= TELEGRAPH_RED_DAMAGE ? RED : YELLOW` — lightning (16)
+  and meteor (24) land red, others yellow (ruling 2026-12-09).
+- `getFxToDraw` telegraph emit (`game.cpp:2222-2238`): copy
+  `p.glowColor` (default RED when unset).
+- The colored **rect placeholder ships first**; Track V's
+  `status/target-mark` bake replaces it with marker art behind the same
+  enum (renderer keeps the rect path until the fx id exists).
+- HW (`engine_hw.cpp:1199`): `SDL_Color{255,255,0,64}` vs
+  `{255,0,0,64}` from the enum. SW (`engine_sw.cpp:643`):
+  `tintTelegraphTile` gains a color param; yellow keeps R,G and drops B
+  by ¼ (mirror the ×3/4 form). `grep bool telegraph` for the two
+  aggregate-init sites (`game.cpp:2219`, `:2236`) — positional init
+  breaks loudly at compile.
+
+### B2. Tell-only pendingFx (monster pre-fire, YELLOW)
+
+- `scheduleTell(tileX, tileY, ticks, color, caster)` pushes
+  `effectId = -1`; `tickFx` spawn becomes
+  `if (m_pendingFx[i].effectId >= 0) spawnFx(…)` (erase already runs).
+  The existing telegraph emit then pulses the shooter tile for free —
+  accepted side effect (yellow sheet under the windup monster).
+- V3/ghost windup (`game_ai.cpp:616-625`): before the fire gate, when
+  `def.bullet && def.rate > MONSTER_TELL_LEAD &&
+  ticks % def.rate == def.rate - MONSTER_TELL_LEAD` →
+  `scheduleTell(actor.x(), actor.y(), MONSTER_TELL_LEAD, YELLOW, -1)`.
+  `static constexpr int MONSTER_TELL_LEAD = 8;` (24 Hz ticks ≈ ⅓ s).
+  Deterministic — recorder-safe. Babydragon launch *sound* stays silent
+  (§4 ruling); the visual tell is new scope and ships.
+
+### B3. Caster glow
+
+- Query API on `CGame`:
+  `uint8_t glowForPos(int16_t x, int16_t y) const` (monster entries,
+  `glowCaster == -1`) and `uint8_t glowForBoss(size_t i) const`
+  (entries whose `glowCaster == i`); both scan `m_pendingFx` (≤ a
+  handful of entries).
+- **HW monsters** (`drawViewPortDynamic` sprite loop, host
+  `engine_hw.cpp:978`): after the normal blit, if `glowForPos`, second
+  blit of the same texture with `SDL_BLENDMODE_ADD`,
+  `SDL_SetTextureColorMod(yellow)`, alpha = `0x40 + 0x40 *
+  (((m_ticks / std::max(pendingTtl, 1)) & 1))` — blink; restore blend
+  mode after (~8 lines, mirrors the HUD key pattern at
+  `engine_hw.cpp:893-906`).
+- **HW bosses** (`drawBossses`, `engine_hw.cpp:1217+`): same pass keyed
+  by `glowForBoss(i)`; red entries get the accelerating ramp
+  (blink period shrinks as ttl→0), yellow flat.
+- **Boss bullet casts**: RNG-gated (`game_ai.cpp:356`), so no pre-glow
+  is possible — glow starts at cast: `scheduleTell(-1 tile…, 6 ticks,
+  YELLOW, bossIdx)` with `effectId = -1` (guard the tile emit when
+  `tileX < 0` in `getFxToDraw`). Reads as a muzzle flash.
+- **SW**: glow needs the shared per-pixel `blendColor` helper the
+  parity plan §3.3 already schedules. Land SW glow with that work;
+  until then SW shows the tile telegraph only (it already does — B1/B2
+  make it colored). Add a glow-parity row to the parity plan §2.
+
+---
+
+## Assets & licenses
+
+- Copy chosen files from `/home/cfrankb/medias/cc0_sounds/` (80-CC0-
+  creature-SFX, bfh1, starninjas, kenney_digital-audio packs) into
+  `setup/data/sounds/`.
+- Add a pack entry for **80-CC0-creature-SFX** (rubberduck,
+  opengameart.org/content/80-cc0-creature-sfx + …-2) to
+  `docs/ASSET_LICENSES.md` and `setup/legal/ASSET_LICENSES.md` — one
+  line per pack, then per-file rows like the existing `slam_01` entry.
+- Harpy screech / Arachine hiss / boss-die hunt: CC0-only candidates,
+  log URL + license at pickup (reject CC-BY/NC regardless of "free").
+
+## Track V — VFX supply: PVFX Foundry 1.2 (added 2026-12-09, maintainer pointer)
+
+Source: `/home/cfrankb/toolkit/gcc/private_tools/sheet/data/
+pvfx-foundry-thirteen-spritesheets/` — 253 effects, 17 families, per
+effect `lit|strict × grid|packed` sheets + exact-frame `manifest.json`,
+**CC0 asset scope** (LICENSE.txt; repo `arcanite24/pixel-vfx-studio`,
+MIT-credited pixelfx toolkit — pixels are CC0), palette `variants`
+carry same-frame alternate colors.
+
+Slots in this plan (and one shipped suppression) that map 1:1:
+
+| Cue slot | Today | pvfx effect (`family/effect`) |
+|----------|-------|-------------------------------|
+| Telegraph target-tile marker (`"no marker art yet"` red rect, `engine_hw.cpp:1191`, `engine_sw.cpp:641`) | placeholder rect | `status/target-mark` (68 px loop, centered pivot); **yellow/red telegraph colors ride the palette-variant mechanism** — the Track B enum picks which tint variant to bake |
+| METEOR / LIGHTNING_STRIKE cast fx (the two RED skills) | generic SKILL_FX rows | `fire/meteor-strike`, `lightning/lightning-strike` (also `fire-cast`/`lightning-cast` for the windup overlay on the caster) |
+| Caster charge-glow backdrop (Track B3 additive re-blit stays the floor) | re-blit only | optional upgrade: `arcane/arcane-cast` or `arcane/magic-circle` at the caster tile |
+| Mob blast-death fx (`FX_SFX_EXPLOSION0` for every species) | one generic | tier map: SM/MD `impacts/death-poof`, HV `impacts/ground-slam` or `crater-impact` |
+| `FX_POISON_AURA` (suppressed: "suppress until g_fxSheet_data covers them", `game.cpp` getFxToDraw) | no art | `status/poisoned` (CC0 — the "private assets land separately" note can retire) |
+| Egg hatch pop (Track A #5) | silent | `nature/sprout-burst` at the swap |
+
+Integration cost (the one non-free part): the engine's fx tables load
+frames from the `sfx.png` obLT metadata chunk / animz tileset
+(`gamesfx.h:180-182`), not from pvfx manifests. Ship a bake step (the
+maintainer's `private_tools/sheet` tooling is the natural host): select
+the handful of effects, flatten `grid` sheets into the runtime fx sheet
+tail, emit matching `g_fxData` rows (frame base/count, speed from
+manifest `duration_ms`, loop mode → `FX_REPEATABLE`, `impact_ms` → the
+skill `telegraphTtl` alignment knob). Per-effect framesets stay
+out-of-source until a sheet budget is agreed — start with
+`target-mark` + the two skill strikes (Track B's own art need), the
+rest is a ranked backlog.
+
+License bookkeeping: one pack entry in `docs/ASSET_LICENSES.md` +
+`setup/legal/ASSET_LICENSES.md` (CC0, pvfx.foundry 1.2.0, commit
+`11f9960`), then per-used-effect rows.
+
+### Track V first slice — SHIPPED 2026-12-10 (target-mark)
+
+- The pack has **no palette `variants` on `status/target-mark`** (the
+  table's "ride the variant mechanism" premise was wrong for this
+  effect): the YELLOW row is our hue-rotate derivative,
+  `pvfx_gathering/target_mark_yellow.png`, baked alongside the CC0 base
+  RED row. Both rows are one ident with layers, so `sfx_private.h`
+  carries `FX_TARGET_MARK_{RED,YELLOW}_BASEID/_FRAMES` (16 frames,
+  68 px, renderer animates at `m_ticks >> 2` ≈ 60 ms/frame).
+- `sheet` slices pvfx grid sheets natively with `:68,68@16` (row-major,
+  matches the manifest frame order) — no pre-flatten step needed.
+- The marker is renderer-only sprite data (drawn from the Track B
+  telegraph draw entries); the inserted `g_fxData` row exists solely to
+  keep the table parallel with the generated `Fx` ids and is never
+  spawned. Like 0x02010003/4/5, the id shift bumped `ENGINE_VERSION`
+  and required `TRACE_REGEN=1` golden rewrites (tile trace verified
+  byte-identical across the regen).
+- **Strikes deferred**: swapping METEOR/LIGHTNING_STRIKE to pvfx art
+  changes frame counts (8→26, 6→18) and canvas scale, so the authored
+  `data/fx/METEOR.json` / `LIGHTNING_STRIKE.json` hitbox frame windows
+  must be re-authored and the sheet-budget agreed — maintainer eye-test
+  gate before that bake.
+
+## Verification (required before "verified")
+
+1. `cmake -B build && cmake --build build` then `ctest --test-dir build`
+   (all suites, tracks B and V change shared headers — build everything).
+2. New suite `tests/unit/t_combatcues.cpp` (add via `bin/refresh.py` +
+   `cmake --build build`), smallest checks that fail if wiring breaks:
+   - `[sounds]` cfg line count == `SOUND_COUNT - 1` and `kSounds[]`
+     length == `SOUND_COUNT` — the three-list alignment is the only
+     thing that can silently shift a uid.
+   - `TELEGRAPH_RED_DAMAGE` picker: 24/16 → RED, 10/9/5 → YELLOW.
+3. Playtest lap: skeleton blast death = HV thud; egg hatch pop; insect
+   chirp on touch (once per i-frame window); meteor lands on a RED tile
+   with the boss red-blinking; V3 shooter tile blinks yellow ~⅓ s
+   before every shot; ghost stays fully silent.
+4. Compliance docs: flip the relevant `docs/compliance/` open items and
+   refresh module SHA256 rows **after** tests pass, never before.
+
+## Explicitly out of scope
+
+- Monster pain/hurt ids (no damage source exists yet — see §0 finding).
+- Ghost mob and ghost **boss b1** (ruled fully silent until further
+  notice 2026-12-09 — attack, hurt and death all exempted).
+- babydragon fireball launch sound (skip-notes §4 ruling stands).
+- Per-actor sprite color-mod channel (glow uses the additive re-blit,
+  not a new renderer surface).
+- HUD slot pulse (N5, parked).
+- Secret/passage hint cadence (ruling 2026-12-09) — own plan:
+  [secret-hint-cadence-plan.md](secret-hint-cadence-plan.md).
+
+## Open questions before code
+
+1. Confirm the 10 proposed attack files (or keep rows silent until ear-tested).
+2. Egg-hatch, `SOUND_MON_DIE_*`, `SOUND_BOSS_DIE` file picks.
+3. `MONSTER_TELL_LEAD = 8` ticks — taste knob.
+4. Track V first-bake list — proposed: `status/target-mark` +
+   `fire/meteor-strike` + `lightning/lightning-strike` (Track B's own
+   art need); confirm before the bake step is built.

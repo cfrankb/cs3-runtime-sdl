@@ -445,6 +445,44 @@ bool test_gamemixin_primitives()
     return true;
 }
 
+// --- combat-cues parity gap 6: software charge-glow re-blit -----------------
+bool test_gamemixin_glow_blit()
+{
+    TestRuntime rt;
+    installFixture(rt);
+    rt.setWidth(64);
+    rt.setHeight(64);
+    rt.ticks() = 0; // blink low phase (0x30): add = c * 48 / 255
+    CFrame sprite(2, 1);
+    sprite.fill(0x00000000);
+    sprite.at(0, 0) = 0xffe0c040;
+    CFrame bmp(64, 64);
+
+    // yellow keeps R+G and drops B
+    bmp.fill(0xff000000);
+    rt.sw().addGlowBlit(bmp, sprite, 0, 0, TELEGRAPH_YELLOW, 8);
+    if (px(bmp, 0, 0) != 0xff2a2400) // 224*48/255=42, 192*48/255=36
+        return fail("glow yellow add");
+    if (px(bmp, 1, 0) != 0xff000000) // transparent sprite pixel leaves dst
+        return fail("glow transparent src");
+
+    // red keeps R plus ~1/4 G/B; flipX samples the sprite mirrored
+    bmp.fill(0xff101010);
+    rt.sw().addGlowBlit(bmp, sprite, 0, 0, TELEGRAPH_RED, 8, true);
+    if (px(bmp, 0, 0) != 0xff101010)
+        return fail("glow flipX transparent side");
+    if (px(bmp, 1, 0) != 0xff3a1913) // +224*48/255=42, +(192>>2)*48/255=9, +(64>>2)*48/255=3
+        return fail("glow red flipX add");
+
+    // saturating add with negative destination clip (flipX samples the
+    // opaque column into the visible pixel)
+    bmp.fill(0xffefffff);
+    rt.sw().addGlowBlit(bmp, sprite, -1, 0, TELEGRAPH_YELLOW, 8, true);
+    if (px(bmp, 0, 0) != 0xffffffff)
+        return fail("glow saturate");
+    return true;
+}
+
 // --- Phase E: tile/sprite -> frame routing ----------------------------------
 bool test_gamemixin_frames_routing()
 {
