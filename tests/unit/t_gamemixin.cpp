@@ -483,6 +483,52 @@ bool test_gamemixin_glow_blit()
     return true;
 }
 
+// --- hw-sw cue parity gap 4: shared blend helper -----------------------------
+bool test_gamemixin_blend_tint()
+{
+    TestRuntime rt;
+    installFixture(rt);
+    rt.setWidth(8);
+    rt.setHeight(8);
+    CFrame bmp(8, 8);
+
+    // telegraph parity: red 1/4 keeps the old tintTelegraphTile maths
+    bmp.fill(0xff804020);
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xff0000, 1, 4);
+    if (px(bmp, 0, 0) != 0xff9f3018) // (128*3+255)/4, (64*3)/4, (32*3)/4
+        return fail("blend red 1/4");
+
+    // yellow 1/4 keeps R+G
+    bmp.fill(0xff804020);
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xffff00, 1, 4);
+    if (px(bmp, 0, 0) != 0xff9f6f18)
+        return fail("blend yellow 1/4");
+
+    // low-health breath: white toward 0xc80000 at alpha 25/255
+    bmp.fill(0xffffffff);
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xc80000, 25, 255);
+    if (px(bmp, 7, 7) != 0xfff9e6e6) // (255*230+200*25)/255, 255*230/255
+        return fail("blend breath 25/255");
+
+    // door-deny blink: hw RED_BUMP = black toward red at 120/255
+    bmp.fill(0xff000000);
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xff0000, 120, 255);
+    if (px(bmp, 0, 0) != 0xff780000)
+        return fail("blend bump 120/255");
+
+    // transparent pixels stay clean; rect clipping must not crash off-view
+    bmp.fill(0x00abcdef);
+    rt.sw().blendTint(bmp, -2, -2, 12, 12, 0xff0000, 1, 4);
+    if (px(bmp, 0, 0) != 0x00abcdef)
+        return fail("blend transparent kept");
+    bmp.fill(0xffffffff);
+    rt.sw().blendTint(bmp, 6, -4, 12, 12, 0xff0000, 1, 4); // clipped right/top
+    if (px(bmp, 6, 0) != 0xffffbfbf || px(bmp, 7, 7) != 0xffffbfbf ||
+        px(bmp, 5, 7) != 0xffffffff)
+        return fail("blend rect clip");
+    return true;
+}
+
 // --- Phase E: tile/sprite -> frame routing ----------------------------------
 bool test_gamemixin_frames_routing()
 {

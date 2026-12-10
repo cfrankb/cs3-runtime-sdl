@@ -951,17 +951,11 @@ void EngineHW::drawViewPortDynamic()
                                               map->width(), map->height());
 
     // screen shake (feedback-cues phase 1, G1): deterministic offset from
-    // camera-clock parity -- no RNG, recorder/ctest determinism preserved
-    // (follows the SW shiftLEFT precedent)
+    // camera-clock parity (Engine::calcShake, shared with the SW pass)
     int sx = 0, sy = 0;
-    if (const int mag = m_game->statsConst().at(S_SHAKE_MAGNITUDE),
-        t = m_game->statsConst().at(S_SHAKE_TIMER);
-        t && mag)
-    {
-        const int clock = m_game->statsConst().at(S_TIME_TAKEN);
-        sx = mag * ((clock & 1) ? 1 : -1);
-        sy = mag * ((clock & 2) ? 1 : -1);
-    }
+    calcShake(m_game->statsConst().at(S_SHAKE_MAGNITUDE),
+              m_game->statsConst().at(S_SHAKE_TIMER),
+              m_game->statsConst().at(S_TIME_TAKEN), sx, sy);
     m_viewShakeX = sx;
     m_viewShakeY = sy;
 

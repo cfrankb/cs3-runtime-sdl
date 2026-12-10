@@ -1031,3 +1031,46 @@ bool test_engine_boss_draw_plan()
     }
     return true;
 }
+
+// hw-sw cue parity gap 1: the shake formula shared by both viewport passes
+bool test_engine_shake_math()
+{
+    int sx = 99;
+    int sy = 99;
+    // idle: timer or magnitude zero zeroes both axes for any clock phase
+    for (int clock = 0; clock < 4; ++clock)
+    {
+        Engine::calcShake(2, 0, clock, sx, sy);
+        if (sx || sy)
+        {
+            LOGE("shake: timer 0 clock %d gave (%d, %d); expecting (0, 0)", clock, sx, sy);
+            return false;
+        }
+        Engine::calcShake(0, 3, clock, sx, sy);
+        if (sx || sy)
+        {
+            LOGE("shake: magnitude 0 clock %d gave (%d, %d); expecting (0, 0)", clock, sx, sy);
+            return false;
+        }
+    }
+    // camera-clock parity sign flips, magnitude scales (hw-sw identical
+    // because both backends call this one home)
+    const int expect[4][2] = {{-2, -2}, {2, -2}, {-2, 2}, {2, 2}};
+    for (int clock = 0; clock < 4; ++clock)
+    {
+        Engine::calcShake(2, 3, clock, sx, sy);
+        if (sx != expect[clock][0] || sy != expect[clock][1])
+        {
+            LOGE("shake: mag 2 clock %d gave (%d, %d); expecting (%d, %d)",
+                 clock, sx, sy, expect[clock][0], expect[clock][1]);
+            return false;
+        }
+    }
+    Engine::calcShake(1, 1, 1, sx, sy);
+    if (sx != 1 || sy != -1)
+    {
+        LOGE("shake: mag 1 clock 1 gave (%d, %d); expecting (1, -1)", sx, sy);
+        return false;
+    }
+    return true;
+}

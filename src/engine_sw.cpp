@@ -556,6 +556,24 @@ void EngineSW::drawScreen(CFrame &bitmap)
         for (int i = 0; i < SCREEN_SHAKES; ++i)
             bitmap.shiftLEFT(false);
 
+    // Low-health pulse (feedback-cues, parity gap 4; mirrors EngineHW::drawScreen):
+    // a dim red breath over the world while health is at or below a quarter of
+    // max, so danger reads without watching the heart row. Draw-time only: the
+    // phase comes from the wall clock, gameplay/save/replay state is untouched.
+    // God mode and death opt out.
+    const int lowHp = game.health();
+    const int lowHpMax = game.maxHealth();
+    if (!game.isGodMode() && lowHp > 0 && lowHpMax > 0 && lowHp * 4 <= lowHpMax)
+    {
+#ifdef ENGINE_SW_SDL
+        const uint32_t beat = SDL_GetTicks() / 500; // ~1 Hz breath
+#else
+        const uint32_t beat = static_cast<uint32_t>(m_ticks) >> 5; // Qt host: no SDL clock
+#endif
+        blendTint(bitmap, 0, 0, getWidth(), getHeight(), 0xc80000,
+                  beat % 2 ? 55 : 25, 255);
+    }
+
     // visual cues
     const visualCues_t visualcues{
         .diamondShimmer = game.goalCount() < m_visualStates.rGoalCount,
@@ -630,24 +648,25 @@ void EngineSW::drawTimeout(CFrame &bitmap)
         char tmp[16];
         snprintf(tmp, sizeof(tmp), "%.2d", timeout - 1);
         const bool lowTime = timeout <= 15;
+        const bool urgent = timeout <= 5; // F4: red flash under five seconds
         const int scaleX = !lowTime ? 3 : 5;
         const int scaleY = !lowTime ? 4 : 5;
         const int x = getWidth() - scaleX * FONT_SIZE * strlen(tmp) - FONT_SIZE;
         const int y = 2 * FONT_SIZE;
-        const Color color = lowTime && (m_ticks >> 3) & 1 ? ORANGE : YELLOW;
+        Color color = lowTime && (m_ticks >> 3) & 1 ? ORANGE : YELLOW;
+        if (urgent && (m_ticks >> 2) & 1)
+            color = RED;
         drawFont(bitmap, x, y, tmp, color, CLEAR, scaleX, scaleY);
     }
 }
 
-// telegraph hint placeholder (no marker art yet): 25% severity-color tint
-// (RED/YELLOW) on the target tile, drawn under the fx frame
-void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
-                                 const int viewLeft, const int viewTop, const uint8_t color)
+// blend opaque pixels in the rect num/den toward tint (0xRRGGBB): the SW
+// stand-in for hw's alpha-blended fills (parity gap 4). Shared by the
+// telegraph hint tint (1/4 severity), the low-health red breath and the
+// locked-door deny blink (hw RED_BUMP). Clipped to the view by the helper.
+void EngineSW::blendTint(CFrame &bitmap, int x, int y, int w, int h,
+                         const uint32_t tint, const int num, const int den)
 {
-    int x = tx * TILE_SIZE - viewLeft;
-    int y = ty * TILE_SIZE - viewTop;
-    int w = TILE_SIZE;
-    int h = TILE_SIZE;
     if (x < 0)
     {
         w += x;
@@ -660,6 +679,9 @@ void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
     }
     w = std::min(w, getWidth() - x);
     h = std::min(h, getHeight() - y);
+    const uint32_t tr = (tint >> 16) & 0xff;
+    const uint32_t tg = (tint >> 8) & 0xff;
+    const uint32_t tb = tint & 0xff;
     for (int py = y; py < y + h; ++py)
     {
         for (int px = x; px < x + w; ++px)
@@ -667,15 +689,22 @@ void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
             const uint32_t p = bitmap.at(px, py);
             if ((p & 0xff000000) == 0)
                 continue; // keep transparent pixels clean
-            // blend each channel 25% toward the severity color (red = keep R,
-            // yellow = keep R+G; B always drops)
-            const uint32_t r = (((p >> 16) & 0xff) * 3 + 255) / 4;
-            const uint32_t g = color == TELEGRAPH_YELLOW ? ((((p >> 8) & 0xff) * 3 + 255) / 4)
-                                                         : (((p >> 8) & 0xff) * 3) / 4;
-            const uint32_t b = ((p & 0xff) * 3) / 4;
+            const uint32_t r = (((p >> 16) & 0xff) * (den - num) + tr * num) / den;
+            const uint32_t g = (((p >> 8) & 0xff) * (den - num) + tg * num) / den;
+            const uint32_t b = ((p & 0xff) * (den - num) + tb * num) / den;
             bitmap.at(px, py) = (p & 0xff000000) | (r << 16) | (g << 8) | b;
         }
     }
+}
+
+// telegraph hint placeholder (no marker art yet): 25% severity-color tint
+// (RED/YELLOW) on the target tile, drawn under the fx frame
+void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
+                                 const int viewLeft, const int viewTop, const uint8_t color)
+{
+    blendTint(bitmap, tx * TILE_SIZE - viewLeft, ty * TILE_SIZE - viewTop,
+              TILE_SIZE, TILE_SIZE,
+              color == TELEGRAPH_YELLOW ? 0xffff00 : 0xff0000, 1, 4);
 }
 
 // combat-cues B3: pendingFx charge-glow lookups (parity gap 6, mirrors
@@ -856,8 +885,9 @@ CFrame *EngineSW::player2Frame(ColorMask &colorMask, std::unordered_map<uint32_t
         else
             colorMask = COLOR_NOCHANGE;
 
-        if (m_game->isFrozen())
+        if (m_game->isFrozen() || game.statsConst().at(S_TIME_FREEZE_TIMER))
         {
+            // F3: time-stop (bell) rides the freeze grey-out
             colorMask = COLOR_GRAYSCALE;
         }
         else if (m_game->hasExtraSpeed())
@@ -903,6 +933,16 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 {
     const CMap *map = &m_game->getMap();
     const viewGeometry_t g = m_ctx.viewGeometry();
+
+    // screen shake (feedback-cues G1, parity gap 1; mirrors EngineHW): hw
+    // clips the offset viewport via the GPU, the SW passes clip explicitly
+    int shakeX = 0;
+    int shakeY = 0;
+    calcShake(m_game->statsConst().at(S_SHAKE_MAGNITUDE),
+              m_game->statsConst().at(S_SHAKE_TIMER),
+              m_game->statsConst().at(S_TIME_TAKEN), shakeX, shakeY);
+    m_viewShakeX = shakeX;
+    m_viewShakeY = shakeY;
 
     // foreground layer tiles deferred to after actors (old static viewport)
     struct overlay_t
@@ -951,7 +991,29 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
                     rect_t rect;
                     int dx = 0;
                     int dy = 0;
-                    const bool clipped = viewportEdgeRect(g, x, y, rect, dx, dy);
+                    bool clipped = viewportEdgeRect(g, x, y, rect, dx, dy);
+                    // shake spill off the view edges is clipped here (hw: GPU)
+                    dx += shakeX;
+                    dy += shakeY;
+                    if (dx < 0)
+                    {
+                        rect.x -= dx;
+                        rect.width += dx;
+                        dx = 0;
+                    }
+                    if (dy < 0)
+                    {
+                        rect.y -= dy;
+                        rect.height += dy;
+                        dy = 0;
+                    }
+                    if (dx + rect.width > getWidth())
+                        rect.width = getWidth() - dx;
+                    if (dy + rect.height > getHeight())
+                        rect.height = getHeight() - dy;
+                    clipped = clipped || shakeX || shakeY;
+                    if (rect.width <= 0 || rect.height <= 0)
+                        continue; // fully shaken out of the view
                     if (clipped)
                         drawTile(bitmap, dx, dy, *tile, rect, colorMask, colorMap);
                     else
@@ -985,7 +1047,7 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         std::unordered_map<uint32_t, uint32_t> *colorMap = nullptr;
         CFrame *tile = player2Frame(colorMask, colorMap);
         if (tile)
-            drawActorSprite(bitmap, g, tile, player.pxDrawX(), player.pxDrawY(), colorMask, colorMap);
+            drawActorSprite(bitmap, g, tile, player.pxDrawX(), player.pxDrawY(), colorMask, colorMap, shakeX, shakeY);
     }
 
     for (const auto &sprite : sprites)
@@ -996,20 +1058,22 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         CFrame *tile = j == CAnimator::NO_ANIMZ ? (*m_tiles)[sprite.tileID] : (*m_ctx.m_animz)[j];
         if (!tile)
             continue; // BUG-C8 guard mirrors the tile pass
-        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y);
+        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y, COLOR_NOCHANGE, nullptr, shakeX, shakeY);
         // charge glow (combat-cues B3, parity gap 6): windup tells pulse the
-        // shooter sprite (hw drawGlowBlit mirror)
+        // shooter sprite (hw drawGlowBlit mirror); addGlowBlit clips itself
         if (const CGame::pendingFx_t *glow =
                 glowAtTile(m_game->pendingFx(), sprite.x >> 4, sprite.y >> 4))
         {
             int px, py;
             spritePxOrigin(g, sprite.x, sprite.y, px, py);
-            addGlowBlit(bitmap, *tile, px, py, glow->glowColor, glow->ticks);
+            addGlowBlit(bitmap, *tile, px + shakeX, py + shakeY, glow->glowColor, glow->ticks);
         }
     }
 
     // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
-    drawFx(bitmap, false, g.fxLeft, g.fxTop);
+    // (shake: the origin is subtracted in drawFx, so shifting it by -s
+    // moves the content by +s; covers the scheduled red-tile telegraph)
+    drawFx(bitmap, false, g.fxLeft - shakeX, g.fxTop - shakeY);
 
     for (const auto &sprite : sprites)
     {
@@ -1019,18 +1083,18 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         CFrame *tile = calcSpecialFrame(sprite);
         if (tile == nullptr)
             continue; // BUG-C8: bad animz/tile index; skip like base tiles
-        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y);
+        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y, COLOR_NOCHANGE, nullptr, shakeX, shakeY);
         // charge glow (combat-cues B3, parity gap 6): special-case actors too
         if (const CGame::pendingFx_t *glow =
                 glowAtTile(m_game->pendingFx(), sprite.x >> 4, sprite.y >> 4))
         {
             int px, py;
             spritePxOrigin(g, sprite.x, sprite.y, px, py);
-            addGlowBlit(bitmap, *tile, px, py, glow->glowColor, glow->ticks);
+            addGlowBlit(bitmap, *tile, px + shakeX, py + shakeY, glow->glowColor, glow->ticks);
         }
     }
 
-    drawFx(bitmap, true, g.fxLeft, g.fxTop);
+    drawFx(bitmap, true, g.fxLeft - shakeX, g.fxTop - shakeY);
 
     for (const auto &o : overlays)
     {
@@ -1042,6 +1106,24 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 
     // draw Bosses
     drawBossses(bitmap, m_cx, m_cy, g.maxCols * CBoss::BOSS_GRANULAR_FACTOR, g.maxRows * CBoss::BOSS_GRANULAR_FACTOR);
+    m_viewShakeX = 0;
+    m_viewShakeY = 0;
+
+    // locked-door bump flash (feedback-cues phase 1, A2; parity gap 5):
+    // parity-tick blink (6-tick timer -> ~3 visible paints), glued to the
+    // shaking viewport (hw's RED_BUMP alpha blend = 120/255 toward red)
+    if (m_game->statsConst().at(S_BUMP_TIMER) && (m_ticks & 1))
+    {
+        const int bx = m_game->statsConst().at(S_BUMP_X);
+        const int by = m_game->statsConst().at(S_BUMP_Y);
+        if (bx >= g.mx && bx < g.mx + g.viewCols &&
+            by >= g.my && by < g.my + g.viewRows)
+        {
+            const int px = (bx - g.mx) * TILE_SIZE + (g.ox ? -g.halfOffset : 0) + shakeX;
+            const int py = (by - g.my) * TILE_SIZE + (g.oy ? -g.halfOffset : 0) + shakeY;
+            blendTint(bitmap, px, py, TILE_SIZE, TILE_SIZE, 0xff0000, 120, 255);
+        }
+    }
 }
 
 void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int sx, const int sy)
@@ -1107,8 +1189,10 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
         {
             if (draw.mirrored)
                 boss.warnAsymAnchor(frame.width(), GRID_SIZE);
-            const int x = draw.bRect.x - draw.sRect.x;
-            const int y = draw.bRect.y - draw.sRect.y;
+            // shake mirrors hw (sprites + glow move, HUD-style hp bar/name below
+            // stay stable); the existing calcSize/rect math clips the shifted blit
+            const int x = draw.bRect.x - draw.sRect.x + m_viewShakeX;
+            const int y = draw.bRect.y - draw.sRect.y + m_viewShakeY;
             const rect_t rect{
                 .x = x < 0 ? std::abs(x) : 0,
                 .y = y < 0 ? std::abs(y) : 0,

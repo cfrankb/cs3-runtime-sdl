@@ -230,6 +230,12 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
 - [ ] Scripted replay diff as the determinism spot-check (shake is
       `S_TIME_TAKEN`-parity, cues are event-driven — ctest green, but the
       one-diff check was never actually run).
+- [ ] Manual dual-backend playtest (HW/SW cue parity 2026-12-10, from
+      [archive/hw-sw-cue-parity-plan.md](archive/hw-sw-cue-parity-plan.md)
+      §5): walk the same segment in both builds — fire-step screen breath,
+      locked-door deny red blink, boss-cam shake with stable HP bars and
+      captions, F4 urgent-red final seconds, F3 bell grey-out. ctest pins
+      the math (shake, blendTint, glow); the eye test is maintainer-side.
 
 ## Closed by ruling — no action
 
@@ -237,5 +243,9 @@ wiring in the same commit (including `FX_KEY_GLOW`, 2026-12-07).
   shared door↔key expression (phase-1 plan §3 note).
 - SW/EngineSW cue parity — maintainer ruling 2026-12-08: SW renderer is
   map-editor-only. **Superseded 2026-12-08**: mirroring plan at
-  [hw-sw-cue-parity-plan.md](hw-sw-cue-parity-plan.md); the §6
-  pixel-identity row below stays open until that plan lands.
+  [archive/hw-sw-cue-parity-plan.md](archive/hw-sw-cue-parity-plan.md).
+  **CLOSED SHIPPED 2026-12-10**: gaps 1–5 implemented in `EngineSW`
+  (shake via shared `Engine::calcShake`, urgent timeout red, F3
+  freeze-clock grey, low-health breath via `blendTint`, door-deny red
+  blink; gap 3's flame pop was already game-side). Manual dual-backend
+  playtest remains with the maintainer.

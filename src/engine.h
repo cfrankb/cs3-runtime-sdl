@@ -370,6 +370,21 @@ public:
                                            const int viewWidth, const int viewHeight,
                                            const int mapWidth, const int mapHeight);
 
+    // screen shake (feedback-cues G1; hw-sw cue parity gap 1): deterministic
+    // viewport offset from camera-clock parity -- no RNG, recorder/ctest
+    // determinism preserved (follows the SW shiftLEFT precedent). Single home
+    // for both viewport passes; callers feed the S_SHAKE_*/S_TIME_TAKEN stats.
+    static void calcShake(const int magnitude, const int timer, const int clock,
+                          int &sx, int &sy)
+    {
+        sx = 0;
+        sy = 0;
+        if (!timer || !magnitude)
+            return;
+        sx = magnitude * ((clock & 1) ? 1 : -1);
+        sy = magnitude * ((clock & 2) ? 1 : -1);
+    }
+
     // P3 pixel transit (D30 R3): screen origin for a mover's world-px draw
     // position (CActor::pxDraw*). Applies the same half-tile parity rule as
     // the tile loop's viewportEdgeRect/spriteOrigin on the sprite's CURRENT
