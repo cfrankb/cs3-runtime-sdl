@@ -67,7 +67,9 @@ namespace GamePrivate
     // FX_SFX_* block; saved fx_t.effectID values shift, old saves rejected
     // 0x02010004: FX_VINE_LASH sheet entry shifts the FX_SFX_* ids by one more
     // 0x02010005: FX_KEY_GLOW sheet entry shifts the FX_SFX_* ids by one more
-    constexpr uint32_t ENGINE_VERSION = 0x02010005;
+    // 0x02010006: combat-cues Track V FX_TARGET_MARK sheet entry shifts the
+    // FX_SFX_* ids by one more (marker row is renderer-only, never spawned)
+    constexpr uint32_t ENGINE_VERSION = 0x02010006;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common

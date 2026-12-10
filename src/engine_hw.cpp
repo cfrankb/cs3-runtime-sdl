@@ -28,6 +28,7 @@
 #include "tilesdata.h"
 #include "boss.h"
 #include "gamesfx.h"
+#include "sfx_private.h" // telegraph marker sheet rows (combat-cues Track V)
 #include "attr.h"
 #include "tilesdefs.h"
 #include "states.h"
@@ -1235,20 +1236,38 @@ void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
     {
         if (draw.telegraphColor != TELEGRAPH_NONE)
         {
-            // telegraph hint placeholder (no marker art yet): 25% severity
-            // color on the target tile, drawn under the fx frame
-            SDL_BlendMode oldMode;
-            SDL_GetRenderDrawBlendMode(m_renderer, &oldMode);
-            SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
-            const SDL_FRect rect{static_cast<float>((draw.ox * TILE_SIZE - viewLeft) * SCALE),
-                                 static_cast<float>((draw.oy * TILE_SIZE - viewTop) * SCALE),
-                                 static_cast<float>(TILE_SIZE * SCALE),
-                                 static_cast<float>(TILE_SIZE * SCALE)};
-            const SDL_Color color =
-                draw.telegraphColor == TELEGRAPH_YELLOW ? SDL_Color{255, 255, 0, 64}
-                                                        : SDL_Color{255, 0, 0, 64};
-            drawRect(m_renderer, rect, color, true);
-            SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
+            // telegraph marker (combat-cues Track V): severity-tinted pvfx
+            // target-mark loop (red/yellow sheet rows) centred on the target
+            // tile, drawn under the fx frame
+            const uint16_t base = draw.telegraphColor == TELEGRAPH_YELLOW
+                                      ? FX_TARGET_MARK_YELLOW_BASEID
+                                      : FX_TARGET_MARK_RED_BASEID;
+            const Tile *mark = m_tileset_fx.getTile(
+                static_cast<uint16_t>(base + ((m_ticks >> 2) % FX_TARGET_MARK_RED_FRAMES)));
+            if (mark)
+            {
+                const int px = draw.ox * TILE_SIZE + TILE_SIZE / 2 - viewLeft -
+                               static_cast<int>(mark->rect.w) / 2;
+                const int py = draw.oy * TILE_SIZE + TILE_SIZE / 2 - viewTop -
+                               static_cast<int>(mark->rect.h) / 2;
+                drawTile(mark, px, py);
+            }
+            else
+            {
+                // sheet predates the marker bake: 25% severity-colour rect
+                SDL_BlendMode oldMode;
+                SDL_GetRenderDrawBlendMode(m_renderer, &oldMode);
+                SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
+                const SDL_FRect rect{static_cast<float>((draw.ox * TILE_SIZE - viewLeft) * SCALE),
+                                     static_cast<float>((draw.oy * TILE_SIZE - viewTop) * SCALE),
+                                     static_cast<float>(TILE_SIZE * SCALE),
+                                     static_cast<float>(TILE_SIZE * SCALE)};
+                const SDL_Color color =
+                    draw.telegraphColor == TELEGRAPH_YELLOW ? SDL_Color{255, 255, 0, 64}
+                                                            : SDL_Color{255, 0, 0, 64};
+                drawRect(m_renderer, rect, color, true);
+                SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
+            }
             continue; // hint-only entry: no fx frame yet
         }
         // classic sfx hosts index the animz tileset (FxSheet); everything

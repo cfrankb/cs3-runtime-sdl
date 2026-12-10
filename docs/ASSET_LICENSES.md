@@ -188,3 +188,15 @@
 - Attribution: none required
 - Used by: `sfx.png` frames from `spritesheets/32x32/` strips:
   `FX_WATER_SPLASH` (11 water splash), `FX_WHIRLPOOL` (09 wind tornado)
+
+## PVFX Foundry 1.2 (thirteen spritesheets) — art, sheet pass 2026-12-10
+- License: CC0 1.0 (pack LICENSE.txt; repo arcanite24/pixel-vfx-studio,
+  MIT-credited pixelfx toolkit — the exported pixels are CC0)
+- Source: pvfx.foundry pack 1.2.0, commit `11f9960`, staged under
+  `private_tools/sheet/data/pvfx-foundry-thirteen-spritesheets/`
+- Attribution: none required (CC0)
+- Used by: `sfx.png` telegraph target marker loop, `status/target-mark`
+  (lit tier, grid layout, 16x68px frames): `FX_TARGET_MARK` RED row
+  straight from `effects/status/target-mark/lit/grid/sprite-sheet.png`;
+  YELLOW row from `pvfx_gathering/target_mark_yellow.png`, our
+  hue-rotate derivative of the same CC0 clip (derivative also CC0)

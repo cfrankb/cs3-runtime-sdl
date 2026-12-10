@@ -26,6 +26,7 @@
 #include "defaults.h"
 #include "boss.h"
 #include "gamesfx.h"
+#include "sfx_private.h" // telegraph marker sheet rows (combat-cues Track V)
 #include "tilesdefs.h"
 #include "layerdata.h"
 #include "animzdata.h"
@@ -686,15 +687,30 @@ void EngineSW::drawFx(CFrame &bitmap, const bool front, const int viewLeft, cons
     m_game->getFxToDraw(view, front, draws);
     for (const auto &draw : draws)
     {
-        if (draw.telegraphColor != TELEGRAPH_NONE)
+        CFrame *frame = nullptr;
+        const bool telegraph = draw.telegraphColor != TELEGRAPH_NONE;
+        if (telegraph)
         {
-            tintTelegraphTile(bitmap, draw.ox, draw.oy, viewLeft, viewTop, draw.telegraphColor);
-            continue; // hint-only entry: no fx frame yet
+            // telegraph marker (combat-cues Track V): severity-tinted pvfx
+            // target-mark loop centred on the target tile (the generic blit
+            // below anchors on draw.x/y, which the emit sets to tile centre)
+            const uint16_t base = draw.telegraphColor == TELEGRAPH_YELLOW
+                                      ? FX_TARGET_MARK_YELLOW_BASEID
+                                      : FX_TARGET_MARK_RED_BASEID;
+            if (m_fxSheet)
+                frame = (*m_fxSheet)[static_cast<uint16_t>(
+                    base + ((m_ticks >> 2) % FX_TARGET_MARK_RED_FRAMES))];
+            if (!frame)
+            {
+                // sheet predates the marker bake: 25% severity-colour rect
+                tintTelegraphTile(bitmap, draw.ox, draw.oy, viewLeft, viewTop,
+                                  draw.telegraphColor);
+                continue; // hint-only entry: no fx frame yet
+            }
         }
         // classic sfx hosts index the animz frameset (FxSheet); everything
         // else the sfx.png sheet
-        CFrame *frame = nullptr;
-        if (draw.sheet == FX_SHEET_ANIMZ)
+        else if (draw.sheet == FX_SHEET_ANIMZ)
         {
             if (m_ctx.m_animz)
                 frame = (*m_ctx.m_animz)[draw.frameID];

@@ -21,6 +21,7 @@
 #include <string>
 #include <vector>
 
+#include "../../src/animzdata.h"
 #include "../../src/boss.h"
 #include "../../src/bossdata.h"
 #include "../../src/game.h"
@@ -28,6 +29,7 @@
 #include "../../src/logger.h"
 #include "../../src/map.h"
 #include "../../src/names.h"
+#include "../../src/sfx_private.h"
 #include "../../src/sounds.h"
 #include "../../src/tilesdata.h"
 #include "../../src/tilesdefs.h"
@@ -176,6 +178,40 @@ namespace
         return true;
     }
 
+    bool testFxTableAlignment()
+    {
+        // a sheet regen shifts the generated Fx ids; g_fxData must stay
+        // parallel with the enum (fxDataAt indexes by effectID) and the
+        // Track V marker row must point at the baked sheet runs
+        if (g_fxData.size() != static_cast<size_t>(MAX_FX_ALL))
+        {
+            LOGE("fx table alignment: g_fxData has %zu rows, MAX_FX_ALL is %d",
+                 g_fxData.size(), MAX_FX_ALL);
+            return false;
+        }
+        const fxData_t *mark = fxDataAt(FX_TARGET_MARK);
+        if (!mark || mark->sheet != FX_SHEET_FX ||
+            mark->front.base != FX_TARGET_MARK_RED_BASEID ||
+            mark->front.count != FX_TARGET_MARK_RED_FRAMES)
+        {
+            LOGE("fx table alignment: FX_TARGET_MARK row does not match the baked sheet");
+            return false;
+        }
+        // the FX_SFX_* dialect hosts must follow at the shifted MAX_FX base
+        const fxData_t *flame = fxDataAt(FX_SFX_FLAME);
+        if (!flame || flame->sheet != FX_SHEET_ANIMZ || flame->front.base != ANIMZ_FLAME)
+        {
+            LOGE("fx table alignment: FX_SFX_FLAME row lost its animz sequence");
+            return false;
+        }
+        if (FX_TARGET_MARK_YELLOW_FRAMES != FX_TARGET_MARK_RED_FRAMES)
+        {
+            LOGE("fx table alignment: yellow marker variant frame count differs");
+            return false;
+        }
+        return true;
+    }
+
     // front-pass telegraph hints keyed by target tile (-1 = none found)
     int hintColor(CGame *game, const int tx, const int ty)
     {
@@ -284,6 +320,11 @@ bool test_telegraph_severity()
     return testTelegraphSeverity();
 }
 
+bool test_fx_table_alignment()
+{
+    return testFxTableAlignment();
+}
+
 bool test_tell_pipeline()
 {
     return testTellPipeline();
@@ -292,5 +333,5 @@ bool test_tell_pipeline()
 bool test_combatcues()
 {
     return testSoundAlignment() && testAddHealthLanded() && testTelegraphSeverity() &&
-           testTellPipeline();
+           testTellPipeline() && testFxTableAlignment();
 }
