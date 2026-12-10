@@ -302,6 +302,57 @@ namespace
         }
         return true;
     }
+
+    bool testBossSoundDefaults()
+    {
+        // hurt_sound/death_sound ini overrides (combat-cues ledger):
+        // absent key = generic voice, explicit key = per-boss pick
+        if (!std::filesystem::exists("data/bosses/bosses.ini"))
+        {
+            LOGI("data/bosses/bosses.ini absent, skipping boss sound defaults");
+            return true;
+        }
+        if (g_bossCount == 0 && loadBossData("data/bosses", "data/bosses/data") != 0)
+        {
+            LOGE("loadBossData failed");
+            return false;
+        }
+        for (int i = 0; i < g_bossCount; ++i)
+        {
+            const bossData_t &d = g_bossData[i];
+            int wantHurt = SOUND_BOSS_HURT;
+            int wantDeath = SOUND_BOSS_DIE;
+            if (d.type == 0xb1)
+            {
+                // Ghost: explicit SOUND_NONE (silent ruling)
+                wantHurt = wantDeath = SOUND_NONE;
+            }
+            else if (d.type == 0xb2)
+            {
+                // Harpy picks (approval ledger 2026-12-10)
+                wantHurt = SOUND_MONSTER_07;
+                wantDeath = SOUND_SCREAM_01;
+            }
+            else if (d.type == 0xb3)
+            {
+                // Beholder picks (approval ledger 2026-12-10)
+                wantHurt = SOUND_ALIEN_03;
+                wantDeath = SOUND_WEIRD_05;
+            }
+            if (d.hurt_sound != wantHurt || d.death_sound != wantDeath)
+            {
+                LOGE("boss 0x%x hurt/death sound not the picked voice",
+                     static_cast<unsigned>(d.type));
+                return false;
+            }
+            if (d.type == 0xb2 && d.attack_sound != SOUND_SCREAM_02)
+            {
+                LOGE("harpy attack_sound not SOUND_SCREAM_02");
+                return false;
+            }
+        }
+        return true;
+    }
 }
 
 // suite entry points (registered per-test by ctest)
@@ -313,6 +364,11 @@ bool test_sound_alignment()
 bool test_addhealth_landed()
 {
     return testAddHealthLanded();
+}
+
+bool test_boss_sound_defaults()
+{
+    return testBossSoundDefaults();
 }
 
 bool test_telegraph_severity()
@@ -332,6 +388,6 @@ bool test_tell_pipeline()
 
 bool test_combatcues()
 {
-    return testSoundAlignment() && testAddHealthLanded() && testTelegraphSeverity() &&
-           testTellPipeline() && testFxTableAlignment();
+    return testSoundAlignment() && testAddHealthLanded() && testBossSoundDefaults() &&
+           testTelegraphSeverity() && testTellPipeline() && testFxTableAlignment();
 }

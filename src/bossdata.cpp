@@ -652,7 +652,15 @@ namespace
             // retired `bullet` line (plan skill-bullet-payload): payload
             // and cadence live in the SKILL_BULLET slot spec now
             d.attack_sound = resolveSound(get("attack_sound"));
-            d.distance_chase = toInt(get("distance_chase"), "distance_chase");
+            // per-boss pain/death overrides (combat-cues ledger): absent
+            // key keeps today's generic voice on purpose; rows opt out
+            // with SOUND_NONE instead of a code identity check
+            const std::string hurtS = get("hurt_sound");
+            d.hurt_sound = hurtS.empty()
+                ? static_cast<uint8_t>(SOUND_BOSS_HURT) : resolveSound(hurtS);
+            const std::string deathS = get("death_sound");
+            d.death_sound = deathS.empty()
+                ? static_cast<uint8_t>(SOUND_BOSS_DIE) : resolveSound(deathS);            d.distance_chase = toInt(get("distance_chase"), "distance_chase");
             d.distance_pursuit = toInt(get("distance_pursuit"), "distance_pursuit");
             d.distance_attack = toInt(get("distance_attack"), "distance_attack");
             std::string goal = get("is_goal");
@@ -1012,7 +1020,9 @@ namespace
                 };
 
                 if (item == "type" || item == "hp" || item == "score" ||
-                    item == "path" || item == "attack_sound" || item == "is_goal" ||
+                    item == "path" || item == "attack_sound" ||
+                    item == "hurt_sound" || item == "death_sound" ||
+                    item == "is_goal" ||
                     item == "show_details" || item == "aims" || item == "mirror")
                 {
                     if (e.size() < 2)

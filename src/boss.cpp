@@ -390,8 +390,10 @@ bool CBoss::sustainDamage(const int lostHP)
 {
     bool justDied = false;
     m_hp = std::max(m_hp - std::max(lostHP, 0), 0); // a negative lostHP must not heal past maxHp (audit 332)
-    // Track A pain/death voices (combat-cues plan A3.4). b1 Ghost is "silent
-    // until further notice" (maintainer ruling 2026-12-09): skip all sounds.
+    // Track A pain/death voices (combat-cues plan A3.4), now per-boss
+    // ini-overridable (hurt_sound/death_sound; generic defaults). b1
+    // Ghost is "silent until further notice" (maintainer ruling
+    // 2026-12-09): hard guard stays as the ruling's safety net.
     const bool voiced = m_bossData->type != 0xb1;
     if (m_hp == 0)
     {
@@ -400,7 +402,7 @@ bool CBoss::sustainDamage(const int lostHP)
             justDied = true;
             setState(Death);
             if (voiced)
-                CGame::getGame()->playSound(SOUND_BOSS_DIE);
+                CGame::getGame()->playSound(m_bossData->death_sound);
         }
     }
     else
@@ -408,7 +410,7 @@ bool CBoss::sustainDamage(const int lostHP)
         const bool firstHurt = m_state != Hurt; // state-machine recovery rate-limits the ouch
         setState(Hurt);
         if (voiced && firstHurt)
-            CGame::getGame()->playSound(SOUND_BOSS_HURT);
+            CGame::getGame()->playSound(m_bossData->hurt_sound);
     }
     return justDied;
 }

@@ -320,11 +320,111 @@ License bookkeeping: one pack entry in `docs/ASSET_LICENSES.md` +
 - Secret/passage hint cadence (ruling 2026-12-09) — own plan:
   [secret-hint-cadence-plan.md](secret-hint-cadence-plan.md).
 
-## Open questions before code
+## Approval ledger — proposed picks without direct maintainer approval
 
-1. Confirm the 10 proposed attack files (or keep rows silent until ear-tested).
-2. Egg-hatch, `SOUND_MON_DIE_*`, `SOUND_BOSS_DIE` file picks.
-3. `MONSTER_TELL_LEAD = 8` ticks — taste knob.
-4. Track V first-bake list — proposed: `status/target-mark` +
-   `fire/meteor-strike` + `lightning/lightning-strike` (Track B's own
-   art need); confirm before the bake step is built.
+Maintainer-approved picks are only the four attack sounds (`bug_02`,
+`eat_04`, `alien_02`, `bug_04`). Everything else below was
+proposed/hunted by us. Reviewed 2026-12-10.
+
+**Update 2026-12-10:** `SOUND_BOSS_HURT`/`SOUND_BOSS_DIE` approved by
+playtest for Mr. Demon ("work perfectly"). The per-boss override
+mechanism shipped the same day: `hurt_sound`/`death_sound` keys in
+`bosses.ini` (parsed like `attack_sound`, `bossdata.cpp`), fields
+`bossData_t::hurt_sound/death_sound`; `CBoss::sustainDamage` plays the
+per-boss ids, absent key = generic voice, `SOUND_NONE` = mute. Ghost
+row now states the silent ruling in data (hard b1 guard kept as
+safety net). Mr. Demon row carries the generic ids explicitly as the
+baseline + whitelist exercise. Verified by
+`t_combatcues::test_boss_sound_defaults`. (`bossData_t` is ini-loaded
+data, not serialized state — no `ENGINE_VERSION` touch.)
+
+Proposed picks that shipped anyway (no recorded direct approval —
+review candidates; swapping one is ogg + `kSounds[]` line, uid order
+untouched):
+
+| id | shipped file | plan status then |
+|----|--------------|------------------|
+| `SOUND_EGG_HATCH` | `burble_02.ogg` (rubberduck) | "needs pick" (TBD) |
+| `SOUND_MON_DIE_SM` | `cute_03.ogg` (rubberduck) | "needs pick" (TBD) |
+| `SOUND_MON_DIE_MD` | `mon_die_md.ogg` ← Starninjas `monster.13` | "needs pick" (TBD) |
+| `SOUND_MON_DIE_HV` | `bfh1_hit_07.ogg` | "needs pick" (TBD) |
+| `SOUND_BOSS_HURT` | `boss_hurt.ogg` ← Starninjas `monster.15` | "proposed" — **file changed in flight**: plan proposed `monster.9`, shipped `monster.15` |
+| `SOUND_BOSS_DIE` | Breviceps 466830 + `slam_03` layer | "needs pick" (hunt + local) |
+| `SOUND_BOSS_BEHOLDER_RAY` | `laser9.ogg` (kenney) | "proposed"; live in `bosses.ini:111` |
+
+Proposed, not shipped — gated on maintainer confirmation
+(`g_monsterVoices` is confirmed-picks-only):
+
+### Harpy (b2) + Beholder (b3) sound proposals (2026-12-10, measured)
+
+All candidates from **“80 CC0 creature SFX” by rubberduck**,
+CC0 1.0, https://opengameart.org/content/80-cc0-creature-sfx (zip
+`80-CC0-creature-SFX_0.zip`, staged at
+`/home/cfrankb/medias/cc0_sounds/80-CC0-creature-SFX/`). The eight
+registered oggs were verified **byte-identical to that upstream zip**
+(sha256, 2026-12-10). ⚠ Name-collision trap: the pack also holds its
+own `weird_01-05`, but the shipped `SOUND_WEIRD_04/05` (water wade)
+are from the *different* **“100 CC0 SFX” by rubberduck**,
+https://opengameart.org/content/100-cc0-sfx — so the Beholder-death
+primary `SOUND_WEIRD_05` (shipped file, re-encode of the 100-pack
+master, decoded-identical) is a 100-pack sound, not a creature-pack
+one. Every row is now a pure `bosses.ini` data change
+(attack_sound / hurt_sound / death_sound keys).
+
+| slot | primary pick | dur / mean dB | notes |
+|------|--------------|---------------|-------|
+| Harpy `attack_sound` (today NONE) | `scream_02.ogg` | 0.96 s / −15.8 dB | “80 CC0 creature SFX” rubberduck, OGA `80-cc0-creature-sfx`; iconic screech, **but** drives both the `rate=3` BULLET volley and the LIGHTNING_STRIKE cast — loud+long may fatigue |
+| Harpy `attack_sound` alt | `weird_01_cr.ogg` / `weird_03_cr.ogg` | 0.60 s / −23.0 dB · 0.39 s / −24.3 dB | short eerie shrieks, volley-safe |
+| Harpy `hurt_sound` (optional flavor) | `monster_07.ogg` | 1.13 s / −15.8 dB | else keep generic `monster.15` |
+| Harpy `death_sound` (optional flavor) | `scream_01.ogg` | 0.96 s / −16.0 dB | same scream family as the attack shriek |
+| Beholder `hurt_sound` | `alien_03.ogg` | 0.83 s / −20.5 dB | wet alien shriek vs Demon's ouch; alt `monster_01.ogg` (1.00 s / −21.0 dB) |
+| Beholder `death_sound` | `weird_05.ogg` (`SOUND_WEIRD_05`, 100-pack) | 0.67 s / −13.2 dB | loud weird death; subtle alt `alien_04.ogg` (0.72 s / −26.0 dB) |
+
+Wired 2026-12-10 (maintainer go "add missing sounds"): `bosses.ini`
+Harpy `attack_sound SOUND_SCREAM_02` / `hurt_sound SOUND_MONSTER_07` /
+`death_sound SOUND_SCREAM_01`; Beholder `hurt_sound SOUND_ALIEN_03` /
+`death_sound SOUND_WEIRD_05`; pinned by
+`t_combatcues::test_boss_sound_defaults`. The creature-pack `weird_*`
+files ship as `weird_01_cr.ogg` / `weird_03_cr.ogg` (`_cr` suffix
+resolves the 100-pack filename clash); `weird_01_cr` / `weird_03_cr` /
+`alien_04` / `monster_01` stay registered as unwired alternates.
+
+Beholder `attack_sound` (`laser9.ogg` ray, `rate=10`) stays as shipped.
+The online harpy-screech hunt stays unresolved; note ZapSplat "bird
+screech" pages are royalty-free **not CC0** — license recheck required
+before use (per the CC-BY/NC rejection ruling).
+
+Names registered 2026-12-10 (append-only triplet + oggs in both sound
+trees + license rows): `SOUND_SCREAM_01/02`, `SOUND_WEIRD_01_CR/03_CR`
+(files suffixed `_cr`, see below), `SOUND_ALIEN_03/04`,
+`SOUND_MONSTER_01/07`; Beholder death primary reuses existing
+`SOUND_WEIRD_05`. Confirmation is now a one-line `bosses.ini`
+pick per slot.
+
+- 10 species attacks (all rubberduck 80-CC0 pack): SKELETON ←
+  `monster_06`, BABYDRAGON ← `roar_03`, DEICO ← `grunt_02`, LUTIN ←
+  `cute_01`, MANKA ← `ooh` (barking_01 rejected; alts `monster_04` /
+  `weird_05`), YAHOO ← `troll_03`, YIGA ← `scream_02`, ZOMBIE ←
+  `burble_01`, WHTEWORM ← `burble_02` (same file as shipped
+  egg-hatch), ETURTLE ← `grunt_04`
+- 2 online CC0 hunts, never found: Harpy screech, Arachine scuttle
+
+Not up for approval: ghost mob + boss b1 (ruled silent), mob hurt
+column (deferred — no incremental damage), babydragon launch (§4
+ledger).
+
+## Open questions — status after ship (checked 2026-12-10)
+
+1. **Still open:** the 10 proposed attack files + 2 online hunts — see
+   the Approval Ledger above; `g_monsterVoices` (`game_ai.cpp:67-72`) is
+   deliberately "confirmed picks only", rows join as picks are confirmed.
+2. **Resolved by ship:** hatch `burble_02`, dies `cute_03` /
+   `monster.13` / `bfh1_hit_07`, boss die Breviceps 466830 + `slam_03`
+   (`sounds.h:65-70`); boss hurt `monster.15` (b1 skip-guarded).
+3. **Resolved by ship:** `MONSTER_TELL_LEAD = 8` lives in
+   `game_ai.cpp:48` — retune there if taste shifts.
+4. **Partially resolved:** `status/target-mark` baked with the sheet pass
+   (`FX_TARGET_MARK`, `ENGINE_VERSION` 0x02010006); the
+   `fire/meteor-strike` + `lightning/lightning-strike` bake, death-poof
+   tier fx, `status/poisoned` aura art and `nature/sprout-burst` remain
+   Track V backlog.

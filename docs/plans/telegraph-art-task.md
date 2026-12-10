@@ -1,5 +1,11 @@
 # Telegraph art task (plan fx-boss-skills §5, deferred at step 6)
 
+> Update 2026-12-10: combat-cues Track V baked pvfx `status/target-mark`
+> into the fx sheet as `FX_TARGET_MARK` (RED + YELLOW hue-rotate rows) for
+> the scheduled-tell marker. It is a candidate ground-marker for the still
+> `-1` `telegraphFx` rows in `bossdata.cpp` (sized 68 px vs the ~32x16
+> sketched below) — re-evaluate before authoring new art.
+
 Boss skill casts are implemented (§7) but strike without a visual warning:
 `bossSkillDef_t::telegraphFx` is `-1` for every row because no ground-marker
 art exists on the fx sheet (`sfx_private.h` / `data/pixels/sfx.idx`).

@@ -201,6 +201,10 @@ struct bossData_t
     uint32_t flags;       // custom flags
     uint32_t path;        // path finding algo
     uint8_t attack_sound; // sound during an attack
+    uint8_t hurt_sound;   // pain on state transition into Hurt (ini
+                          // hurt_sound; default SOUND_BOSS_HURT; NONE = mute)
+    uint8_t death_sound;  // death fanfare (ini death_sound; default
+                          // SOUND_BOSS_DIE; NONE = mute)
     int distance_chase;   // distance to engage chase
     int distance_pursuit; // continue pursuit within distance (chase)
     int distance_attack;  // distance within which the boss can attack

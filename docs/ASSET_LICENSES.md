@@ -92,8 +92,12 @@
   - `impact.ogg` — `SOUND_PUSH_GRIND` (D1 boulder/ice push)
   - `weird_04.ogg` — `SOUND_WEIRD_04` (C3 water/swamp wade step A,
     parity-alternating with `weird_05.ogg`; maintainer-supplied trial
-    2026-12-09)
-  - `weird_05.ogg` — `SOUND_WEIRD_05` (C3 water/swamp wade step B)
+    2026-12-09; runtime copy is a re-encode of the pack master,
+    decoded-audio identical, corr 0.999 — distinct sounds from the
+    identically-named files in “80 CC0 creature SFX”)
+  - `weird_05.ogg` — `SOUND_WEIRD_05` (C3 water/swamp wade step B;
+    same re-encode note; wired 2026-12-10 as Beholder `death_sound`,
+    plan approval ledger)
 
 
 ## swoshes pack (qubodup) — supplied 2026-12-07
@@ -142,6 +146,18 @@
   - `bug_04.ogg` — `SOUND_MUSH_ATTACK` (maintainer pick)
   - `burble_02.ogg` — `SOUND_EGG_HATCH`
   - `cute_03.ogg` — `SOUND_MON_DIE_SM`
+  - `scream_01.ogg` / `scream_02.ogg` / `weird_01_cr.ogg` /
+    `weird_03_cr.ogg` / `alien_03.ogg` / `alien_04.ogg` /
+    `monster_01.ogg` / `monster_07.ogg` — registered 2026-12-10,
+    copied byte-identical from upstream zip
+    `80-CC0-creature-SFX_0.zip` (sha256 verified 2026-12-10);
+    `_cr` suffix on the two `weird_*` files resolves the name clash
+    with the 100-CC0-SFX pack files of the same name (ids
+    `SOUND_WEIRD_01_CR/_03_CR`); wired 2026-12-10 in `bosses.ini`:
+    `scream_02` + `scream_01` + `monster_07` = Harpy
+    attack/hurt/death, `alien_03` = Beholder hurt;
+    `weird_01_cr`/`weird_03_cr`/`alien_04`/`monster_01` remain
+    registered unwired alternates
 
 ## 75 CC0 breaking / falling / hit sfx pack — additional file
 - `bfh1_hit_07.ogg` — `SOUND_MON_DIE_HV` (heavy mob blast death; pack
