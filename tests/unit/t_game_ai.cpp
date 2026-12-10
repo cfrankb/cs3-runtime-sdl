@@ -83,6 +83,10 @@ namespace
         g_game->getBosses().clear();
         g_game->getFx().clear();
         g_game->resetStats();
+        // drain transient telegraph/glow pendings (CGame only clears them on
+        // full level reset; muzzle-tell entries would leak across scenarios)
+        for (int i = 0; i < 128 && !g_game->pendingFx().empty(); ++i)
+            g_game->tickFx();
         g_game->player().move(MAP_SIZE - 1, MAP_SIZE - 1);
         g_game->rebuildMonsterGrid(); // flush stale entries of cleared actors
     }

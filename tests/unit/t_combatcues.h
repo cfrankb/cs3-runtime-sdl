@@ -19,3 +19,5 @@
 
 bool test_sound_alignment();
 bool test_addhealth_landed();
+bool test_telegraph_severity();
+bool test_tell_pipeline();

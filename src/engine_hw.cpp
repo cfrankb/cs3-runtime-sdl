@@ -918,6 +918,27 @@ void EngineHW::drawKeys()
         game.decKeyIndicators();
 }
 
+// combat-cues B3: pendingFx charge-glow lookups. pendingFx holds only the
+// handful of live windups, so a linear scan per sprite is fine.
+// ponytail: bucket by tile if windups ever get numerous.
+static const CGame::pendingFx_t *glowAtTile(const std::vector<CGame::pendingFx_t> &pending,
+                                            const int tx, const int ty)
+{
+    for (const CGame::pendingFx_t &p : pending)
+        if (p.glowColor != TELEGRAPH_NONE && p.glowCaster < 0 && p.tileX == tx && p.tileY == ty)
+            return &p;
+    return nullptr;
+}
+
+static const CGame::pendingFx_t *glowForBoss(const std::vector<CGame::pendingFx_t> &pending,
+                                             const int idx)
+{
+    for (const CGame::pendingFx_t &p : pending)
+        if (p.glowColor != TELEGRAPH_NONE && p.glowCaster == idx)
+            return &p;
+    return nullptr;
+}
+
 void EngineHW::drawViewPortDynamic()
 {
     const CMap *map = &m_game->getMap();
@@ -1012,6 +1033,10 @@ void EngineHW::drawViewPortDynamic()
         px += sx;
         py += sy;
         drawTile(tile, px, py);
+        // charge glow (combat-cues B3): windup tells pulse the shooter sprite
+        if (const CGame::pendingFx_t *glow =
+                glowAtTile(m_game->pendingFx(), sprite.x >> 4, sprite.y >> 4))
+            drawGlowBlit(tile, px, py, glow->glowColor, glow->ticks);
     }
 
     // fx view origin g.fxLeft/g.fxTop: spec R2, see calcViewGeometry
@@ -1032,6 +1057,9 @@ void EngineHW::drawViewPortDynamic()
         px += sx;
         py += sy;
         drawTile(tile, px, py);
+        if (const CGame::pendingFx_t *glow =
+                glowAtTile(m_game->pendingFx(), sprite.x >> 4, sprite.y >> 4))
+            drawGlowBlit(tile, px, py, glow->glowColor, glow->ticks);
     }
 
     drawFx(true, g.fxLeft - sx, g.fxTop - sy);
@@ -1177,6 +1205,25 @@ void EngineHW::drawScreenFx()
     }
 }
 
+void EngineHW::drawGlowBlit(const Tile *tile, const int x, const int y, const uint8_t color,
+                            const int ttl, const SDL_FlipMode flip)
+{
+    // charge glow: additive re-blit of the actor's own texture (HUD-key
+    // blend-mod pattern); blink period = remaining windup ticks, so the
+    // pulse accelerates as the strike lands
+    SDL_Texture *texture = tile->texture;
+    SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_ADD);
+    if (color == TELEGRAPH_YELLOW)
+        SDL_SetTextureColorMod(texture, 255, 255, 0);
+    else
+        SDL_SetTextureColorMod(texture, 255, 64, 64);
+    SDL_SetTextureAlphaMod(texture, ((m_ticks / std::max(ttl, 1)) & 1) ? 0x80 : 0x30);
+    drawTile(tile, x, y, flip);
+    SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND); // tiles draw in BLEND
+    SDL_SetTextureColorMod(texture, 255, 255, 255);
+    SDL_SetTextureAlphaMod(texture, 255);
+}
+
 void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
 {
     if (m_tileset_fx.tileCount() == 0 && m_tileset_animz.tileCount() == 0)
@@ -1186,10 +1233,10 @@ void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
     m_game->getFxToDraw(view, front, draws);
     for (const auto &draw : draws)
     {
-        if (draw.telegraph)
+        if (draw.telegraphColor != TELEGRAPH_NONE)
         {
-            // telegraph hint placeholder (no marker art yet): 25% red on
-            // the target tile, drawn under the fx frame
+            // telegraph hint placeholder (no marker art yet): 25% severity
+            // color on the target tile, drawn under the fx frame
             SDL_BlendMode oldMode;
             SDL_GetRenderDrawBlendMode(m_renderer, &oldMode);
             SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
@@ -1197,7 +1244,10 @@ void EngineHW::drawFx(const bool front, const int viewLeft, const int viewTop)
                                  static_cast<float>((draw.oy * TILE_SIZE - viewTop) * SCALE),
                                  static_cast<float>(TILE_SIZE * SCALE),
                                  static_cast<float>(TILE_SIZE * SCALE)};
-            drawRect(m_renderer, rect, SDL_Color{255, 0, 0, 64}, true);
+            const SDL_Color color =
+                draw.telegraphColor == TELEGRAPH_YELLOW ? SDL_Color{255, 255, 0, 64}
+                                                        : SDL_Color{255, 0, 0, 64};
+            drawRect(m_renderer, rect, color, true);
             SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
             continue; // hint-only entry: no fx frame yet
         }
@@ -1225,9 +1275,12 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
     constexpr int MAX_HP_GAUGE = 64;
     constexpr int GRID_SIZE = 8;
 
-    // bosses are drawn on a 8x8 grid overlayed on top of the regular 16x16 grid
-    for (const auto &boss : m_game->bosses())
+    // bosses are drawn on a 8x8 grid overlayed on top of the regular 16x16
+    // grid; index iteration: the boss-list index keys charge-glow entries
+    const std::vector<CBoss> &bosses = m_game->bosses();
+    for (size_t bi = 0; bi < bosses.size(); ++bi)
     {
+        const CBoss &boss = bosses[bi];
         // don't draw completed bosses
         if (boss.isDone())
             continue;
@@ -1271,6 +1324,12 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
             // drawViewPortDynamic; HUD-style extras below stay stable)
             drawTile(tile, x + m_viewShakeX, y + m_viewShakeY,
                      draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+            // charge glow (combat-cues B3): skill windup / bullet muzzle cast
+            if (const CGame::pendingFx_t *glow =
+                    glowForBoss(m_game->pendingFx(), static_cast<int>(bi)))
+                drawGlowBlit(tile, x + m_viewShakeX, y + m_viewShakeY, glow->glowColor,
+                             glow->ticks,
+                             draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
         }
 
         // skip drawing the healthbar and name

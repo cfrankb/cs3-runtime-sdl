@@ -188,12 +188,18 @@ public:
     // pending strikes, the boss just recasts.
     struct pendingFx_t
     {
-        int16_t effectId;
-        int16_t tileX;
+        int16_t effectId; // -1 = tell-only entry (telegraph/glow, no strike spawns)
+        int16_t tileX;    // -1 = no target tile (boss bullet muzzle tell)
         int16_t tileY;
         int16_t ticks;
+        uint8_t glowColor = TELEGRAPH_NONE;  // combat-cues B3: caster charge glow
+        int16_t glowCaster = -1;             // boss-list index while glowing; -1 = tile tell
     };
-    void scheduleFx(const int effectID, const int tileX, const int tileY, const int ticks);
+    void scheduleFx(const int effectID, const int tileX, const int tileY, const int ticks,
+                    const uint8_t telegraphColor = TELEGRAPH_RED, const int glowCaster = -1);
+    // tell-only pending entry: telegraph tile and/or caster glow, no fx spawn
+    void scheduleTell(const int tileX, const int tileY, const int ticks,
+                      const uint8_t telegraphColor, const int glowCaster);
     const std::vector<pendingFx_t> &pendingFx() const { return m_pendingFx; }
     void tickFx();
     // B2 secret hint cadence (docs/plans/secret-hint-cadence-plan.md,

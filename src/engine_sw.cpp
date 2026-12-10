@@ -638,10 +638,10 @@ void EngineSW::drawTimeout(CFrame &bitmap)
     }
 }
 
-// telegraph hint placeholder (no marker art yet): 25% red tint on the
-// target tile, drawn under the fx frame
+// telegraph hint placeholder (no marker art yet): 25% severity-color tint
+// (RED/YELLOW) on the target tile, drawn under the fx frame
 void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
-                                 const int viewLeft, const int viewTop)
+                                 const int viewLeft, const int viewTop, const uint8_t color)
 {
     int x = tx * TILE_SIZE - viewLeft;
     int y = ty * TILE_SIZE - viewTop;
@@ -666,8 +666,11 @@ void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
             const uint32_t p = bitmap.at(px, py);
             if ((p & 0xff000000) == 0)
                 continue; // keep transparent pixels clean
+            // blend each channel 25% toward the severity color (red = keep R,
+            // yellow = keep R+G; B always drops)
             const uint32_t r = (((p >> 16) & 0xff) * 3 + 255) / 4;
-            const uint32_t g = (((p >> 8) & 0xff) * 3) / 4;
+            const uint32_t g = color == TELEGRAPH_YELLOW ? ((((p >> 8) & 0xff) * 3 + 255) / 4)
+                                                         : (((p >> 8) & 0xff) * 3) / 4;
             const uint32_t b = ((p & 0xff) * 3) / 4;
             bitmap.at(px, py) = (p & 0xff000000) | (r << 16) | (g << 8) | b;
         }
@@ -683,9 +686,9 @@ void EngineSW::drawFx(CFrame &bitmap, const bool front, const int viewLeft, cons
     m_game->getFxToDraw(view, front, draws);
     for (const auto &draw : draws)
     {
-        if (draw.telegraph)
+        if (draw.telegraphColor != TELEGRAPH_NONE)
         {
-            tintTelegraphTile(bitmap, draw.ox, draw.oy, viewLeft, viewTop);
+            tintTelegraphTile(bitmap, draw.ox, draw.oy, viewLeft, viewTop, draw.telegraphColor);
             continue; // hint-only entry: no fx frame yet
         }
         // classic sfx hosts index the animz frameset (FxSheet); everything

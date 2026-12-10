@@ -175,6 +175,97 @@ namespace
         }
         return true;
     }
+
+    // front-pass telegraph hints keyed by target tile (-1 = none found)
+    int hintColor(CGame *game, const int tx, const int ty)
+    {
+        std::vector<fxDraw_t> draws;
+        game->getFxToDraw(fxView_t{-4096, -4096, 4096, 4096}, true, draws);
+        for (const fxDraw_t &d : draws)
+            if (d.telegraphColor != TELEGRAPH_NONE && d.ox == tx && d.oy == ty)
+                return d.telegraphColor;
+        return TELEGRAPH_NONE;
+    }
+
+    bool testTelegraphSeverity()
+    {
+        // combat-cues B1 picker: heavy (>= TELEGRAPH_RED_DAMAGE) tells RED,
+        // everything lighter YELLOW (plan Verification)
+        const int reds[] = {TELEGRAPH_RED_DAMAGE, 16, 24};
+        const int yellows[] = {5, 9, 10, TELEGRAPH_RED_DAMAGE - 1};
+        for (const int d : reds)
+            if (telegraphColorFor(d) != TELEGRAPH_RED)
+            {
+                LOGE("telegraph picker: damage %d should be RED", d);
+                return false;
+            }
+        for (const int d : yellows)
+            if (telegraphColorFor(d) != TELEGRAPH_YELLOW)
+            {
+                LOGE("telegraph picker: damage %d should be YELLOW", d);
+                return false;
+            }
+        return true;
+    }
+
+    bool testTellPipeline()
+    {
+        CGame *game = CGame::getGame();
+        CMap &map = CGame::getMap();
+        map.clear();
+        map.resize(MAP_SIZE, MAP_SIZE, TILES_BLANK, true);
+        game->getMonsters().clear();
+        game->getBosses().clear();
+        game->getFx().clear();
+        game->clearEvents();
+        for (int i = 0; i < 1000 && !game->pendingFx().empty(); ++i)
+            game->tickFx(); // drain leftovers from earlier tests in-suite
+
+        // tile tell: hint visible with the scheduled color, expires silently
+        game->scheduleTell(3, 4, 3, TELEGRAPH_YELLOW, -1);
+        if (game->pendingFx().size() != 1)
+        {
+            LOGE("tell pipeline: scheduleTell did not queue an entry");
+            return false;
+        }
+        if (hintColor(game, 3, 4) != TELEGRAPH_YELLOW)
+        {
+            LOGE("tell pipeline: tile (3,4) hint is not YELLOW");
+            return false;
+        }
+        for (int i = 0; i < 3; ++i)
+            game->tickFx();
+        if (!game->pendingFx().empty() || !game->getFx().empty() ||
+            hintColor(game, 3, 4) != TELEGRAPH_NONE)
+        {
+            LOGE("tell pipeline: tell-only entry must expire without spawning fx");
+            return false;
+        }
+
+        // caster-glow-only entry (boss bullet muzzle): no tile hint, index kept
+        game->scheduleTell(-1, -1, 2, TELEGRAPH_RED, 0);
+        if (game->pendingFx().size() != 1 || game->pendingFx()[0].glowCaster != 0)
+        {
+            LOGE("tell pipeline: muzzle tell did not keep caster index 0");
+            return false;
+        }
+        if (hintColor(game, -1, -1) != TELEGRAPH_NONE)
+        {
+            LOGE("tell pipeline: caster-only tell leaked a tile hint");
+            return false;
+        }
+        for (int i = 0; i < 2; ++i)
+            game->tickFx();
+
+        // nothing to tell (no tile, no caster) is rejected
+        game->scheduleTell(-1, -1, 4, TELEGRAPH_RED, -1);
+        if (!game->pendingFx().empty())
+        {
+            LOGE("tell pipeline: tile-less caster-less tell was queued");
+            return false;
+        }
+        return true;
+    }
 }
 
 // suite entry points (registered per-test by ctest)
@@ -188,7 +279,18 @@ bool test_addhealth_landed()
     return testAddHealthLanded();
 }
 
+bool test_telegraph_severity()
+{
+    return testTelegraphSeverity();
+}
+
+bool test_tell_pipeline()
+{
+    return testTellPipeline();
+}
+
 bool test_combatcues()
 {
-    return testSoundAlignment() && testAddHealthLanded();
+    return testSoundAlignment() && testAddHealthLanded() && testTelegraphSeverity() &&
+           testTellPipeline();
 }

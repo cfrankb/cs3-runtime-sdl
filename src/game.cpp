@@ -2032,14 +2032,30 @@ int CGame::spawnFx(const int effectID, const int tileX, const int tileY)
  *
  * @return instance index, or -1 for an unknown effectID
  */
-void CGame::scheduleFx(const int effectID, const int tileX, const int tileY, const int ticks)
+void CGame::scheduleFx(const int effectID, const int tileX, const int tileY, const int ticks,
+                       const uint8_t telegraphColor, const int glowCaster)
 {
     if (!fxDataAt(effectID) || ticks <= 0)
         return;
     m_pendingFx.push_back(pendingFx_t{static_cast<int16_t>(effectID),
                                       static_cast<int16_t>(tileX),
                                       static_cast<int16_t>(tileY),
-                                      static_cast<int16_t>(ticks)});
+                                      static_cast<int16_t>(ticks),
+                                      telegraphColor,
+                                      static_cast<int16_t>(glowCaster)});
+}
+
+void CGame::scheduleTell(const int tileX, const int tileY, const int ticks,
+                         const uint8_t telegraphColor, const int glowCaster)
+{
+    if (ticks <= 0 || (tileX < 0 && glowCaster < 0))
+        return; // nothing to tell: no tile and no caster
+    m_pendingFx.push_back(pendingFx_t{-1,
+                                      static_cast<int16_t>(tileX),
+                                      static_cast<int16_t>(tileY),
+                                      static_cast<int16_t>(ticks),
+                                      telegraphColor,
+                                      static_cast<int16_t>(glowCaster)});
 }
 
 int CGame::spawnFxPx(const int effectID, const int px, const int py)
@@ -2070,7 +2086,8 @@ void CGame::tickFx()
             ++i;
         else
         {
-            spawnFx(m_pendingFx[i].effectId, m_pendingFx[i].tileX, m_pendingFx[i].tileY);
+            if (m_pendingFx[i].effectId >= 0)
+                spawnFx(m_pendingFx[i].effectId, m_pendingFx[i].tileX, m_pendingFx[i].tileY);
             m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(i));
         }
     }
@@ -2251,24 +2268,26 @@ void CGame::getFxToDraw(const fxView_t &view, const bool front,
                          view.right + def->w / 2, view.bottom + def->h / 2))
             continue;
         const uint16_t frameID = fxFrameIndex(fx, *def, layer, phase);
-        out.emplace_back(fxDraw_t{fx.x, fx.y, frameID, fx.ox, fx.oy, false,
+        out.emplace_back(fxDraw_t{fx.x, fx.y, frameID, fx.ox, fx.oy, TELEGRAPH_NONE,
                                    static_cast<uint8_t>(def->sheet)});
     }
 
-    // telegraph hints: pending strikes warn their target tile (red rect
-    // placeholder until marker art lands); front pass only, hint-only
-    // entries (the renderers skip the frame blit when telegraph is set)
+    // telegraph hints: pending strikes warn their target tile (severity-colored
+    // rect placeholder until Track V marker art lands); front pass only,
+    // hint-only entries (the renderers skip the frame blit when a color is set)
     if (front)
     {
         for (const pendingFx_t &p : m_pendingFx)
         {
+            if (p.tileX < 0 || p.glowColor == TELEGRAPH_NONE)
+                continue; // caster-glow-only entry (e.g. boss bullet muzzle)
             const int x = p.tileX * FX_TILE_SIZE + FX_TILE_SIZE / 2;
             const int y = p.tileY * FX_TILE_SIZE + FX_TILE_SIZE / 2;
             if (x < view.left || x > view.right || y < view.top || y > view.bottom)
                 continue;
             out.emplace_back(
                 fxDraw_t{static_cast<int16_t>(x), static_cast<int16_t>(y), 0,
-                         p.tileX, p.tileY, true});
+                         p.tileX, p.tileY, p.glowColor});
         }
     }
 
@@ -2291,7 +2310,7 @@ void CGame::getFxToDraw(const fxView_t &view, const bool front,
                 const uint16_t frame =
                     layer.base + static_cast<uint16_t>(m_fxTick / def->speed) % layer.count;
                 out.emplace_back(fxDraw_t{static_cast<int16_t>(x), static_cast<int16_t>(y), frame,
-                                          -1, -1, false});
+                                          -1, -1, TELEGRAPH_NONE});
             }
         }
     }

@@ -65,6 +65,9 @@ private:
     // level transition overlay (level-transition-fx plan Steps 3-4)
     void drawScreenFx();
     void drawFx(const bool front, const int viewLeft, const int viewTop);
+    // charge-glow additive re-blit (combat-cues plan B3)
+    void drawGlowBlit(const Tile *tile, const int x, const int y, const uint8_t color,
+                      const int ttl, const SDL_FlipMode flip = SDL_FLIP_NONE);
     void drawBossses(const int mx, const int my, const int sx, const int sy);
     void drawScroll();
     void drawEventText();

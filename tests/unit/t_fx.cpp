@@ -177,14 +177,14 @@ bool test_fx_align()
     return checkEq(pxFx.x, 100, "px spawn x") && checkEq(pxFx.y, 120, "px spawn y");
 }
 
-// front-pass draw entries carrying the red telegraph-hint flag
+// front-pass draw entries carrying a severity-colored telegraph hint
 static int telegraphDraws()
 {
     std::vector<fxDraw_t> draws;
     g_game->getFxToDraw(fxView_t{-4096, -4096, 4096, 4096}, true, draws);
     int n = 0;
     for (const fxDraw_t &d : draws)
-        n += d.telegraph ? 1 : 0;
+        n += d.telegraphColor != TELEGRAPH_NONE ? 1 : 0;
     return n;
 }
 

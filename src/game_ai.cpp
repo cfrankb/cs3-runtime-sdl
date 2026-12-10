@@ -45,6 +45,7 @@ namespace GamePrivate
         AUTOKILL = -1024,
         RESPAWN_DELAY = 30,
         RESPAWN_SLICE = 7,
+        MONSTER_TELL_LEAD = 8, // pre-fire YELLOW tell ticks (~1/3 s at 24 Hz)
     };
 }
 
@@ -239,6 +240,10 @@ bool CGame::handleBossBullet(CBoss &boss, const bulletSpec_t &spec)
         playSound(spec.sound);
         boss.setState(CBoss::BossState::Attack);
         playSound(boss.data()->attack_sound);
+        // charge-glow muzzle flash (combat-cues B3): RNG-gated cast, so no
+        // pre-glow — the shooter glows from the cast tick for 6 ticks
+        scheduleTell(-1, -1, 6, telegraphColorFor(boss.data()->damage),
+                     static_cast<int>(&boss - m_bosses.data()));
         if (spec.algo != BossData::Path::NONE)
         {
             bullet->startPath(m_player.pos(), spec.algo, spec.ttl);
@@ -342,8 +347,11 @@ void CGame::manageBosses(const uint32_t ticks)
     rng.setTick(ticks);
 
     const CActor &player = m_player;
-    for (auto &boss : m_bosses)
+    // index iteration: the boss-list index is the stable caster handle for
+    // charge-glow entries (m_bosses is never erased mid-level)
+    for (size_t bi = 0; bi < m_bosses.size(); ++bi)
     {
+        auto &boss = m_bosses[bi];
         if (boss.state() == CBoss::BossState::Hidden)
             continue;
 
@@ -398,11 +406,13 @@ void CGame::manageBosses(const uint32_t ticks)
                 case SKILL_SPECIAL1:
                     break; // no cast spawn — rate-gates the contact hit-test instead
                 case SKILL_FX:
-                    // warn first: red tile hint for the row's telegraphTtl,
-                    // then the strike lands where he stands (tickFx spawns);
+                    // warn first: severity-colored tile hint (RED damage >=
+                    // TELEGRAPH_RED_DAMAGE) for the row's telegraphTtl, then
+                    // the strike lands where he stands (tickFx spawns);
                     // telegraphTtl 0 = legacy immediate spawn, no warning
                     if (sk.telegraphTtl > 0)
-                        scheduleFx(sk.effectId, player.x(), player.y(), sk.telegraphTtl);
+                        scheduleFx(sk.effectId, player.x(), player.y(), sk.telegraphTtl,
+                                   telegraphColorFor(sk.damage), static_cast<int>(bi));
                     else
                         spawnFx(sk.effectId, player.x(), player.y());
                     if (sk.telegraphFx >= 0)
@@ -649,6 +659,13 @@ void CGame::handleMonsterV3(CActor &actor, const TileDef &def, const uint32_t ti
                 if (result != CPath::Result::Blocked)
                 {
                     const JoyAim aim = actor.getAim();
+                    // pre-fire tell (combat-cues B2): rate is periodic, so
+                    // pulse the shooter tile LEAD ticks ahead of the launch
+                    // tick; deterministic (recorder-safe)
+                    if (def.bullet && def.rate > MONSTER_TELL_LEAD &&
+                        ticks % def.rate == static_cast<unsigned>(def.rate - MONSTER_TELL_LEAD))
+                        scheduleTell(actor.x(), actor.y(), MONSTER_TELL_LEAD,
+                                     TELEGRAPH_YELLOW, -1);
                     if (!def.bullet || (def.rate && ticks % def.rate != 0))
                         return;
                     if (actor.canMove(aim))
