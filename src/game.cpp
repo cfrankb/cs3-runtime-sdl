@@ -1148,11 +1148,12 @@ int CGame::clearAttr(const uint8_t attr)
  *
  * @param hp negative value will be deducted. total hp will be constrained.
  * @param silent skip the hurt sound (poison drains, see decTimers)
+ * @return true if the damage landed (past the closure/god-mode/i-frame gate)
  */
-void CGame::addHealth(const int hp, const bool silent, const bool hitRing)
+bool CGame::addHealth(const int hp, const bool silent, const bool hitRing)
 {
     if (isClosure())
-        return;
+        return false;
     const int hurtStage = m_gameStats->get(S_PLAYER_HURT); // provides invincibility frames
     const auto skill = m_gameStats->get(S_SKILL);
     if (hp > 0)
@@ -1179,8 +1180,11 @@ void CGame::addHealth(const int hp, const bool silent, const bool hitRing)
             if (hitRing)
                 spawnFx(FX_IMPACT_RING, m_player.x(), m_player.y());
         }
+        checkClosure();
+        return true;
     }
     checkClosure();
+    return false;
 }
 
 /**

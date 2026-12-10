@@ -122,6 +122,47 @@
     idle monsters; maintainer tileID split 2026-12-07). Original pack
     name kept; flattened stereo→mono 44.1 kHz, no gain change
     (mean −21.5 / peak −2.4 dB).
+  - `monster.13.ogg` → `mon_die_md.ogg` — `SOUND_MON_DIE_MD` (combat-cues
+    Track A; flattened stereo→mono 44.1 kHz, no gain change).
+  - `monster.15.ogg` → `boss_hurt.ogg` — `SOUND_BOSS_HURT` (combat-cues
+    Track A; flattened stereo→mono 44.1 kHz, no gain change; b1 Ghost
+    boss exempted by ruling).
+
+## 80 CC0 creature SFX packs (rubberduck) — supplied 2026-12-09
+- License: CC0 1.0 Universal (license field on the source pages)
+- Source: https://opengameart.org/content/80-cc0-creature-sfx and
+  https://opengameart.org/content/80-cc0-creture-sfx-2
+  (author rubberduck), obtained via maintainer at
+  `/home/cfrankb/medias/cc0_sounds/80-CC0-creature-SFX/`
+- Attribution: “80 CC0 creature SFX” by rubberduck, OpenGameArt.org
+- Files used (copied unchanged into `data/sounds/`):
+  - `bug_02.ogg` — `SOUND_INSECT_ATTACK` (maintainer pick)
+  - `eat_04.ogg` — `SOUND_TEDDY_ATTACK` (maintainer pick)
+  - `alien_02.ogg` — `SOUND_OCTOPUS_ATTACK` (maintainer pick)
+  - `bug_04.ogg` — `SOUND_MUSH_ATTACK` (maintainer pick)
+  - `burble_02.ogg` — `SOUND_EGG_HATCH`
+  - `cute_03.ogg` — `SOUND_MON_DIE_SM`
+
+## 75 CC0 breaking / falling / hit sfx pack — additional file
+- `bfh1_hit_07.ogg` — `SOUND_MON_DIE_HV` (heavy mob blast death; pack
+  entry above)
+
+## 100 CC0 SFX pack — additional file
+- `slam_03.ogg` — layered into `boss_die.ogg` mix (pack entry above)
+
+## kenney Digital Audio pack — supplied 2026-12-09
+- License: CC0 1.0 Universal (kenney.nl asset license)
+- Source: `/home/cfrankb/medias/cc0_sounds/kenney_digital-audio/`
+- Attribution: “Digital Audio” by Kenney (kenney.nl)
+- Files used: `laser9.ogg` — `SOUND_BOSS_BEHOLDER_RAY` (Beholder
+  attack_sound, bosses.ini data)
+
+## Breviceps dragon snarl (Freesound 466830) — supplied 2026-12-09
+- License: CC0 1.0 (freesound.org/people/Breviceps/sounds/466830/)
+- Source: `/home/cfrankb/medias/cc0_sounds/466830__breviceps__dragon-snarl-roar-attack.wav`
+- Attribution: Breviceps, freesound.org
+- Files used: first 1.6 s mixed mono with rubberduck `slam_03.ogg`
+  (afade tail) into `boss_die.ogg` — `SOUND_BOSS_DIE`
 
 ## Super Pixel Effects Gigapack — art, sheet pass 2026-12-06
 - License: unTied Games proprietary license

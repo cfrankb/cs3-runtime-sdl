@@ -148,7 +148,9 @@ public:
     int lives() const;
     int health() const;
     // public so tests can observe damage (see t_game_ai)
-    void addHealth(const int hp, const bool silent = false, const bool hitRing = true);
+    // returns true when damage actually landed (past the closure/god-mode/
+    // i-frame gate) — lets callers cue the attacker, see monster contact
+    bool addHealth(const int hp, const bool silent = false, const bool hitRing = true);
     void addPoison(const int amount); // adds to the S_POISON drain pool (see docs/plans/poison-damage-plan.md)
     bool isPoisoned() const;
     int sugar() const;

@@ -58,5 +58,16 @@ enum SoundFx
     SOUND_MONSTER_WAKE2,  // non-egg idle-monster wake growl (monster.6.ogg, Starninjas CC0)
     SOUND_WEIRD_04,       // water/swamp wade step A (weird_04.ogg, CC0 rubberduck; parity alt. with WEIRD_05)
     SOUND_WEIRD_05,       // water/swamp wade step B (weird_05.ogg, CC0 rubberduck)
+    SOUND_INSECT_ATTACK,  // insect1 attack chirp (bug_02.ogg, CC0 rubberduck 80-CC0-creature)
+    SOUND_TEDDY_ATTACK,   // teddy93 attack nom (eat_04.ogg, CC0 rubberduck 80-CC0-creature)
+    SOUND_OCTOPUS_ATTACK, // octopus attack alien call (alien_02.ogg, CC0 rubberduck 80-CC0-creature)
+    SOUND_MUSH_ATTACK,    // mushroom attack chirp (bug_04.ogg, CC0 rubberduck 80-CC0-creature)
+    SOUND_EGG_HATCH,      // egg->babydragon hatch burble (burble_02.ogg, CC0 rubberduck 80-CC0-creature)
+    SOUND_MON_DIE_SM,     // small mob blast death squeak (cute_03.ogg, CC0 rubberduck 80-CC0-creature)
+    SOUND_MON_DIE_MD,     // medium mob blast death growl (mon_die_md.ogg <- monster.13, Starninjas CC0)
+    SOUND_MON_DIE_HV,     // heavy mob blast death thud (bfh1_hit_07.ogg, CC0 rubberduck)
+    SOUND_BOSS_HURT,      // boss pain ouch (boss_hurt.ogg <- monster.15, Starninjas CC0; b1 exempt)
+    SOUND_BOSS_DIE,       // boss death fanfare (boss_die.ogg, Breviceps 466830 + slam_03, CC0; b1 exempt)
+    SOUND_BOSS_BEHOLDER_RAY, // beholder special ray (laser9.ogg, kenney Digital Audio CC0)
     SOUND_COUNT,          // total number of sounds
 };

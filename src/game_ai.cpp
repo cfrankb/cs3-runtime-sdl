@@ -50,6 +50,37 @@ namespace GamePrivate
 
 using namespace GamePrivate;
 
+// Species voice table (docs/plans/combat-cues-implementation-plan.md A2):
+// confirmed maintainer picks only; a tile with no entry stays silent, so
+// rows join independently as picks are confirmed. Linear scan is fine at
+// this size. Ghost mob has no row (ruled silent 2026-12-09).
+namespace
+{
+    struct monsterVoice_t
+    {
+        uint16_t tileID;
+        int attack;
+        int die;
+    };
+
+    constexpr monsterVoice_t g_monsterVoices[] = {
+        {TILES_INSECT1, SOUND_INSECT_ATTACK, SOUND_MON_DIE_SM},
+        {TILES_TEDDY93, SOUND_TEDDY_ATTACK, SOUND_MON_DIE_MD},
+        {TILES_OCTOPUS, SOUND_OCTOPUS_ATTACK, SOUND_MON_DIE_MD},
+        {TILES_MUSH_IDLE, SOUND_MUSH_ATTACK, SOUND_MON_DIE_SM},
+    };
+
+    monsterVoice_t monsterVoiceFor(const uint16_t tileID)
+    {
+        for (const auto &v : g_monsterVoices)
+        {
+            if (v.tileID == tileID)
+                return v;
+        }
+        return {tileID, SOUND_NONE, SOUND_NONE};
+    }
+}
+
 /////////////////////////////////////////////////////////////////////
 
 void CGame::manageSpawns(const uint32_t ticks)
@@ -416,6 +447,10 @@ void CGame::manageBosses(const uint32_t ticks)
                 }
                 boss.setAim(facing);
                 boss.setState(CBoss::BossState::Attack);
+                // SPECIAL1 lunges carry no cast fx/bullet, so the ini
+                // attack_sound (e.g. Beholder ray) fires on the lunge edge;
+                // all other bosses keep SOUND_NONE here (their casts own it)
+                playSound(bd->attack_sound);
             }
         }
     }
@@ -591,7 +626,8 @@ void CGame::handleMonsterV3(CActor &actor, const TileDef &def, const uint32_t ti
     if (actor.isPlayerThere(actor.getAim()))
     {
         // apply health damages
-        addHealth(def.health);
+        if (addHealth(def.health))
+            playSound(monsterVoiceFor(actor.tileID()).attack); // Track A contact voice
         if (def.ai & AI_STICKY)
         {
             return;
@@ -656,7 +692,8 @@ void CGame::handleMonsterV3(CActor &actor, const TileDef &def, const uint32_t ti
             actor.isPlayerThere(g_dirs[i]))
         {
             // apply health damages
-            addHealth(def.health);
+            if (addHealth(def.health))
+                playSound(monsterVoiceFor(actor.tileID()).attack); // Track A contact voice
             if (def.ai & AI_FOCUS)
             {
                 actor.setAim(g_dirs[i]);
@@ -676,7 +713,8 @@ void CGame::handleDrone(CActor &actor, const TileDef &def)
     if (actor.isPlayerThere(actor.getAim()))
     {
         // apply health damages
-        addHealth(def.health);
+        if (addHealth(def.health))
+            playSound(monsterVoiceFor(actor.tileID()).attack); // Track A contact voice
         if (def.ai & AI_STICKY)
         {
             return;
@@ -927,6 +965,9 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                         // kill mob monsters: the cell already holds ground
                         // (identity left the stamp with P0), nothing to restore
                         deletedMonsters.emplace(id);
+                        // Track A death voice (tier by species; unvoiced
+                        // species and the ghost stay silent)
+                        playSound(monsterVoiceFor(actor.tileID()).die);
                         spawnFx(FX_SFX_EXPLOSION0, x, y);
                     }
                     else if (actor.type() == TYPE_ICECUBE)
@@ -984,6 +1025,7 @@ void CGame::handleEgg(CActor &actor, const TileDef &def)
         // micro-diff: the dragon overlay's transparent pixels show shell art
         m_map.set(actor.x(), actor.y(), TILES_EGG_CRACKED);
         actor.setTileID(tileID); // hatched identity travels with the actor (P0)
+        playSound(SOUND_EGG_HATCH);
     }
 }
 
