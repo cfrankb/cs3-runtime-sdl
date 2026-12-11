@@ -422,3 +422,65 @@ bool test_boss_hitbox_types()
     g_hitboxCount = savedCount;
     return ok;
 }
+
+/*
+ * CBoss::facingTo: the lunge quadrant test runs from the anchor-box
+ * CENTRE. With the walkbox-only anchor at the rect's corner, the old
+ * corner worldPos made a player beside the drawn sprite's left edge read
+ * as below-right and Arachine lunged DOWN past them (report 2026-12-11).
+ */
+bool test_boss_facing()
+{
+    bossData_t d{};
+    d.name = "facing";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.hitbox = hitbox_t{0, 0, 0, 0, 0};
+    d.walkboxMode = BossData::WALKBOX_STATIC;
+    d.walkbox = hitbox_t{2, 2, 14, 10, static_cast<int>(BossData::HitBoxType::WALK)};
+
+    CBoss boss(20, 20, &d); // anchor-box centre ((20+7)/2, (20+5)/2) = (13, 12)
+    struct Face
+    {
+        Pos target;
+        JoyAim want;
+    };
+    const Face cases[] = {
+        // the regression: beside the sprite's left edge; the corner
+        // worldPos (10, 10) reads this as DOWN
+        {{9, 12}, AIM_LEFT},
+        {{9, 10}, AIM_LEFT},
+        {{17, 12}, AIM_RIGHT},
+        {{13, 16}, AIM_DOWN},
+        {{13, 8}, AIM_UP},
+    };
+    for (const Face &c : cases)
+    {
+        const JoyAim got = boss.facingTo(c.target);
+        if (got != c.want)
+        {
+            LOGE("boss facing: target (%d,%d) gave aim %d, want %d",
+                 c.target.x, c.target.y, static_cast<int>(got), static_cast<int>(c.want));
+            return false;
+        }
+    }
+
+    // legacy centred hitbox anchor keeps the same centre semantics
+    bossData_t e{};
+    e.name = "facing2";
+    e.type = 0;
+    e.hp = 2;
+    e.speed = 1;
+    e.aims = 1;
+    e.hitbox = hitbox_t{6, 4, 6, 8, 0};
+    CBoss legacy(12, 12, &e); // centre ((12+3)/2, (12+4)/2) = (7, 8)
+    if (legacy.facingTo(Pos{7, 3}) != AIM_UP || legacy.facingTo(Pos{2, 8}) != AIM_LEFT)
+    {
+        LOGE("boss facing: legacy anchor quadrant wrong");
+        return false;
+    }
+    return true;
+}

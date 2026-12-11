@@ -122,7 +122,11 @@ mirrored aim. The same anchor choice lives in one accessor,
 hitbox is zero-size): it places the sprite and mirror flip in
 `Engine::planBossDraw` and offsets authored per-frame boxes in
 `CBoss::testHitbox1`, so a walkbox-only boss keeps one stable draw anchor
-in every frame instead of swinging by the per-frame art padding. Data
+in every frame instead of swinging by the per-frame art padding. The same
+centre is the AI quadrant origin: `CBoss::facingTo` aims the proximity
+lunge from `anchor-box centre`, not the corner `worldPos()` (a corner
+quadrant test pointed Arachine's lunge DOWN past a player beside the
+sprite's left edge — fix 2026-12-11, `test_boss_facing`). Data
 convention: `hitbox 0, 0, 0, 0` in the ini states "no primary hitbox"
 explicitly (no load error). Mirror flips reflect about the anchor-box
 **centre** (`boss.x + width/2` in boss half-tiles; the anchor rect spans
@@ -147,7 +151,8 @@ sequence references the existing `ARACHINE_DAMAGED.json`.
 - `tests/unit/t_boss.cpp` — `test_boss()`, `test_boss_aims3()` (mirrored
   per-frame box reflection via `g_hitboxes` stub swap),
   `test_boss_hitbox_types()` (authored MAIN additive with injected box,
-  WALK never hits).
+  WALK never hits), `test_boss_facing()` (lunge quadrants from the
+  anchor-box centre).
 - `tests/unit/t_bossdata.cpp` — negative-coord rejection,
   `MAX_HITBOX_PER_FRAME` clamp, type-0 MAIN carry-through (fx fixture,
   flipped 2026-12-11), `test_bossdata_walkbox` (mode parsing, static-rect

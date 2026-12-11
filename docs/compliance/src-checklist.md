@@ -25,7 +25,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
 - [x] `src/boss.cpp` `29688f99208eff4d` — covered by t_boss
-- [x] `src/boss.h` `0bfe6e2c297c6670` — covered by t_boss
+- [x] `src/boss.h` `f06a98680b68350e` — covered by t_boss
 - [x] `src/bossdata.cpp` `636d93e9c7af35d2` — covered by t_bossdata
 - [x] `src/bossdata.h` `b360721618b63e86` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
@@ -47,7 +47,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
 - [x] `src/game.cpp` `823fd46ca2903be4` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `209d7b935d842fb1` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `e4ae018abbdf3f13` — covered by t_game_ai
+- [x] `src/game_ai.cpp` `c9315bf70c0879b9` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
 - [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `ca3f34434eeb6fe7` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)

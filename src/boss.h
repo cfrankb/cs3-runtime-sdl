@@ -18,6 +18,7 @@
 #pragma once
 
 #include <cinttypes>
+#include <cstdlib>
 #include <functional>
 #include "rect.h"
 #include "joyaim.h"
@@ -134,6 +135,21 @@ public:
     JoyAim getAim() const override { return m_aim; }
     bool isBoss() const override { return true; }
     int getTTL() const override { return BossData::NoTTL; };
+    // cardinal aim from the anchor-box CENTRE toward a full-tile target
+    // (horizontal priority, ties fall to vertical). Callers must not run
+    // quadrant tests off the corner worldPos(): the walkbox-only anchor
+    // sits at the rect's top-left, so an adjacent player reads as being
+    // below-right of it and lunges aim away (Arachine report 2026-12-11;
+    // same centre semantics as the planBossDraw mirror axis).
+    JoyAim facingTo(const Pos &targetPos) const
+    {
+        const hitbox_t &anch = m_bossData->anchorBox();
+        const int dx = targetPos.x - (m_x + anch.width / 2) / BOSS_GRANULAR_FACTOR;
+        const int dy = targetPos.y - (m_y + anch.height / 2) / BOSS_GRANULAR_FACTOR;
+        if (std::abs(dx) > std::abs(dy))
+            return dx > 0 ? AIM_RIGHT : AIM_LEFT;
+        return dy > 0 ? AIM_DOWN : AIM_UP;
+    }
     // walkbox margin quad for an aim probe: current-frame entry, else
     // the aim-family aggregate, else nullptr (zero margins). Public for
     // the Engine draw_walkbox overlay (Engine::planBossDraw); canMove is

@@ -472,26 +472,10 @@ void CGame::manageBosses(const uint32_t ticks)
             }
             if (lunge)
             {
-                // NEW: Compute direction to player
-                const Pos boss_pos = boss.worldPos(); // Full-tile position (m_x/2, m_y/2)
-                const Pos player_pos = player.pos();
-
-                const int deltaX = player_pos.x - boss_pos.x;
-                const int deltaY = player_pos.y - boss_pos.y;
-
-                // Determine facing direction
-                JoyAim facing = boss.getAim();
-                if (abs(deltaX) > abs(deltaY))
-                {
-                    // Horizontal priority
-                    facing = (deltaX > 0) ? JoyAim::AIM_RIGHT : JoyAim::AIM_LEFT;
-                }
-                else
-                {
-                    // Vertical priority
-                    facing = (deltaY > 0) ? JoyAim::AIM_DOWN : JoyAim::AIM_UP;
-                }
-                boss.setAim(facing);
+                // face the player from the anchor-box centre: the
+                // walkbox-only anchor is a corner, so the old worldPos()
+                // delta turned Arachine away from an adjacent player
+                boss.setAim(boss.facingTo(player.pos()));
                 boss.setState(CBoss::BossState::Attack);
                 // SPECIAL1 lunges carry no cast fx/bullet, so the ini
                 // attack_sound (e.g. Beholder ray) fires on the lunge edge;

@@ -20,3 +20,4 @@
 bool test_boss();
 bool test_boss_aims3();
 bool test_boss_hitbox_types();
+bool test_boss_facing();
