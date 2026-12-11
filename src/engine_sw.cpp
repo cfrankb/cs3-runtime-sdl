@@ -1216,6 +1216,21 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
                 addGlowBlit(bitmap, frame, x, y, glow->glowColor, glow->ticks, draw.mirrored);
         }
 
+        // draw_walkbox debug overlay (bosses.ini): green outline of the
+        // canMove probe box, clipped like the healthbar block
+        if (draw.wbVisible)
+        {
+            const int wx = draw.wbRect.x - draw.sRect.x;
+            const int wy = draw.wbRect.y - draw.sRect.y;
+            const rect_t wbRect{
+                .x = std::max(0, wx),
+                .y = std::max(0, wy),
+                .width = calcSize(wx, draw.wbRect.width, draw.sRect.width),
+                .height = calcSize(wy, draw.wbRect.height, draw.sRect.height),
+            };
+            drawRect(bitmap, wbRect, GREEN, false);
+        }
+
         // skip drawing the healthbar and name
         if (!boss.data()->show_details)
             continue;

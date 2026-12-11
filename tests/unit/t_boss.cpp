@@ -16,6 +16,7 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <algorithm>
 #include <filesystem>
 #include <vector>
 #include "../../src/shared/FileMem.h"
@@ -264,8 +265,9 @@ bool test_boss_aims3()
     d.mirror = AIM_LEFT;
 
     // --- mirrored per-frame hitbox (testHitbox1) ---
-    // boss at half-tile (12,12); main hitbox 2x2 covers world tile (6,6).
-    // authored box: x=6 w=2 -> world tile 9 on RIGHT, world tile 2 on LEFT
+    // boss at half-tile (12,12); main hitbox 2x2 spans half-tiles
+    // [12,14), centre 13. authored box: x=6 w=2 -> centre 19 on RIGHT
+    // (world tile 9), reflected about 13 -> [6,8) world tile 3 on LEFT
     d.hitbox = hitbox_t{0, 0, 2, 2, 0};
     CMap map;
     if (!map.resize(16, 16, 0, true))
@@ -307,11 +309,113 @@ bool test_boss_aims3()
              right.empty() ? -1 : right[0]);
         ok = false;
     }
-    if (left != std::vector<int>{2})
+    if (left != std::vector<int>{3})
     {
-        LOGE("boss aims3: mirrored LEFT special box at tile %d; expecting 2",
+        LOGE("boss aims3: mirrored LEFT special box at tile %d; expecting 3",
              left.empty() ? -1 : left[0]);
         ok = false;
+    }
+
+    g_hitboxes = savedHb;
+    g_hitboxCount = savedCount;
+    return ok;
+}
+
+/**
+ * @brief box-type routing in testHitbox1 (plan
+ *        docs/plans/arachine-hurtbox-walkbox-plan.md §3/§4): authored MAIN
+ *        boxes co-exist additively with the injected anchor box and mirror
+ *        with the cell geometry; WALK boxes never produce hits.
+ */
+bool test_boss_hitbox_types()
+{
+    bossData_t d{};
+    d.name = "types";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.moving.base = 100;
+    d.moving.lenght = 4;
+    d.hitbox = hitbox_t{0, 0, 2, 2, 0};
+
+    CBoss boss(12, 12, &d);
+    boss.setState(CBoss::Chase);
+    boss.setAim(AIM_RIGHT);
+
+    CMap map;
+    if (!map.resize(16, 16, 0, true))
+    {
+        LOGE("boss types: map resize failed");
+        return false;
+    }
+
+    static sprite_hitbox_t hbStub;
+    const sprite_hitbox_t *savedHb = g_hitboxes;
+    const int savedCount = g_hitboxCount;
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + boss.currentFrame();
+    hbStub.count = 3;
+    hbStub.hitboxes[0] = hitbox_t{6, 0, 2, 2, static_cast<int>(BossData::HitBoxType::SPECIAL1)};
+    hbStub.hitboxes[1] = hitbox_t{4, 2, 2, 2, static_cast<int>(BossData::HitBoxType::MAIN)};
+    hbStub.hitboxes[2] = hitbox_t{8, 0, 2, 2, static_cast<int>(BossData::HitBoxType::WALK)};
+    g_hitboxes = &hbStub;
+    g_hitboxCount = 1;
+
+    // collect every hit as type*100000 + tileX*100 + tileY, sorted
+    auto hitsFor = [&](JoyAim aim)
+    {
+        boss.setAim(aim);
+        std::vector<int> keys;
+        const auto hits = boss.testHitbox1(
+            map,
+            [](const Pos &, BossData::HitBoxType)
+            { return true; },
+            nullptr);
+        for (const HitResult &h : hits)
+            keys.push_back(static_cast<int>(h.type) * 100000 + h.pos.x * 100 + h.pos.y);
+        std::sort(keys.begin(), keys.end());
+        return keys;
+    };
+
+    bool ok = true;
+    const int mainT = static_cast<int>(BossData::HitBoxType::MAIN);
+    const int sp1T = static_cast<int>(BossData::HitBoxType::SPECIAL1);
+    // injected anchor MAIN always covers tile (6,6); authored MAIN {4,2,2,2}
+    // lands on (8,7) RIGHT, mirrored about the anchor centre 13 to (4,7)
+    // LEFT; SPECIAL1 on (9,6)/(3,6); the WALK box must never appear
+    const std::vector<int> wantRight = {
+        mainT * 100000 + 6 * 100 + 6, // injected MAIN
+        mainT * 100000 + 8 * 100 + 7, // authored MAIN
+        sp1T * 100000 + 9 * 100 + 6};
+    const std::vector<int> wantLeft = {
+        mainT * 100000 + 4 * 100 + 7, // authored MAIN mirrored
+        mainT * 100000 + 6 * 100 + 6, // injected MAIN
+        sp1T * 100000 + 3 * 100 + 6};
+    const std::vector<int> right = hitsFor(AIM_RIGHT);
+    const std::vector<int> left = hitsFor(AIM_LEFT);
+    if (right != wantRight)
+    {
+        LOGE("boss types: RIGHT hits %zu entries; expecting injected+authored MAIN and SPECIAL1",
+             right.size());
+        for (int k : right)
+            LOGE("  got t%d @ (%d,%d)", k / 100000, k / 100 % 1000, k % 100);
+        ok = false;
+    }
+    if (left != wantLeft)
+    {
+        LOGE("boss types: LEFT hits %zu entries; expecting mirrored set", left.size());
+        for (int k : left)
+            LOGE("  got t%d @ (%d,%d)", k / 100000, k / 100 % 1000, k % 100);
+        ok = false;
+    }
+    for (int k : right)
+    {
+        if (k / 100000 == static_cast<int>(BossData::HitBoxType::WALK))
+        {
+            LOGE("boss types: WALK box produced a hit");
+            ok = false;
+        }
     }
 
     g_hitboxes = savedHb;

@@ -1,0 +1,172 @@
+# Brief: Boss hitboxes, walkboxes and collision
+
+Audience: AI agents + users. Describes how boss boxes work **today**.
+The walkbox/hurtbox plan (`docs/plans/arachine-hurtbox-walkbox-plan.md`)
+is partly implemented — §6 tracks what is in the tree and what is still
+open. Related: `docs/briefs/boss-skill-recipe.md`,
+`docs/spec/gamespec/boss-aims.md`, `docs/spec/gamespec/boss-skills.md`.
+
+## 1. Only bosses have boxes
+
+`CActor` (players, monsters, bullets) has **no hitbox members** — actors are
+one-tile entities and monster "collision" is grid identity
+(`CGame::findMonsterAt`). All rect boxes live on `CBoss`
+(`src/boss.h`) / `bossData_t` (`src/bossdata.h`).
+
+Box types (`src/bossdata.h`):
+
+- `hitbox_t {int x, y, width, height, type}` (:130) — coordinates in
+  **half-tiles** (boss space, `BOSS_GRANULAR_FACTOR = 2`, `src/boss.h`).
+  Non-negative by data contract (maintainer ruling 2026-11-18).
+- `BossData::HitBoxType {MAIN, ATTACK, SPECIAL1, SPECIAL2, WALK}` (:85) —
+  the addendum slots plus `WALK` (walkbox-only box, never scores a hit).
+- `sprite_hitbox_t {spriteID, count, hitboxes[MAX_HITBOX_PER_FRAME]}` (:139),
+  cap `MAX_HITBOX_PER_FRAME = 4` (:51); overflow is clamped with a LOGW.
+- `bossData_t::hitbox` (:251) — **the primary hitbox**. It is
+  quadruple-duty: draw anchor (`Engine::planBossDraw`, `src/engine.cpp`,
+  pinned by `t_engine.cpp::test_engine_boss_draw_plan`), always-on MAIN
+  hurtbox, motion footprint (`canMove`), and bullet-spawn offset basis
+  (`handleBossBullet`, `src/game_ai.cpp`).
+- Per-type damage: `bossData_t::damage / damage_attack / damage_special1 /
+  damage_special2`, dispatched by `CBoss::damage(HitBoxType)`
+  (`src/boss.cpp:486`).
+
+## 2. Where boxes come from (loaded, never serialized)
+
+1. **Primary box**: `hitbox x, y, w, h[, type]` line in
+   `data/bosses/bosses.ini`. A missing line now LOGEs (still defaults to
+   `{0,0,0,0}`, degenerate anchor hazard — every boss should declare one).
+2. **Per-frame boxes**: JSON files named on the animation sequence lines
+   (`moving 5 data/ARACHINE_WALK.json` ...). `readHitboxJson` derives the
+   frame id from `frame.{width,height,cols}` grid math; **`type == 0`
+   MAIN entries are legal and carried** (plan §1, 2026-12-11) — they are
+   *additive* to the injected primary box, not duplicates of it. `type 4`
+   `WALK` entries are also carried into the frame table for walkbox
+   derivation. `readHitboxFile` keys entries into `g_hitboxes` by
+   `sheet * SHEET_SPACER(1000) + frameID`; lookup via
+   `getHitboxes(sheet, frameID)` (`src/bossdata.h`).
+3. fx-skill boxes reuse the same JSON loader (`loadFxSkills`); WALK-type
+   boxes are dropped there (fx skills have no walkboxes).
+4. **Walkbox**: optional `walkbox` ini line (mode keyword, or a static
+   rect `x, y, w, h` in the same 8px grid units as the `hitbox` line —
+   with a zero-size/missing `hitbox` the walkbox itself is the primary
+   anchor). For COMBINED/CUSTOM, `loadBossData` walks the boss's
+   sequence frames once and derives per-frame + per-aim-family margin
+   quads (`bossData_t::walkQuads`, `walkQuad_t {key, left, top, right,
+   bottom}` in half-tiles relative to the anchor box; frame key =
+   `sheet*1000 + frameID`, aggregate key = `-(aimSlot+1)`).
+
+None of this is on the savegame wire: `CBoss::read/write` carry
+`{type, framePtr, x, y, hp, state, speed, aim, path}` only — box changes
+need **no** `ENGINE_VERSION` bump.
+
+## 3. How collision uses them
+
+Single funnel: `CBoss::testHitbox1(map, testCb, actionCb)`
+(`src/boss.cpp`). It injects the primary box as MAIN at `(m_x, m_y)`,
+then appends `getHitboxes()` for the current frame, offset relative to the
+main box anchor (`c.x - hbMain.x`) — WALK-type authored boxes are skipped
+and never score a hit; authored MAIN boxes co-exist with the injected
+anchor box; on aims-3 mirrored aims each authored box is reflected
+`x -> -x - width`. Result: per-frame boxes are **additive
+to** (not replacements for) the MAIN box. Consumers:
+
+- Boss→player contact damage: `CGame::handleBossHitboxContact`
+  (`src/game_ai.cpp:268`); SPECIAL1 contact rate-gated by a declared
+  SPECIAL1 skill slot; ICE_DAMAGE flag handling; barrel ignition.
+- Explosions→boss: `blastRadius` (`src/game_ai.cpp`), excludes SPECIAL1.
+
+Motion: `CBoss::canMove` gates every tile the moving footprint newly
+covers. In `WALKBOX_NORMAL` (no ini line) the footprint is
+**`hitbox.width/height`** with the legacy arithmetic bit-identical.
+Pathfinding (`src/ai_path.cpp`) probes `canMove` per candidate node.
+`warnAsymAnchor` (`src/boss.cpp`) warns when the main box is off-center
+in its frame under aims-3 mirroring.
+
+**Walkbox modes are implemented** (plan §4, 2026-12-11):
+`bossData_t::walkboxMode` ∈ `WALKBOX_NORMAL | COMBINED | STATIC | CUSTOM`
+(`src/bossdata.h`), set from the ini `walkbox` line. NORMAL keeps the
+legacy primary-hitbox footprint bit-identically. STATIC replaces it with an
+anchor-relative rect (`walkbox x, y, w, h` in the hitbox line's 8px grid
+units). COMBINED/CUSTOM
+keep the hitbox footprint and add per-aim-family margin quads derived once
+at load (`walkQuad_t`, keyed by frame or aggregate aim slot, resolved by
+`CBoss::walkQuadFor`); COMBINED stages come from per-frame MAIN boxes,
+CUSTOM from type-4 `WALK` boxes (loader keeps WALK in the frame table,
+`testHitbox1` never scores it as a hit). On a mirrored-horizontal aim the
+quad's left/right margins swap (the twin frame's art is flipped). A
+degenerate static rect (w or h < 1) or unknown mode token LOGEs/LOGWs and
+falls back to NORMAL.
+
+Anchor model: the walkbox edges alone decide legality, and the walkbox (or
+the hitbox when it is the walkbox) sits at the same offset from the boss
+position in **every frame and aim** — a static rect is constant cell
+geometry and is never mirrored. Cases: *hitbox only* (default, bosses
+0xb0–0xb3) = hitbox+walkbox+anchor in one rect; *walkbox only* (zero-size
+hitbox, e.g. Arachine today) = the rect alone is walkbox+anchor, per-frame
+secondary boxes don't move it; *both* = hitbox is the primary hurtbox, the
+walkbox is the anchor. Debug overlay: the per-boss `draw_walkbox true`
+ini key (`bossData_t::showWalkbox`, default off) makes both renderers
+outline the `canMove` probe box in green; `Engine::planBossDraw` computes
+it as `bossDraw_t::wbRect`/`wbVisible` from the same mode switch (keep the
+two in sync). In the walkbox-only case `m_x/m_y` sit at the
+authored rect's origin (the same point `anchorBox()` places the cell at),
+so `canMove` probes `[m, m+w) x [m, m+h)` — the authored `x, y` are
+hitbox-line-relative and must not be re-added on top (fixing this shifted
+the Arachine movement box 16px down-right of the drawn box and stopped it
+short of walls — regression 2026-12-11). Only the derived
+combined/custom margin quads
+(art-space stages from per-frame MAIN/WALK boxes) swap left/right on a
+mirrored aim. The same anchor choice lives in one accessor,
+`bossData_t::anchorBox()` (hitbox line, else the static walkbox when the
+hitbox is zero-size): it places the sprite and mirror flip in
+`Engine::planBossDraw` and offsets authored per-frame boxes in
+`CBoss::testHitbox1`, so a walkbox-only boss keeps one stable draw anchor
+in every frame instead of swinging by the per-frame art padding. Data
+convention: `hitbox 0, 0, 0, 0` in the ini states "no primary hitbox"
+explicitly (no load error). Mirror flips reflect about the anchor-box
+**centre** (`boss.x + width/2` in boss half-tiles; the anchor rect spans
+`[boss, boss + width)`), matching the frame-centred art convention the
+plan §7 `warnAsymAnchor` condition tests — the old formula reflected about
+the anchor *origin* and swung the whole frame sideways on every aim flip.
+
+## 4. Arachine data state
+
+`data/bosses/bosses.ini [Arachine]` declares `hitbox 0, 0, 0, 0` — the
+data convention for **no primary hitbox (skipped)**, so the boss runs in
+the walkbox-only case: the `walkbox 2, 2, 14, 10` STATIC rect is walkbox
+and anchor. Both the retired `hitbox 6, 4, 6, 8` and the walkbox share
+centre cell 9, which is also the centre of the 144 px (18 half-tile)
+Arachine frames — the centre-axis mirror above therefore flips the sprite
+in place. `data/bosses/data/ARACHINE_ATTACK.json` contains `"type": 0`
+marker boxes, carried as legal per-frame MAIN boxes (plan §1); the hurt
+sequence references the existing `ARACHINE_DAMAGED.json`.
+
+## 5. Tests pinning current behavior
+
+- `tests/unit/t_boss.cpp` — `test_boss()`, `test_boss_aims3()` (mirrored
+  per-frame box reflection via `g_hitboxes` stub swap),
+  `test_boss_hitbox_types()` (authored MAIN additive with injected box,
+  WALK never hits).
+- `tests/unit/t_bossdata.cpp` — negative-coord rejection,
+  `MAX_HITBOX_PER_FRAME` clamp, type-0 MAIN carry-through (fx fixture,
+  flipped 2026-12-11), `test_bossdata_walkbox` (mode parsing, static-rect
+  and margin-quad derivation), frame bleed tests.
+- `tests/unit/t_game_ai.cpp` — contact damage, bullet spawn offsets,
+  `boss walkbox modes` scenario (static smaller-than-anchor rect,
+  negative-edge rejection, static rect constant under mirrored aims,
+  walkbox-only rect gating motion at the anchor origin, Arachine-numbers
+  rect taking exactly its clearance in down-steps, combined frame-stage and
+  aggregate-fallback margins).
+- `tests/unit/t_engine.cpp` — main box as draw anchor.
+
+## 6. Proposed changes status
+
+`docs/plans/boss-hitbox-addendum.md` +
+`docs/plans/arachine-hurtbox-walkbox-plan.md`: plan §1 (type-0 MAIN legal),
+§3 (test flips) and §4 (`walkbox` ini option + modes) implemented
+2026-12-11. §2 (raise box cap to 8) awaits decision D1; §5 (atomic
+Arachine data change: restore the `hitbox` line) awaits maintainer
+confirmation — the data repo currently drives Arachine with a zero-size
+MAIN box and the boss-sound test is red on that data. Check those plans
+before further "fixing" the Arachine data state or box semantics.

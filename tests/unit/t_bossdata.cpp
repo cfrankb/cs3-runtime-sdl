@@ -398,7 +398,7 @@ bool test_bossdata_fxskills()
     {
         std::ofstream out(dir + "/TEST_SKILL.json");
         out << R"({"frame":{"width":24,"height":32,"cols":4},"hitboxes":[)"
-            << R"({"x":0,"y":0,"w":8,"h":8,"type":0},)"   // marker, dropped
+            << R"({"x":0,"y":0,"w":8,"h":8,"type":0},)"   // MAIN is legal now (plan arachine §1)
             << R"({"x":48,"y":32,"w":16,"h":24,"type":2},)" // col2 row1 -> raw 6
             << R"({"x":60,"y":40,"w":8,"h":8,"type":2},)"   // same frame
             << R"({"x":72,"y":0,"w":4,"h":4,"type":1}]})";  // col3 row0 -> raw 3
@@ -424,15 +424,27 @@ bool test_bossdata_fxskills()
     loadFxSkills(dir);
     const bossSkillDef_t &skill = g_skillDefs.back();
     bool ok = true;
-    // sparse: only the two frames with boxes get records, first-seen order
-    if (skill.frames.size() != 2 || skill.frames[0].spriteID != 16 || skill.frames[1].spriteID != 13)
+    // sparse: only the frames with boxes get records, first-seen order;
+    // the type-0 box is carried (MAIN legality, plan arachine §1 flip)
+    if (skill.frames.size() != 3 || skill.frames[0].spriteID != 10 ||
+        skill.frames[1].spriteID != 16 || skill.frames[2].spriteID != 13)
     {
         LOGE("fxskills: frame keying wrong (n=%zu)", skill.frames.size());
         ok = false;
     }
     else
     {
-        const sprite_hitbox_t &f16 = skill.frames[0];
+        const sprite_hitbox_t &f10 = skill.frames[0];
+        if (f10.count != 1 || f10.hitboxes[0].x != -12 || f10.hitboxes[0].y != -16 ||
+            f10.hitboxes[0].width != 8 || f10.hitboxes[0].height != 8 ||
+            f10.hitboxes[0].type != 0)
+        {
+            LOGE("fxskills: frame 10 MAIN box wrong (n=%d at %d,%d %dx%d t%d)",
+                 f10.count, f10.hitboxes[0].x, f10.hitboxes[0].y,
+                 f10.hitboxes[0].width, f10.hitboxes[0].height, f10.hitboxes[0].type);
+            ok = false;
+        }
+        const sprite_hitbox_t &f16 = skill.frames[1];
         if (f16.count != 2 || f16.hitboxes[0].x != -12 || f16.hitboxes[0].y != -16 ||
             f16.hitboxes[0].width != 16 || f16.hitboxes[0].height != 24 ||
             f16.hitboxes[0].type != 2 || f16.hitboxes[1].x != 0 || f16.hitboxes[1].y != -8)
@@ -442,7 +454,7 @@ bool test_bossdata_fxskills()
                  f16.hitboxes[0].height, f16.hitboxes[0].type);
             ok = false;
         }
-        const sprite_hitbox_t &f13 = skill.frames[1];
+        const sprite_hitbox_t &f13 = skill.frames[2];
         if (f13.count != 1 || f13.hitboxes[0].x != -12 || f13.hitboxes[0].y != -16 ||
             f13.hitboxes[0].width != 4 || f13.hitboxes[0].type != 1)
         {
@@ -450,9 +462,9 @@ bool test_bossdata_fxskills()
             ok = false;
         }
     }
-    if (skill.firstHitFrame != 13 || skill.lastHitFrame != 16)
+    if (skill.firstHitFrame != 10 || skill.lastHitFrame != 16)
     {
-        LOGE("fxskills: window %d..%d want 13..16", skill.firstHitFrame, skill.lastHitFrame);
+        LOGE("fxskills: window %d..%d want 10..16", skill.firstHitFrame, skill.lastHitFrame);
         ok = false;
     }
     // hand-authored rows with no JSON keep empty frames (never damage)
@@ -702,5 +714,164 @@ bool test_bossdata_fx_data()
     }
     for (const auto &s : saved)
         g_skillDefs[s.first] = s.second;
+    return ok;
+}
+
+// walkbox option (plan docs/plans/arachine-hurtbox-walkbox-plan.md §3/§4):
+// ini mode keywords + static rect parsing, WALK-type box carry-through, and
+// the load-time derivation of the per-frame/aggregate margin quads.
+bool test_bossdata_walkbox()
+{
+    namespace fs = std::filesystem;
+    const std::string dir = "tests/out/bd_walkbox";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    auto write_file = [&dir](const char *name, const std::string &content)
+    {
+        std::ofstream out(dir + "/" + name);
+        out << content;
+    };
+
+    // grid 8px, frame 24x24 cols=1 -> rawId = row; anchor hitbox 6,4,6,8
+    // (right edge 12, bottom edge 12 in half-tiles)
+    write_file("wb_main.json",
+               R"({"frame":{"width":24,"height":24,"cols":1},"hitboxes":[)"
+               R"({"x":8,"y":16,"w":32,"h":32,"type":0},)"  // frame0: left 5, top 2
+               R"({"x":16,"y":24,"w":40,"h":8,"type":0},)"  // frame1: left 4, top 4
+               R"({"x":8,"y":48,"w":24,"h":8,"type":0}]})"); // frame2 (aim1): left 5, top 4
+    write_file("wb_walk.json",
+               R"({"frame":{"width":24,"height":24,"cols":1},"hitboxes":[)"
+               R"({"x":8,"y":8,"w":16,"h":16,"type":4},)"   // frame6: left 5, top 3
+               R"({"x":8,"y":24,"w":16,"h":16,"type":4}]})"); // frame7: left 5, top 4
+    write_file("bosses.ini",
+               "[WbCombined]\ntype 20\nhp 5\naims 3\nmirror left\n"
+               "hitbox 6, 4, 6, 8\nwalkbox combined\nmoving 2 wb_main.json\n"
+               "[WbCustom]\ntype 21\nhp 5\nhitbox 6, 4, 6, 8\nwalkbox custom\n"
+               "moving 2 wb_walk.json\n"
+               "[WbStatic]\ntype 22\nhp 5\nhitbox 6, 4, 6, 8\n"
+               "walkbox 2, 2, 14, 10\ndraw_walkbox true\nmoving 2\n"
+               "[WbBogus]\ntype 23\nhp 5\nhitbox 6, 4, 6, 8\nwalkbox banana\nmoving 2\n"
+               "[WbDegenerate]\ntype 24\nhp 5\nhitbox 6, 4, 6, 8\n"
+               "walkbox 0, 0, 0, 4\nmoving 2\n");
+
+    freeBossData();
+    if (loadBossData(dir, dir) != 0)
+    {
+        LOGE("walkbox: fixture load failed");
+        return false;
+    }
+
+    bool ok = true;
+    auto checkQuad = [&ok](const BossData::walkQuad_t &q, int key,
+                           int left, int top, int right, int bottom, const char *what)
+    {
+        if (q.key != key || q.left != left || q.top != top ||
+            q.right != right || q.bottom != bottom)
+        {
+            LOGE("walkbox: %s quad key %d (%d,%d,%d,%d) want %d (%d,%d,%d,%d)",
+                 what, q.key, q.left, q.top, q.right, q.bottom,
+                 key, left, top, right, bottom);
+            ok = false;
+        }
+    };
+
+    // combined: quads from per-frame MAIN boxes; order is per-aim frame
+    // entries then that aim's aggregate; aim 2 (no boxes) contributes none
+    const bossData_t *c = getBossData(20);
+    if (!c || c->walkboxMode != BossData::WALKBOX_COMBINED || c->walkQuadCount != 5)
+    {
+        LOGE("walkbox: WbCombined mode %d quads %d want combined/5",
+             c ? static_cast<int>(c->walkboxMode) : -1, c ? c->walkQuadCount : -1);
+        ok = false;
+    }
+    else
+    {
+        checkQuad(c->walkQuads[0], 0, 5, 2, 0, 0, "combined frame0");
+        checkQuad(c->walkQuads[1], 1, 4, 4, 0, 0, "combined frame1");
+        checkQuad(c->walkQuads[2], -1, 5, 4, 0, 0, "combined aim0 agg");
+        checkQuad(c->walkQuads[3], 2, 5, 4, 0, 0, "combined frame2");
+        checkQuad(c->walkQuads[4], -2, 5, 4, 0, 0, "combined aim1 agg");
+    }
+
+    // custom: driven by WALK (type 4) boxes, which must also be carried
+    // in the frame table untouched
+    const bossData_t *u = getBossData(21);
+    if (!u || u->walkboxMode != BossData::WALKBOX_CUSTOM || u->walkQuadCount != 3)
+    {
+        LOGE("walkbox: WbCustom mode %d quads %d want custom/3",
+             u ? static_cast<int>(u->walkboxMode) : -1, u ? u->walkQuadCount : -1);
+        ok = false;
+    }
+    else
+    {
+        checkQuad(u->walkQuads[0], 6, 5, 3, 0, 0, "custom frame6");
+        checkQuad(u->walkQuads[1], 7, 5, 4, 0, 0, "custom frame7");
+        checkQuad(u->walkQuads[2], -1, 5, 4, 0, 0, "custom aim0 agg");
+    }
+    const sprite_hitbox_t *f6 = getHitboxes(0, 6);
+    if (!f6 || f6->count != 1 || f6->hitboxes[0].type != BossData::WALK)
+    {
+        LOGE("walkbox: WALK-type box not carried on frame 6");
+        ok = false;
+    }
+
+    // static: same 8px grid (half-tile) units as the hitbox line,
+    // cell-relative -> anchor-relative: x=2-6, y=2-4, w=14, h=10
+    const bossData_t *s = getBossData(22);
+    if (!s || s->walkboxMode != BossData::WALKBOX_STATIC ||
+        s->walkbox.x != -4 || s->walkbox.y != -2 ||
+        s->walkbox.width != 14 || s->walkbox.height != 10)
+    {
+        LOGE("walkbox: WbStatic rect (%d,%d,%d,%d) want (-4,-2,14,10)",
+             s ? s->walkbox.x : 0, s ? s->walkbox.y : 0,
+             s ? s->walkbox.width : 0, s ? s->walkbox.height : 0);
+        ok = false;
+    }
+    // draw_walkbox debug flag: set on WbStatic, default-off elsewhere
+    if (s && !s->showWalkbox)
+    {
+        LOGE("walkbox: WbStatic draw_walkbox true not loaded");
+        ok = false;
+    }
+
+    // bogus token and degenerate w/h fall back to normal with no quads
+    const bossData_t *b = getBossData(23);
+    const bossData_t *g = getBossData(24);
+    if (!b || b->walkboxMode != BossData::WALKBOX_NORMAL || b->walkQuads != nullptr ||
+        b->showWalkbox)
+    {
+        LOGE("walkbox: WbBogus must degrade to normal");
+        ok = false;
+    }
+    if (!g || g->walkboxMode != BossData::WALKBOX_NORMAL || g->walkQuads != nullptr)
+    {
+        LOGE("walkbox: WbDegenerate must degrade to normal");
+        ok = false;
+    }
+
+    // anchorBox(): hitbox line wins; static walkbox takes over walkbox-only
+    bossData_t a{};
+    a.hitbox = hitbox_t{6, 4, 6, 8, 0};
+    a.walkbox = hitbox_t{2, 2, 14, 10, static_cast<int>(BossData::HitBoxType::WALK)};
+    if (&a.anchorBox() != &a.hitbox)
+    {
+        LOGE("walkbox: anchorBox must prefer the declared hitbox");
+        ok = false;
+    }
+    a.hitbox = hitbox_t{0, 0, 0, 0, 0};
+    if (&a.anchorBox() != &a.hitbox) // WALKBOX_NORMAL default: stays hitbox
+    {
+        LOGE("walkbox: anchorBox must stay hitbox outside static mode");
+        ok = false;
+    }
+    a.walkboxMode = BossData::WALKBOX_STATIC;
+    if (&a.anchorBox() != &a.walkbox)
+    {
+        LOGE("walkbox: anchorBox must fall back to the static rect");
+        ok = false;
+    }
+
+    freeBossData();
     return ok;
 }

@@ -1,8 +1,15 @@
 # Plan: per-frame MAIN hurtboxes + `walkbox` option (Arachine support)
 
 Date: 2026-11-24
-Status: proposed — open decisions D1 and D3 (§6) block §2 and §5 only;
-§1, §3, §4 are unblocked.
+Status: partially implemented 2026-12-11 — §1, §3, §4 in the tree
+(post-plan maintainer ruling: Arachine runs walkbox-only with
+`hitbox 0, 0, 0, 0` = no primary hitbox, superseding §5's anchor
+restore; mirror flips reflect about the anchor-box centre)
+(type-0 MAIN legal + LOGE on missing `hitbox`; WALK box type, `walkbox`
+ini modes normal/combined/static/custom, load-time margin quads, mode-
+aware `canMove`, new/ flipped tests). §2 blocked on decision D1; §5
+blocked on maintainer confirmation of the atomic Arachine data change
+(D3 answered by the live ini: `walkbox 2, 2, 14, 10` → static mode).
 
 ## Problem
 

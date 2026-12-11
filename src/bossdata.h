@@ -87,7 +87,32 @@ namespace BossData
         MAIN,
         ATTACK,
         SPECIAL1,
-        SPECIAL2
+        SPECIAL2,
+        WALK // motion-only box: feeds walkbox modes, never damages
+             // (plan docs/plans/arachine-hurtbox-walkbox-plan.md §4)
+    };
+
+    // How CBoss::canMove derives its motion footprint (plan
+    // docs/plans/arachine-hurtbox-walkbox-plan.md §4). NORMAL is
+    // bit-identical to the legacy hitbox w/h arithmetic.
+    enum WalkBoxMode : uint8_t
+    {
+        WALKBOX_NORMAL,
+        WALKBOX_COMBINED,
+        WALKBOX_STATIC,
+        WALKBOX_CUSTOM
+    };
+
+    // Non-negative anchor-box extension margins for a walkbox mode probe.
+    // key >= 0: per walk frame, keyed sheet * SHEET_SPACER + frameID like
+    // getHitboxes(); key < 0: aim-family aggregate, key = -(aim slot + 1).
+    struct walkQuad_t
+    {
+        int key;
+        int left;
+        int top;
+        int right;
+        int bottom;
     };
 
     enum
@@ -224,6 +249,24 @@ struct bossData_t
     boss_seq_t death;     // animation seq: death
     boss_seq_t idle;      // animation seq: idle
     hitbox_t hitbox;      // primary hitbox
+    // walkbox option (plan docs/plans/arachine-hurtbox-walkbox-plan.md §4);
+    // static-loaded ini data, never serialized -> no ENGINE_VERSION bump
+    BossData::WalkBoxMode walkboxMode = BossData::WALKBOX_NORMAL;
+    hitbox_t walkbox{};   // WALKBOX_STATIC: anchor-relative half-tile rect
+    const BossData::walkQuad_t *walkQuads = nullptr; // WALKBOX_COMBINED/CUSTOM
+                          // margin quads, derived once by loadBossData
+    int walkQuadCount = 0;
+    bool showWalkbox = false; // bosses.ini draw_walkbox debug overlay
+    // draw/hit anchor: the declared hitbox line, or — walkbox-only case
+    // (no primary hitbox) — the static walkbox line itself, so the anchor
+    // stays at one position in every frame (plan arachine-hurtbox §4)
+    const hitbox_t &anchorBox() const
+    {
+        return (hitbox.width == 0 && hitbox.height == 0 &&
+                walkboxMode == BossData::WALKBOX_STATIC)
+                   ? walkbox
+                   : hitbox;
+    }
     int sheet;            // sprite sheet used
     bossSkill_t skills[4];  // declared skills (plan §2); 0 slots = legacy behavior
     uint8_t skillCount = 0; // used-slot counter; skills[0..skillCount)

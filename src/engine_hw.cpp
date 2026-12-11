@@ -1345,6 +1345,18 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
                              draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
         }
 
+        // draw_walkbox debug overlay (bosses.ini): green outline of the
+        // canMove probe box; the renderer clips off-view rects
+        if (draw.wbVisible)
+        {
+            const SDL_FRect wb{
+                (draw.wbRect.x - draw.sRect.x) * SCALEF,
+                (draw.wbRect.y - draw.sRect.y) * SCALEF,
+                draw.wbRect.width * SCALEF,
+                draw.wbRect.height * SCALEF};
+            drawRect(m_renderer, wb, SColor::GREEN, false);
+        }
+
         // skip drawing the healthbar and name
         if (!boss.data()->show_details)
             continue;

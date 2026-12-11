@@ -536,8 +536,9 @@ namespace
                 LOGE("Error: negative hitbox coord in '%s'.\n", path.c_str());
                 return false;
             }
-            if (box.type == 0)
-                continue; // ignored frame marker, same as parse.py
+            // type 0 (MAIN) boxes are live hurt/contact boxes since plan
+            // docs/plans/arachine-hurtbox-walkbox-plan.md §1; the old
+            // parse.py marker-drop is deprecated and no longer mirrored
 
             const int col = x / frameWidth;
             const int row = y / frameHeight;
@@ -668,6 +669,10 @@ namespace
             d.is_goal = (goal == "true" || goal == "1");
             std::string show = get("show_details");
             d.show_details = (show == "true" || show == "1");
+            // debug overlay: draw the canMove walkbox probe rect (see
+            // Engine::planBossDraw); loaded-only, never serialized
+            std::string dwb = get("draw_walkbox");
+            d.showWalkbox = (dwb == "true" || dwb == "1");
             d.color_hp = resolveColor(get("color_hp"));
             d.color_name = resolveColor(get("color_name"));
             d.aims = toInt(get("aims"), "aims");
@@ -732,6 +737,48 @@ namespace
                 d.hitbox.width = v.size() > 2 ? v[2] : 0;
                 d.hitbox.height = v.size() > 3 ? v[3] : 0;
                 d.hitbox.type = v.size() > 4 ? v[4] : 0;
+            }
+            else
+            {
+                // required key (plan arachine-hurtbox-walkbox model ruling:
+                // anchor + always-on MAIN box); keep the legacy silent
+                // {0,0,0,0} default but flag the data error at load
+                LOGE("Error: boss '%s' declares no 'hitbox' line; using 0,0,0,0\n",
+                     name.c_str());
+            }
+
+            // walkbox option (plan arachine-hurtbox-walkbox §4): keyword
+            // mode, or 4 numbers = static rect in the same 8px grid units
+            // as the hitbox line, cell-relative
+            const std::string wb = get("walkbox");
+            if (!wb.empty())
+            {
+                const std::vector<int> v = parseNumberList(wb);
+                if (v.size() >= 4)
+                {
+                    if (v[2] < 1 || v[3] < 1)
+                        LOGE("Error: boss '%s' walkbox w/h must be >= 1; using normal\n",
+                             name.c_str());
+                    else
+                    {
+                        d.walkboxMode = BossData::WALKBOX_STATIC;
+                        // anchor-relative; with a zero-size (missing) hitbox
+                        // the walkbox itself becomes the primary anchor
+                        d.walkbox.x = v[0] - d.hitbox.x;
+                        d.walkbox.y = v[1] - d.hitbox.y;
+                        d.walkbox.width = v[2];
+                        d.walkbox.height = v[3];
+                    }
+                }
+                else if (wb.find("combined") != std::string::npos)
+                    d.walkboxMode = BossData::WALKBOX_COMBINED;
+                else if (wb.find("custom") != std::string::npos)
+                    d.walkboxMode = BossData::WALKBOX_CUSTOM;
+                else if (wb.find("normal") != std::string::npos)
+                    d.walkboxMode = BossData::WALKBOX_NORMAL;
+                else
+                    LOGW("Warning: boss '%s' unknown walkbox '%s'; using normal\n",
+                         name.c_str(), wb.c_str());
             }
 
             // "x, y" pixel offsets for the healthbar/name block (plan
@@ -980,6 +1027,18 @@ namespace
                     continue;
                 }
 
+                if (item == "walkbox")
+                {
+                    if (e.size() < 2)
+                    {
+                        LOGW("Warning: 'walkbox' on line %d is missing a value: %s\n",
+                             lineNo, t.c_str());
+                        continue;
+                    }
+                    seq.fields["walkbox"] = joinSpace(e, 1);
+                    continue;
+                }
+
                 if (item == "healthbar_offset")
                 {
                     if (e.size() < 2)
@@ -1024,7 +1083,8 @@ namespace
                     item == "path" || item == "attack_sound" ||
                     item == "hurt_sound" || item == "death_sound" ||
                     item == "is_goal" ||
-                    item == "show_details" || item == "aims" || item == "mirror")
+                    item == "show_details" || item == "draw_walkbox" ||
+                    item == "aims" || item == "mirror")
                 {
                     if (e.size() < 2)
                     {
@@ -1277,6 +1337,8 @@ void loadFxSkills(const std::string &fxDir)
             }
             for (const RawHitbox &box : raw)
             {
+                if (box.type == static_cast<int>(BossData::HitBoxType::WALK))
+                    continue; // WALK is a boss-motion concept; fx never uses it
                 // px relative to the frame center anchor; no grid quantization
                 addBox(skill.baseFrame + box.rawId,
                        static_cast<int>(box.offX - frameWidth / 2),
@@ -1313,6 +1375,7 @@ void loadFxSkills(const std::string &fxDir)
 static std::vector<bossData_t> g_pooledBosses;
 static std::vector<std::string> g_pooledNames;
 static std::vector<sprite_hitbox_t> g_pooledHitboxes;
+static std::vector<BossData::walkQuad_t> g_pooledWalkQuads;
 
 int loadBossData(const std::string &iniDir, const std::string &hitboxDir)
 {
@@ -1365,6 +1428,78 @@ int loadBossData(const std::string &iniDir, const std::string &hitboxDir)
     g_hitboxes = g_pooledHitboxes.data();
     g_hitboxCount = static_cast<int>(g_pooledHitboxes.size());
 
+    // Derive the walkbox margin quads once at load (plan
+    // docs/plans/arachine-hurtbox-walkbox-plan.md §4): per-walk-frame
+    // margins over the anchor box from the mode's source box type, plus
+    // one aim-family aggregate per aim slot. CBoss::canMove probes are
+    // then plain int-table lookups during pathfinding.
+    g_pooledWalkQuads.clear();
+    std::vector<std::pair<size_t, int>> quadSpans; // per boss: start, count
+    quadSpans.reserve(g_pooledBosses.size());
+    for (auto &d : g_pooledBosses)
+    {
+        quadSpans.emplace_back(g_pooledWalkQuads.size(), 0);
+        const bool custom = d.walkboxMode == BossData::WALKBOX_CUSTOM;
+        if (!custom && d.walkboxMode != BossData::WALKBOX_COMBINED)
+            continue;
+        const int srcType = custom ? static_cast<int>(BossData::HitBoxType::WALK)
+                                   : static_cast<int>(BossData::HitBoxType::MAIN);
+        if (d.moving.lenght <= 0)
+            continue; // no walk sequence: probes fall through to zero margins
+        auto &span = quadSpans.back();
+        for (int a = 0; a < d.aims; ++a)
+        {
+            BossData::walkQuad_t agg{-(a + 1), 0, 0, 0, 0};
+            bool any = false;
+            for (int p = 0; p < d.moving.lenght; ++p)
+            {
+                const int frameID = d.moving.base + d.moving.lenght * a + p;
+                const sprite_hitbox_t *fr = getHitboxes(d.sheet, frameID);
+                if (fr == nullptr)
+                    continue;
+                BossData::walkQuad_t q{d.sheet * BossData::SHEET_SPACER + frameID,
+                                       0, 0, 0, 0};
+                bool found = false;
+                for (int i = 0; i < fr->count; ++i)
+                {
+                    const hitbox_t &c = fr->hitboxes[i];
+                    if (c.type != srcType)
+                        continue;
+                    found = true;
+                    q.left = std::max(q.left, d.hitbox.x - c.x);
+                    q.right = std::max(q.right,
+                                       c.x + c.width - (d.hitbox.x + d.hitbox.width));
+                    q.top = std::max(q.top, d.hitbox.y - c.y);
+                    q.bottom = std::max(q.bottom,
+                                        c.y + c.height - (d.hitbox.y + d.hitbox.height));
+                }
+                if (!found)
+                    continue;
+                g_pooledWalkQuads.push_back(q);
+                ++span.second;
+                any = true;
+                agg.left = std::max(agg.left, q.left);
+                agg.top = std::max(agg.top, q.top);
+                agg.right = std::max(agg.right, q.right);
+                agg.bottom = std::max(agg.bottom, q.bottom);
+            }
+            if (any)
+            {
+                g_pooledWalkQuads.push_back(agg);
+                ++span.second;
+            }
+        }
+    }
+    // point into the finished pool: it never grows after this loop
+    for (size_t i = 0; i < g_pooledBosses.size(); ++i)
+    {
+        if (quadSpans[i].second > 0)
+        {
+            g_pooledBosses[i].walkQuads = g_pooledWalkQuads.data() + quadSpans[i].first;
+            g_pooledBosses[i].walkQuadCount = quadSpans[i].second;
+        }
+    }
+
     return 0;
 }
 
@@ -1373,6 +1508,7 @@ void freeBossData()
     g_pooledBosses.clear();
     g_pooledNames.clear();
     g_pooledHitboxes.clear();
+    g_pooledWalkQuads.clear();
     g_bossData = nullptr;
     g_hitboxes = nullptr;
     g_bossCount = 0;

@@ -990,12 +990,12 @@ bool test_engine_boss_draw_plan()
         return false;
     }
 
-    // aims-3 mirrored twin: anchor mirrored about the boss centre
+    // aims-3 mirrored twin: frame reflected about the anchor-box centre
     boss.setAim(AIM_LEFT);
     const auto mirror = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
-    if (!mirror.mirrored || mirror.bRect.x != 96 || mirror.bRect.y != 144)
+    if (!mirror.mirrored || mirror.bRect.x != 112 || mirror.bRect.y != 144)
     {
-        LOGE("boss plan mirror anchor (%d, %d) mirrored %d; expecting (96, 144) mirrored 1",
+        LOGE("boss plan mirror anchor (%d, %d) mirrored %d; expecting (112, 144) mirrored 1",
              mirror.bRect.x, mirror.bRect.y, mirror.mirrored);
         return false;
     }
@@ -1027,6 +1027,60 @@ bool test_engine_boss_draw_plan()
     {
         LOGE("boss plan hp-cull case: sprite %d hp %d; expecting visible 1 hp 0",
              hpOut.visible, hpOut.hpVisible);
+        return false;
+    }
+
+    // walkbox only: zero-size hitbox, the static rect is the draw anchor;
+    // the rect is centred on the 16px frame here, so the mirrored twin
+    // must land on the SAME cell (stationary flip, the Arachine swing bug)
+    d.hitbox = hitbox_t{0, 0, 0, 0, 0};
+    d.walkboxMode = BossData::WALKBOX_STATIC;
+    d.walkbox = hitbox_t{0, 2, 2, 2, static_cast<int>(BossData::HitBoxType::WALK)};
+    boss.setAim(AIM_UP);
+    const auto walkOnly = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (walkOnly.mirrored || walkOnly.bRect.x != 80 || walkOnly.bRect.y != 144)
+    {
+        LOGE("boss plan walkbox-only anchor (%d, %d) mirrored %d; expecting (80, 144) mirrored 0",
+             walkOnly.bRect.x, walkOnly.bRect.y, walkOnly.mirrored);
+        return false;
+    }
+    boss.setAim(AIM_LEFT); // mirrored twin: centred rect flips in place
+    const auto walkMirror = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (!walkMirror.mirrored || walkMirror.bRect.x != walkOnly.bRect.x ||
+        walkMirror.bRect.y != walkOnly.bRect.y)
+    {
+        LOGE("boss plan walkbox-only mirror anchor (%d, %d) mirrored %d; expecting (%d, %d) mirrored 1",
+             walkMirror.bRect.x, walkMirror.bRect.y, walkMirror.mirrored,
+             walkOnly.bRect.x, walkOnly.bRect.y);
+        return false;
+    }
+
+    // draw_walkbox overlay: the walkbox-only probe rect sits at the anchor
+    // (m_x, m_y) on mirrored and unmirrored aims alike, and the flag gates
+    // visibility
+    d.showWalkbox = true;
+    const auto wbUp = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (!wbUp.wbVisible || wbUp.wbRect.x != 80 || wbUp.wbRect.y != 160 ||
+        wbUp.wbRect.width != 16 || wbUp.wbRect.height != 16)
+    {
+        LOGE("boss plan walkbox rect (%d, %d) %dx%d visible %d; expecting (80, 160) 16x16 visible 1",
+             wbUp.wbRect.x, wbUp.wbRect.y, wbUp.wbRect.width, wbUp.wbRect.height,
+             wbUp.wbVisible);
+        return false;
+    }
+    boss.setAim(AIM_LEFT);
+    const auto wbMir = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (wbMir.wbRect.x != wbUp.wbRect.x || wbMir.wbRect.y != wbUp.wbRect.y ||
+        wbMir.wbRect.width != wbUp.wbRect.width || wbMir.wbRect.height != wbUp.wbRect.height)
+    {
+        LOGE("boss plan mirrored walkbox rect (%d, %d) %dx%d; expecting the static rect",
+             wbMir.wbRect.x, wbMir.wbRect.y, wbMir.wbRect.width, wbMir.wbRect.height);
+        return false;
+    }
+    d.showWalkbox = false;
+    if (TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30).wbVisible)
+    {
+        LOGE("boss plan wbVisible without draw_walkbox");
         return false;
     }
     return true;

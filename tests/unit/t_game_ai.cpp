@@ -1833,6 +1833,172 @@ namespace
         return true;
     }
 
+    // walkbox modes in canMove (plan docs/plans/arachine-hurtbox-walkbox-plan.md
+    // §3): static rect (smaller footprint, negative-edge rejection, mirrored
+    // reflection) and combined/custom margin quads (per-frame stage,
+    // aim-family aggregate fallback). CUSTOM shares the quad code path with
+    // COMBINED; its WALK-box sourcing is pinned in t_bossdata.
+    bool testBossWalkboxModes()
+    {
+        const bossData_t *all = bossFixture();
+        if (!all)
+            return true;
+        const bossData_t *data = pickBoss(
+            all, [](const bossData_t &d)
+            { return d.hitbox.width >= 4 && d.hitbox.width <= 8 &&
+                     d.hitbox.width % 2 == 0 && d.hitbox.height >= 2; });
+        if (!data)
+        {
+            LOGI("boss walkbox: no suitable bossdata, skipping");
+            return true;
+        }
+        resetWorld();
+        CMap &map = CGame::getMap();
+        const uint16_t wall = tileOf(TYPE_WALLS);
+
+        bossData_t d = *data; // lives as long as the local bosses below
+        const int w = d.hitbox.width;
+        const int h = d.hitbox.height;
+
+        // --- static: a smaller rect admits what the anchor box refused ---
+        const int edgeTile = (4 + w) / 2;
+        for (int ty = 4 / 2; ty <= (4 + h - 1) / 2; ++ty)
+            map.set(edgeTile, ty, wall);
+        CBoss anchor(4, 4, &d); // NORMAL: blocked by the wall
+        if (anchor.canMove(JoyAim::AIM_RIGHT))
+        {
+            LOGE("boss walkbox: normal mode slipped past wall tile %d", edgeTile);
+            return false;
+        }
+        d.walkboxMode = BossData::WALKBOX_STATIC;
+        d.walkbox = hitbox_t{0, 0, w - 2, h, static_cast<int>(BossData::HitBoxType::WALK)};
+        CBoss narrow(4, 4, &d);
+        if (!narrow.canMove(JoyAim::AIM_RIGHT))
+        {
+            LOGE("boss walkbox: narrower static rect refused a free step");
+            return false;
+        }
+
+        // --- static: negative left edge fails the bounds check ---
+        d.walkbox = hitbox_t{-8, 0, w, h, static_cast<int>(BossData::HitBoxType::WALK)};
+        if (narrow.canMove(JoyAim::AIM_LEFT))
+        {
+            LOGE("boss walkbox: static box overhanging x<0 admitted a move");
+            return false;
+        }
+        d.walkboxMode = BossData::WALKBOX_NORMAL;
+        if (!narrow.canMove(JoyAim::AIM_LEFT))
+            return false; // normal box fits; the rejection above was the offset
+
+        // --- static rect is the anchor: identical under mirrored aims ---
+        {
+            d.aims = 3;
+            d.mirror = AIM_LEFT;
+            d.walkboxMode = BossData::WALKBOX_STATIC;
+            d.walkbox = hitbox_t{4, 0, 2, h, static_cast<int>(BossData::HitBoxType::WALK)};
+            CBoss m10(10, 4, &d); // rect sits right of the legacy anchor point
+            for (int ty = 4 / 2; ty <= (4 + h - 1) / 2; ++ty)
+                map.set(1, ty, wall);
+            if (!m10.canMove(AIM_RIGHT))
+            {
+                LOGE("boss walkbox: unmirrored RIGHT blocked by the far wall");
+                return false;
+            }
+            // mirrored aim: the rect must NOT reflect toward the tile-1 wall
+            if (!m10.canMove(AIM_LEFT))
+            {
+                LOGE("boss walkbox: static rect mirrored away from the anchor");
+                return false;
+            }
+            d.aims = 1;
+        }
+
+        // --- combined margin quads: frame stage, aggregate fallback ---
+        d.walkboxMode = BossData::WALKBOX_NORMAL;
+        for (int ty = 4 / 2; ty <= (4 + h - 1) / 2; ++ty)
+            map.set(2, ty, wall);
+        CBoss margin(8, 4, &d); // left margin 2 reaches tile 2; bare edge stays on 3
+        if (!margin.canMove(AIM_LEFT))
+        {
+            LOGE("boss walkbox: normal mode left edge reached the tile 2 wall");
+            return false;
+        }
+        d.moving.base = 0;
+        d.moving.lenght = 2;
+        d.aims = 1;
+        static const BossData::walkQuad_t framePlusAgg[] = {
+            {d.sheet * BossData::SHEET_SPACER, 2, 0, 0, 0}, // slot 0, framePtr 0
+            {-1, 0, 0, 0, 0}};
+        static const BossData::walkQuad_t aggOnly[] = {{-1, 2, 0, 0, 0}};
+        d.walkboxMode = BossData::WALKBOX_COMBINED;
+        d.walkQuads = framePlusAgg;
+        d.walkQuadCount = 2;
+        if (margin.canMove(AIM_LEFT))
+        {
+            LOGE("boss walkbox: combined left margin did not reach the tile 0 wall");
+            return false;
+        }
+        d.walkQuads = aggOnly; // no frame entry: aggregate stage applies
+        d.walkQuadCount = 1;
+        if (margin.canMove(AIM_LEFT))
+        {
+            LOGE("boss walkbox: aggregate margin fallback not applied");
+            return false;
+        }
+        d.walkQuads = nullptr;
+        d.walkQuadCount = 0;
+
+        // --- walkbox only: zero-size hitbox, the rect alone gates motion
+        // and must sit at the same spot on mirrored and unmirrored aims ---
+        {
+            bossData_t e = d;
+            e.hitbox = hitbox_t{0, 0, 0, 0, 0};
+            e.walkboxMode = BossData::WALKBOX_STATIC;
+            e.walkbox = hitbox_t{4, 0, 6, 6, static_cast<int>(BossData::HitBoxType::WALK)};
+            e.aims = 3;
+            e.mirror = AIM_LEFT;
+            CBoss only(10, 6, &e); // rect at the anchor: tiles 5..7 x 3..5
+            for (int ty = 6 / 2; ty <= (6 + 6 - 1) / 2; ++ty)
+            {
+                map.set(8, ty, wall); // rect right edge: RIGHT must stop
+                map.set(3, ty, wall); // trap: only reachable if the rect mirrors
+            }
+            if (only.canMove(AIM_RIGHT))
+            {
+                LOGE("boss walkbox: walkbox-only RIGHT stepped past its edge");
+                return false;
+            }
+            if (!only.canMove(AIM_LEFT))
+            {
+                LOGE("boss walkbox: mirrored aim shifted the walkbox-only rect");
+                return false;
+            }
+
+            // Arachine numbers: hitbox 0,0,0,0 + walkbox 2,2,14,10 STATIC.
+            // m_x/m_y sit at the authored rect's origin (anchorBox
+            // fallback), so the rect spans [m, m+14) x [m, m+10) half-tiles.
+            // Wall two full tiles under the rect bottom = 4 half-steps.
+            bossData_t f = e;
+            f.walkbox = hitbox_t{2, 2, 14, 10, static_cast<int>(BossData::HitBoxType::WALK)};
+            f.aims = 1;
+            CBoss arach(2, 2, &f); // rect tiles 1..7 x 1..5
+            for (int tx = 1; tx <= 7; ++tx)
+                map.set(tx, 8, wall);
+            int steps = 0;
+            while (steps < 6 && arach.canMove(AIM_DOWN))
+            {
+                arach.move(AIM_DOWN);
+                ++steps;
+            }
+            if (steps != 4)
+            {
+                LOGE("boss walkbox: Arachine rect took %d down steps, expected 4", steps);
+                return false;
+            }
+        }
+        return true;
+    }
+
     // D26/P2: key->bucket ops: co-located actors, per-index add/remove,
     // no overwrite-displacement
     bool testGridBuckets()
@@ -1919,6 +2085,7 @@ bool test_game_ai()
         {testBossSkillCast, "boss skill cast"},
         {testBossSkillEndToEnd, "boss skill end-to-end"},
         {testBossHalfTileEdge, "boss half-tile edge"},
+        {testBossWalkboxModes, "boss walkbox modes"},
         {testGridBuckets, "grid buckets"},
     };
 

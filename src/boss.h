@@ -111,8 +111,7 @@ public:
     // horizontally and per-frame hitboxes reflect when this is set.
     bool isMirrored() const
     {
-        return m_bossData != nullptr && m_bossData->aims == 3 &&
-               static_cast<int>(m_aim) == m_bossData->mirror;
+        return isMirroredAim(m_aim);
     }
     // renderers of a mirrored aim call this with the drawn frame's pixel
     // width and grid size: LOGW once per boss type when the main hitbox
@@ -135,9 +134,24 @@ public:
     JoyAim getAim() const override { return m_aim; }
     bool isBoss() const override { return true; }
     int getTTL() const override { return BossData::NoTTL; };
+    // walkbox margin quad for an aim probe: current-frame entry, else
+    // the aim-family aggregate, else nullptr (zero margins). Public for
+    // the Engine draw_walkbox overlay (Engine::planBossDraw); canMove is
+    // the authoritative probe.
+    const BossData::walkQuad_t *walkQuadFor(const JoyAim aim) const;
 
 private:
     const boss_seq_t *getCurrentSeq() const;
+    // normalised aim slot in the frame layout (shared by currentFrame()
+    // and the walkbox probes; plan docs/plans/arachine-hurtbox-walkbox-plan.md §4)
+    int aimSlot(const JoyAim aim) const;
+    // true when `aim` draws the flipped twin of the aimSlot(aim) block
+    // (aims-3 layouts; see isMirrored())
+    bool isMirroredAim(const JoyAim aim) const
+    {
+        return m_bossData != nullptr && m_bossData->aims == 3 &&
+               static_cast<int>(aim) == m_bossData->mirror;
+    }
     const bossData_t *m_bossData = nullptr;
     int m_framePtr = 0;
     int16_t m_x = 0;

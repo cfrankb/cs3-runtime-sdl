@@ -503,6 +503,8 @@ protected:
         rect_t bRect;   // sprite rect in the 8px boss-grid space
         rect_t sRect;   // camera window in the same space
         rect_t hRect;   // healthbar/name block (bosses.ini offsets)
+        rect_t wbRect;  // walkbox probe rect (bosses.ini draw_walkbox)
+        bool wbVisible; // wbRect overlaps sRect and the data asks for it
     };
     static bossDraw_t planBossDraw(const CBoss &boss, int frameW, int frameH,
                                    int mx, int my, int sx, int sy);
