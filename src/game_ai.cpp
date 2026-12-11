@@ -364,6 +364,14 @@ void CGame::manageBosses(const uint32_t ticks)
         if (boss.state() == CBoss::BossState::Death)
             continue;
 
+        // SPECIAL1 lunge telegraph plan S2: a pending tell belongs to the
+        // Chase context; drop it whenever the boss is anywhere else (Hurt
+        // flinch, bullet-cast Attack, Patrol retreat) so a lunge can never
+        // fire off a stale, already-faded tell.
+        uint32_t &due = lungeDue(bi);
+        if (due != 0 && boss.state() != CBoss::BossState::Chase)
+            due = 0;
+
         // hitbox attack (a SPECIAL1 slot rate-gates the contact hits, §7)
         handleBossHitboxContact(boss, ticks);
 
@@ -430,11 +438,39 @@ void CGame::manageBosses(const uint32_t ticks)
             // lunge (Arachine's `bullet TILES_BLANK rate=5`), so gating on
             // the slot alone keeps Arachine/Beholder lunging. No SPECIAL1
             // slot (or rate=0) = never lunges.
+            // SPECIAL1 lunge telegraph plan S2: the gate no longer lunges
+            // on the spot — it shows the severity tell first and the lunge
+            // fires MONSTER_TELL_LEAD ticks later, so every attack is
+            // preceded by a clue.
             const bossSkill_t *s1 = special1Slot(bd);
-            if (s1 && s1->rate > 0 &&
-                boss.state() != CBoss::BossState::Attack &&
-                (boss.distance(player) <= boss.data()->distance_attack) &&
-                rng.range(0, s1->rate) == 0)
+            const bool slotArmed = s1 && s1->rate > 0 &&
+                                   boss.state() != CBoss::BossState::Attack;
+            bool lunge = false;
+            if (slotArmed && due != 0)
+            {
+                // tell already shown: fire on its expiry, and only while
+                // the player is still in reach — else the pending entry
+                // drops and the gate re-rolls later
+                if (ticks >= due)
+                {
+                    due = 0;
+                    lunge = boss.distance(player) <= bd->distance_attack;
+                }
+            }
+            else if (slotArmed &&
+                     (boss.distance(player) <= bd->distance_attack) &&
+                     rng.range(0, s1->rate) == 0)
+            {
+                // shipped severity tell (RED tile tint + boss charge-glow,
+                // same scheduleTell mechanism as the monster pre-fire B2);
+                // no re-roll while a tell is pending (one tell per lunge)
+                const Pos bw = boss.worldPos(); // Full-tile position (m_x/2, m_y/2)
+                scheduleTell(bw.x, bw.y, MONSTER_TELL_LEAD,
+                             telegraphColorFor(bd->damage_special1),
+                             static_cast<int>(bi));
+                due = ticks + static_cast<uint32_t>(MONSTER_TELL_LEAD);
+            }
+            if (lunge)
             {
                 // NEW: Compute direction to player
                 const Pos boss_pos = boss.worldPos(); // Full-tile position (m_x/2, m_y/2)

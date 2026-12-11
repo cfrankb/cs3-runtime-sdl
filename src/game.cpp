@@ -618,6 +618,7 @@ bool CGame::loadLevel(const GameMode mode)
     spawnMonsters();
     m_fx.clear();
     m_pendingFx.clear(); // transient: dropped on level reset, like m_fx
+    m_bossLungeDue.clear();   // ditto: pending told lunges die with the level
     resetStats();
     m_report = currentMapReport();
 

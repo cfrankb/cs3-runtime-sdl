@@ -292,6 +292,16 @@ private:
     std::vector<CBoss> m_bosses;
     std::vector<fx_t> m_fx;
     std::vector<pendingFx_t> m_pendingFx; // telegraph countdowns; not saved
+    // SPECIAL1 lunge telegraph (docs/plans/special1-lunge-telegraph-plan.md
+    // S1): pending told lunges keyed by boss-list index; due tick, 0 =
+    // none. Transient: NOT saved, cleared on level reset like m_pendingFx.
+    uint32_t &lungeDue(const size_t i)
+    {
+        if (m_bossLungeDue.size() <= i)
+            m_bossLungeDue.resize(i + 1, 0);
+        return m_bossLungeDue[i];
+    }
+    std::vector<uint32_t> m_bossLungeDue;
     std::vector<std::pair<uint8_t, int16_t>>
         m_secretHints; // secret hint cooldowns (attr, ticks); not saved
     uint32_t m_fxTick = 0;                // free-running fx clock (poison aura); not saved

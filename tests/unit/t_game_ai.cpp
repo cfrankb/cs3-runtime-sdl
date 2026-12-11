@@ -1633,12 +1633,16 @@ namespace
         // triggering"): a SPECIAL1 slot alone — no legacy
         // BOSS_FLAG_PROXIMITY_ATTACK — must drive the lunge that parks the
         // boss in Attack state (Arachine's only attack-animation trigger).
+        // SPECIAL1 lunge telegraph plan: the lunge must be preceded by the
+        // severity tell (RED, on the boss tile, one per lunge) and fire
+        // only after the lead-in has fully elapsed.
         {
+            constexpr uint32_t TELL_LEAD = 8; // mirrors GamePrivate::MONSTER_TELL_LEAD
             bossData_t ldata = *base;
             ldata.flags = 0; // the slot itself must carry the lunge
             ldata.damage = 0;
             ldata.damage_attack = 0;
-            ldata.damage_special1 = 0;
+            ldata.damage_special1 = 20; // >= TELEGRAPH_RED_DAMAGE: RED tell
             ldata.damage_special2 = 0;
             ldata.skillCount = 1;
             ldata.skills[0].skill = static_cast<uint8_t>(idxSpecial1);
@@ -1648,16 +1652,46 @@ namespace
             CBoss &lboss = bosses.back();
             lboss.setSpeed(1);
             g_game->player().move(4, 6);
-            bool lunged = false;
-            for (uint32_t t = 1; t <= 20 && !lunged; ++t)
+            uint32_t tellTick = 0;
+            uint32_t lungeTick = 0;
+            for (uint32_t t = 1; t <= 4 * (TELL_LEAD + 4) && lungeTick == 0; ++t)
             {
                 lboss.setState(CBoss::BossState::Chase);
                 g_game->manageBosses(t);
-                lunged = lboss.state() == CBoss::BossState::Attack;
+                if (tellTick == 0 && !g_game->pendingFx().empty())
+                {
+                    const CGame::pendingFx_t &p = g_game->pendingFx().back();
+                    if (p.effectId == -1 && p.glowCaster == 0)
+                    {
+                        if (p.glowColor != TELEGRAPH_RED || p.tileX != 4 || p.tileY != 4)
+                        {
+                            LOGE("lunge tell: color %d tile (%d,%d), want RED (4,4)",
+                                 static_cast<int>(p.glowColor), p.tileX, p.tileY);
+                            return false;
+                        }
+                        tellTick = t;
+                    }
+                }
+                // one tell per lunge: the gate must not re-roll while the
+                // tell is pending (test never tickFx()s, so nothing drains)
+                if (tellTick != 0 && g_game->pendingFx().size() != 1)
+                {
+                    LOGE("lunge tell: %zu pending entries after tell tick, want 1",
+                         g_game->pendingFx().size());
+                    return false;
+                }
+                if (lboss.state() == CBoss::BossState::Attack)
+                    lungeTick = t;
             }
-            if (!lunged)
+            if (lungeTick == 0)
             {
                 LOGE("skill cast: SPECIAL1 slot without proximity flag never lunged");
+                return false;
+            }
+            if (tellTick == 0 || lungeTick < tellTick + TELL_LEAD)
+            {
+                LOGE("lunge tell: lunged tick %u without %u-tick lead after tell tick %u",
+                     lungeTick, TELL_LEAD, tellTick);
                 return false;
             }
         }
