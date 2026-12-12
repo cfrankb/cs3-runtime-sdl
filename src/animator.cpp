@@ -92,7 +92,7 @@ void CAnimator::reloadTileData()
     {
         const auto &data = g_layerdata[i];
         // if animated (save current index)
-        if (data.nextTile && !data.manual)
+        if (data.nextTile && !(data.flags & TILE_FLAG_MANUAL))
             m_tileLayer[i] = i;
     }
 }
@@ -125,7 +125,10 @@ void CAnimator::animate()
             break;
         }
         const auto &data = g_layerdata[tileID];
-        if (!data.manual && data.nextTile && data.animeSpeed && m_offset % data.animeSpeed == 0)
+        if (!(data.flags & TILE_FLAG_MANUAL) &&
+            data.nextTile &&
+            data.animeSpeed &&
+            (m_offset % data.animeSpeed == 0))
             tileID = data.nextTile;
     }
 
@@ -143,10 +146,32 @@ void CAnimator::animate()
             CLayer *layer = game->getMap().getLayer(a.layerID);
             const uint16_t tileID = layer->at(a.x, a.y);
             const layerdata_t &ld = g_layerdata[tileID];
-            const uint16_t nextTile = a.is_reverse ? ld.backTile : ld.nextTile;
+            const bool pressure = (ld.flags & TILE_FLAG_PRESSURE_PAD) != 0;
+            const bool flipflop = (ld.flags & TILE_FLAG_FLIP_FLOP) != 0;
+            uint16_t nextTile = 0;
+            if (pressure)
+                nextTile = game->spriteAt(a.x, a.y) ? ld.nextTile : ld.backTile;
+            else if (flipflop)
+            {
+                // follower: mirrors the direction vote of the pad sharing
+                // its ATTR_AUTO slot (automator_t::attr is the link key)
+                const automator_t *pad = nullptr;
+                for (const auto &o : game->automators())
+                    if (o.attr && o.attr == a.attr &&
+                        (g_layerdata[o.tileID].flags & TILE_FLAG_PRESSURE_PAD))
+                    {
+                        pad = &o;
+                        break;
+                    }
+                nextTile = (pad && game->spriteAt(pad->x, pad->y)) ? ld.nextTile
+                                                                   : ld.backTile;
+            }
+            else
+                nextTile = a.is_reverse ? ld.backTile : ld.nextTile;
             if (!nextTile)
             {
-                a.active = false;
+                if (!pressure && !flipflop) // pads and followers park at ends
+                    a.active = false;
                 continue;
             }
             a.tileID = nextTile;

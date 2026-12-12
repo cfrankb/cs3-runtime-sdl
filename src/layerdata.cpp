@@ -50,7 +50,7 @@ bool loadTileLayer(const std::string &filename, layerdata_t *layers, int baseIdx
         layers[baseIdx + i].animeSpeed = 1;
         layers[baseIdx + i].tileType = LayerTileType::Background;
         layers[baseIdx + i].weight = 1;
-        layers[baseIdx + i].manual = false;
+        layers[baseIdx + i].flags = 0;
     }
 
     jdoc j;
@@ -106,7 +106,10 @@ bool loadTileLayer(const std::string &filename, layerdata_t *layers, int baseIdx
         L.tileType = static_cast<LayerTileType>(tile.value("type", 0));
         L.weight = (uint8_t)tile.value("w", 1);
         L.granular = (uint8_t)tile.value("granular", 0);
-        L.manual = (bool)tile.value("manual", 0);
+        const bool manual = (bool)tile.value("manual", 0);
+        L.flags = (uint8_t)tile.value("flags", 0);
+        if (manual)
+            L.flags |= TILE_FLAG_MANUAL;
         ++i;
     }
     LOGI("tile defs: %d", i);

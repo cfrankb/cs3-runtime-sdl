@@ -166,7 +166,7 @@ namespace
         // defaults applied to untouched tiles
         if (layers[1].granular != 0 || layers[1].nextTile != 0 ||
             layers[1].animeSpeed != 1 || layers[1].tileType != Background ||
-            layers[1].weight != 1 || layers[1].manual != false)
+            layers[1].weight != 1 || (layers[1].flags & TILE_FLAG_MANUAL))
         {
             LOGE("loadTileLayer defaults mismatch");
             return false;
@@ -180,7 +180,7 @@ namespace
         // parsed fields, incl. baseIdx offset on next
         if (layers[5].nextTile != 9 || layers[5].animeSpeed != 3 ||
             layers[5].tileType != Solid || layers[5].weight != 4 ||
-            layers[5].granular != 1 || layers[5].manual != true)
+            layers[5].granular != 1 || (layers[5].flags & TILE_FLAG_MANUAL) != TILE_FLAG_MANUAL)
         {
             LOGE("index 5: parsed tile fields mismatch");
             return false;

@@ -28,13 +28,18 @@ struct layerdata_t
     uint8_t tileType;
     uint8_t weight;
     uint8_t granular;
-    bool manual;
+    uint8_t flags;
 };
 
 const uint8_t GranualarUL = 1; // TOP LEFT
 const uint8_t GranualarUR = 2; // TOP RIGHT
 const uint8_t GranualarDL = 4; // BOTTOM LEFT
 const uint8_t GranualarDR = 8; // BOTTOM RIGHT
+
+// per-tile flag bits (serialized as the json field "flags")
+const uint8_t TILE_FLAG_MANUAL = 0x1; // was the standalone "manual" field
+const uint8_t TILE_FLAG_PRESSURE_PAD = 0x2;
+const uint8_t TILE_FLAG_FLIP_FLOP = 0x4;
 
 enum LayerTileType
 {

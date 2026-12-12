@@ -617,8 +617,8 @@ bool CGame::loadLevel(const GameMode mode)
     m_health = DEFAULT_HEALTH;
     spawnMonsters();
     m_fx.clear();
-    m_pendingFx.clear(); // transient: dropped on level reset, like m_fx
-    m_bossLungeDue.clear();   // ditto: pending told lunges die with the level
+    m_pendingFx.clear();    // transient: dropped on level reset, like m_fx
+    m_bossLungeDue.clear(); // ditto: pending told lunges die with the level
     resetStats();
     m_report = currentMapReport();
 
@@ -883,6 +883,23 @@ bool CGame::spawnMonsters()
         }
         else if (RANGE(attr, ATTR_AUTO_MIN, ATTR_AUTO_MAX))
         {
+            // maintainer ruling 2026-12-12: a pressure pad cell keeps its
+            // attr unstripped — the ATTR_AUTO value is the link key pairing
+            // the pad with its flip-flop group; the pad scan below captures
+            // the pad automator itself.
+            bool padCell = false;
+            for (size_t layerID = 0; layerID < m_map.layers().size(); ++layerID)
+            {
+                const CLayer *layer = m_map.getLayer(layerID);
+                const uint16_t t = layer ? layer->at(pos.x, pos.y) : 0;
+                if (t && (g_layerdata[t].flags & TILE_FLAG_PRESSURE_PAD))
+                {
+                    padCell = true;
+                    break;
+                }
+            }
+            if (padCell)
+                continue;
             // skip main layer
             for (size_t layerID = 1; layerID < m_map.layers().size(); ++layerID)
             {
@@ -893,7 +910,7 @@ bool CGame::spawnMonsters()
                 if (!tileID)
                     continue;
                 const layerdata_t &ld = g_layerdata[tileID];
-                if (ld.manual)
+                if (ld.flags & TILE_FLAG_MANUAL)
                 {
                     // find a tile that can be autmated
                     m_automators.push_back(
@@ -903,9 +920,12 @@ bool CGame::spawnMonsters()
                                     .layerID = (uint16_t)layerID,
                                     .ttl = ld.animeSpeed,
                                     .attr = attr,
-                                    .active = false,
+                                    // flip-flop followers are born active:
+                                    // they mirror their pad forever; plain
+                                    // one-shots still wait for the touch
+                                    .active = static_cast<uint8_t>((ld.flags & TILE_FLAG_FLIP_FLOP) ? 1 : 0),
                                     .is_reverse = (uint8_t)(ld.nextTile == 0 &&
-                                                             ld.backTile != 0)});
+                                                            ld.backTile != 0)});
                     removed.emplace_back(pos);
                     break;
                 }
@@ -916,6 +936,84 @@ bool CGame::spawnMonsters()
     for (const auto &pos : removed)
     {
         m_map.setAttr(pos.x, pos.y, 0);
+    }
+
+    // pressure pads: born-active automators whose step direction is
+    // elected per advance from cell occupancy (CGame::spriteAt); no attr
+    // trigger, so attr = 0 never matches the touch-activation band.
+    // Unlike the attr gather this DOES scan the main layer (0): floor
+    // buttons ride layer0 (maintainer asset ruling 2026-12-12).
+    size_t pads = 0;
+    for (size_t layerID = 0; layerID < m_map.layers().size(); ++layerID)
+    {
+        const CLayer *layer = m_map.getLayer(layerID);
+        if (!layer)
+            continue;
+        for (int y = 0; y < m_map.height(); ++y)
+        {
+            for (int x = 0; x < m_map.width(); ++x)
+            {
+                const uint16_t tileID = layer->at(x, y);
+                if (!tileID)
+                    continue;
+                const layerdata_t &ld = g_layerdata[tileID];
+                if ((ld.flags & (TILE_FLAG_MANUAL | TILE_FLAG_PRESSURE_PAD)) !=
+                    (TILE_FLAG_MANUAL | TILE_FLAG_PRESSURE_PAD))
+                    continue;
+                // the attr gather never captures or strips a pad cell, so
+                // an ATTR_AUTO value here survives to boot and is stored on
+                // the automator as the link key for its flip-flop group
+                const uint8_t cellAttr = m_map.getAttr(static_cast<uint8_t>(x),
+                                                       static_cast<uint8_t>(y));
+                m_automators.push_back(automator_t{.tileID = tileID,
+                                                   .x = static_cast<int16_t>(x),
+                                                   .y = static_cast<int16_t>(y),
+                                                   .layerID = static_cast<uint16_t>(layerID),
+                                                   .ttl = ld.animeSpeed,
+                                                   .attr = static_cast<uint16_t>(
+                                                       RANGE(cellAttr, ATTR_AUTO_MIN,
+                                                             ATTR_AUTO_MAX)
+                                                           ? cellAttr
+                                                           : 0),
+                                                   .active = 1,
+                                                   .is_reverse = 0});
+                ++pads;
+                // every chain tile must carry the flag or the pad degrades
+                // to one-way stepping; hop-capped so cyclic assets can't hang
+                for (int dir = 0; dir < 2; ++dir)
+                {
+                    uint16_t t = dir ? ld.backTile : ld.nextTile;
+                    for (int hops = 0; t && hops < TOTAL_TILE_COUNT;
+                         ++hops, t = dir ? g_layerdata[t].backTile : g_layerdata[t].nextTile)
+                    {
+                        if (!(g_layerdata[t].flags & TILE_FLAG_PRESSURE_PAD))
+                        {
+                            LOGW("pressure pad 0x%x: chain tile 0x%x missing flag",
+                                 tileID, t);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if (!m_quiet)
+        LOGI("%zu pressure pads found.", pads);
+
+    // flip-flop followers are useless without a pad on the same attr slot
+    for (const auto &a : m_automators)
+    {
+        if (!(g_layerdata[a.tileID].flags & TILE_FLAG_FLIP_FLOP))
+            continue;
+        const bool linked = std::any_of(m_automators.begin(), m_automators.end(),
+                                        [&a](const automator_t &o) {
+                                            return o.attr && o.attr == a.attr &&
+                                                   (g_layerdata[o.tileID].flags &
+                                                    TILE_FLAG_PRESSURE_PAD);
+                                        });
+        if (!linked)
+            LOGW("flip-flop 0x%x at (%d,%d): no pad on attr 0x%.2x", a.tileID,
+                 a.x, a.y, a.attr);
     }
 
     // create a map of all monsters
@@ -956,6 +1054,14 @@ const std::vector<int> *CGame::findMonstersAt(const int x, const int y) const
         return nullptr;
     auto it = m_monsterGrid.find(CMap::toKey(x, y));
     return it != m_monsterGrid.end() ? &it->second : nullptr;
+}
+
+bool CGame::spriteAt(const int x, const int y) const
+{
+    if (m_player.pos() == Pos{static_cast<int16_t>(x), static_cast<int16_t>(y)})
+        return true;
+    const auto *bucket = findMonstersAt(x, y);
+    return bucket && !bucket->empty();
 }
 
 void CGame::removeFromGrid(const int x, const int y, const int monsterIndex)
@@ -1498,8 +1604,7 @@ bool CGame::validateSignature(const char *signature, const uint32_t version)
  */
 bool CGame::read(IFile &sfile)
 {
-    auto readfile = [&sfile](auto ptr, auto size)
-    {
+    auto readfile = [&sfile](auto ptr, auto size) {
         return sfile.read(ptr, size) == 1;
     };
 
@@ -1663,8 +1768,7 @@ bool CGame::read(IFile &sfile)
 
 bool CGame::write(IFile &tfile)
 {
-    auto writefile = [&tfile](auto ptr, auto size)
-    {
+    auto writefile = [&tfile](auto ptr, auto size) {
         return tfile.write(ptr, size) == 1;
     };
 
@@ -2192,8 +2296,7 @@ void CGame::manageSecretShimmer(const uint32_t /*ticks*/, const fxView_t &viewTi
         const uint8_t attr = m_secretHints[i].first;
         const bool cooled = --m_secretHints[i].second > 0;
         const bool alive = std::any_of(attrs.begin(), attrs.end(),
-                                       [attr](const attrMap_t::value_type &e)
-                                       { return e.second == attr; });
+                                       [attr](const attrMap_t::value_type &e) { return e.second == attr; });
         if (!cooled || !alive)
             m_secretHints.erase(m_secretHints.begin() + static_cast<ptrdiff_t>(i));
     }
@@ -2223,8 +2326,7 @@ void CGame::manageSecretShimmer(const uint32_t /*ticks*/, const fxView_t &viewTi
         if (!RANGE(attr, SECRET_ATTR_MIN, SECRET_ATTR_MAX))
             continue;
         if (std::find_if(m_secretHints.begin(), m_secretHints.end(),
-                         [attr](const std::pair<uint8_t, int16_t> &c)
-                         { return c.first == attr; }) != m_secretHints.end())
+                         [attr](const std::pair<uint8_t, int16_t> &c) { return c.first == attr; }) != m_secretHints.end())
             continue;
         if (std::find(pulse.begin(), pulse.end(), attr) != pulse.end())
             continue;
@@ -2274,7 +2376,7 @@ void CGame::getFxToDraw(const fxView_t &view, const bool front,
             continue;
         const uint16_t frameID = fxFrameIndex(fx, *def, layer, phase);
         out.emplace_back(fxDraw_t{fx.x, fx.y, frameID, fx.ox, fx.oy, TELEGRAPH_NONE,
-                                   static_cast<uint8_t>(def->sheet)});
+                                  static_cast<uint8_t>(def->sheet)});
     }
 
     // telegraph hints: pending strikes warn their target tile (severity-colored
@@ -2631,8 +2733,7 @@ void CGame::updateMonsterGrid(const CActor &actor, const int monsterIndex)
 
 scan_t CGame::scanPos(const Pos &pos, const uint8_t aim) const
 {
-    auto testGranular = [](const uint8_t &gr, const uint8_t &g1, const uint8_t &g2)
-    {
+    auto testGranular = [](const uint8_t &gr, const uint8_t &g1, const uint8_t &g2) {
         return (gr & g1) && (gr & g2);
     };
     scan_t result{false, false, false, false};
@@ -2682,8 +2783,7 @@ scan_t CGame::scanPos(const Pos &pos, const uint8_t aim) const
 
 bool CGame::isGranularSolidFromPos(const Pos &pos, const uint8_t aim) const
 {
-    auto testGranular = [](const uint8_t &gr, const uint8_t &g1, const uint8_t &g2)
-    {
+    auto testGranular = [](const uint8_t &gr, const uint8_t &g1, const uint8_t &g2) {
         bool result = (gr & g1) && (gr & g2);
         // LOGI("gr:%.2x g1: %.2x g2: %.2x => %d", gr, g1, g2, result);
         return result;

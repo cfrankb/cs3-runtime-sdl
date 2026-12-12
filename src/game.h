@@ -242,6 +242,8 @@ public:
     // D26/P2: plural bucket accessor (key -> actor indices). The pointer
     // is valid until the next grid mutation; nullptr when the cell is empty.
     const std::vector<int> *findMonstersAt(const int x, const int y) const;
+    // pressure pads: player cell or a live monster occupies the tile cell
+    bool spriteAt(const int x, const int y) const;
     void deleteMonster(const int i);
     static Random &getRandom();
     static bool validateSignature(const char *signature, const uint32_t version);

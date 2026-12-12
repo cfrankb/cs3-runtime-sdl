@@ -105,33 +105,34 @@ bool test_animator()
 
 namespace
 {
-// scratch g_layerdata slots, unused by the animator by default (t_game pattern)
-constexpr uint16_t ID_A = 0x43;
-constexpr uint16_t ID_B = 0x44;
-constexpr uint16_t ID_C = 0x45;
+    // scratch g_layerdata slots, unused by the animator by default (t_game pattern)
+    constexpr uint16_t ID_A = 0x43;
+    constexpr uint16_t ID_B = 0x44;
+    constexpr uint16_t ID_C = 0x45;
+    constexpr uint16_t ID_D = 0x46;
 
-struct Scratch
-{
-    uint16_t idx;
-    layerdata_t saved;
-};
-
-void patchScratch(Scratch *s, size_t n)
-{
-    for (size_t i = 0; i < n; ++i)
+    struct Scratch
     {
-        s[i] = {static_cast<uint16_t>(ID_A + i), g_layerdata[ID_A + i]};
-        memset(&g_layerdata[ID_A + i], 0, sizeof(layerdata_t));
-    }
-}
+        uint16_t idx;
+        layerdata_t saved;
+    };
 
-void restoreScratch(const Scratch *s, size_t n)
-{
-    for (size_t i = 0; i < n; ++i)
+    void patchScratch(Scratch *s, size_t n)
     {
-        g_layerdata[s[i].idx] = s[i].saved;
+        for (size_t i = 0; i < n; ++i)
+        {
+            s[i] = {static_cast<uint16_t>(ID_A + i), g_layerdata[ID_A + i]};
+            memset(&g_layerdata[ID_A + i], 0, sizeof(layerdata_t));
+        }
     }
-}
+
+    void restoreScratch(const Scratch *s, size_t n)
+    {
+        for (size_t i = 0; i < n; ++i)
+        {
+            g_layerdata[s[i].idx] = s[i].saved;
+        }
+    }
 } // namespace
 
 bool test_animator_sequences()
@@ -194,7 +195,7 @@ bool test_animator_layer_tiles()
     g_layerdata[ID_A].nextTile = ID_B;
     g_layerdata[ID_A].animeSpeed = 2;
     g_layerdata[ID_C].nextTile = ID_A;
-    g_layerdata[ID_C].manual = true;
+    g_layerdata[ID_C].flags = TILE_FLAG_MANUAL;
 
     CAnimator animator;
     animator.reloadTileData();
@@ -311,9 +312,9 @@ bool test_animator_automators()
 
     auto &automators = game->automators();
     automators.clear();
-    automators.push_back({ID_A, 2, 2, layerID, 2, 0, 1, 0});    // ttl burns then advances
-    automators.push_back({0, 5, 5, layerID, 0, 0, 1, 0});       // blank tile -> deactivates
-    automators.push_back({0, 1, 1, layerID, 0, 0, 0, 0});       // inactive -> untouched
+    automators.push_back({ID_A, 2, 2, layerID, 2, 0, 1, 0}); // ttl burns then advances
+    automators.push_back({0, 5, 5, layerID, 0, 0, 1, 0});    // blank tile -> deactivates
+    automators.push_back({0, 1, 1, layerID, 0, 0, 0, 0});    // inactive -> untouched
     automators.push_back({ID_C, 3, 3, layerID, 1, 0, 1, 1}); // is_reverse: C -> B -> A
 
     CAnimator animator;
@@ -385,6 +386,164 @@ fail:
     automators.clear();
     map.clear();
     restoreScratch(scratch, 3);
+    return false;
+}
+
+bool test_animator_pressure_pad()
+{
+    Scratch scratch[3];
+    patchScratch(scratch, 3);
+    // flagged chain A -> B; B is the chain far end (nextTile 0)
+    g_layerdata[ID_A].nextTile = ID_B;
+    g_layerdata[ID_B].backTile = ID_A;
+    g_layerdata[ID_A].flags = TILE_FLAG_MANUAL | TILE_FLAG_PRESSURE_PAD;
+    g_layerdata[ID_B].flags = TILE_FLAG_MANUAL | TILE_FLAG_PRESSURE_PAD;
+
+    CGame *game = CGame::getGame();
+    CMap &map = game->getMap();
+    map.clear();
+    map.resize(8, 8, TILES_BLANK, true);
+    CLayer *layer = map.addLayer(CLayer::LAYER_DECOR, "padprobe", 1);
+    if (!layer)
+    {
+        LOGE("addLayer failed");
+        restoreScratch(scratch, 3);
+        return false;
+    }
+    const uint16_t layerID = static_cast<uint16_t>(map.layerCount() - 1);
+    layer->set(4, 4, ID_A);
+
+    auto &automators = game->automators();
+    automators.clear();
+    automators.push_back({ID_A, 4, 4, layerID, 0, 0, 1, 0}); // born-active pad
+
+    CActor &player = game->player();
+    const Pos savedPos = player.pos();
+    player.setPos(Pos{0, 0}); // off the pad
+
+    CAnimator animator;
+    animator.animate(); // empty cell: backTile 0 -> park, never deactivate
+    if (automators[0].active == 0 || layer->at(4, 4) != ID_A)
+    {
+        LOGE("park at start: active %u tile 0x%x", automators[0].active,
+             layer->at(4, 4));
+        goto fail;
+    }
+    player.setPos(Pos{4, 4}); // press
+    animator.animate();       // advance A -> B
+    if (layer->at(4, 4) != ID_B || automators[0].tileID != ID_B)
+    {
+        LOGE("press: tile 0x%x pad tileID 0x%x", layer->at(4, 4),
+             automators[0].tileID);
+        goto fail;
+    }
+    animator.animate(); // still pressed: nextTile 0 at chain end -> park
+    if (automators[0].active == 0 || layer->at(4, 4) != ID_B)
+    {
+        LOGE("park at end: active %u tile 0x%x", automators[0].active,
+             layer->at(4, 4));
+        goto fail;
+    }
+    player.setPos(Pos{0, 0}); // release
+    animator.animate();       // retreat B -> A
+    if (layer->at(4, 4) != ID_A || automators[0].tileID != ID_A)
+    {
+        LOGE("release: tile 0x%x pad tileID 0x%x", layer->at(4, 4),
+             automators[0].tileID);
+        goto fail;
+    }
+
+    automators.clear();
+    map.clear();
+    player.setPos(savedPos);
+    restoreScratch(scratch, 3);
+    return true;
+fail:
+    automators.clear();
+    map.clear();
+    player.setPos(savedPos);
+    restoreScratch(scratch, 3);
+    return false;
+}
+
+bool test_animator_flipflop_link()
+{
+    Scratch scratch[4];
+    patchScratch(scratch, 4);
+    // pad chain A -> B, follower chain C -> D, linked by attr 0xA3
+    g_layerdata[ID_A].nextTile = ID_B;
+    g_layerdata[ID_B].backTile = ID_A;
+    g_layerdata[ID_C].nextTile = ID_D;
+    g_layerdata[ID_D].backTile = ID_C;
+    for (uint16_t id : {ID_A, ID_B})
+        g_layerdata[id].flags = TILE_FLAG_MANUAL | TILE_FLAG_PRESSURE_PAD;
+    for (uint16_t id : {ID_C, ID_D})
+        g_layerdata[id].flags = TILE_FLAG_MANUAL | TILE_FLAG_FLIP_FLOP;
+
+    CGame *game = CGame::getGame();
+    CMap &map = game->getMap();
+    map.clear();
+    map.resize(8, 8, TILES_BLANK, true);
+    CLayer *layer = map.addLayer(CLayer::LAYER_DECOR, "fliplink", 1);
+    if (!layer)
+    {
+        LOGE("addLayer failed");
+        restoreScratch(scratch, 4);
+        return false;
+    }
+    const uint16_t layerID = static_cast<uint16_t>(map.layerCount() - 1);
+    layer->set(4, 4, ID_A); // pad
+    layer->set(6, 6, ID_C); // follower
+
+    auto &automators = game->automators();
+    automators.clear();
+    automators.push_back({ID_A, 4, 4, layerID, 0, 0xA3, 1, 0});
+    automators.push_back({ID_C, 6, 6, layerID, 0, 0xA3, 1, 0});
+
+    CActor &player = game->player();
+    const Pos savedPos = player.pos();
+    player.setPos(Pos{0, 0});
+
+    CAnimator animator;
+    animator.animate(); // pad cell empty: both park at chain start
+    if (layer->at(4, 4) != ID_A || layer->at(6, 6) != ID_C)
+    {
+        LOGE("park: pad 0x%x follower 0x%x", layer->at(4, 4), layer->at(6, 6));
+        goto fail;
+    }
+    player.setPos(Pos{4, 4}); // press: follower travels next too
+    animator.animate();
+    if (layer->at(4, 4) != ID_B || layer->at(6, 6) != ID_D)
+    {
+        LOGE("press: pad 0x%x follower 0x%x", layer->at(4, 4), layer->at(6, 6));
+        goto fail;
+    }
+    animator.animate(); // chain ends park while pressed
+    if (automators[0].active == 0 || automators[1].active == 0 ||
+        layer->at(4, 4) != ID_B || layer->at(6, 6) != ID_D)
+    {
+        LOGE("park at end: pad 0x%x follower 0x%x", layer->at(4, 4),
+             layer->at(6, 6));
+        goto fail;
+    }
+    player.setPos(Pos{0, 0}); // release: both retreat
+    animator.animate();
+    if (layer->at(4, 4) != ID_A || layer->at(6, 6) != ID_C)
+    {
+        LOGE("release: pad 0x%x follower 0x%x", layer->at(4, 4), layer->at(6, 6));
+        goto fail;
+    }
+
+    automators.clear();
+    map.clear();
+    player.setPos(savedPos);
+    restoreScratch(scratch, 4);
+    return true;
+fail:
+    automators.clear();
+    map.clear();
+    player.setPos(savedPos);
+    restoreScratch(scratch, 4);
     return false;
 }
 

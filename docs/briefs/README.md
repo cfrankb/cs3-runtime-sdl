@@ -6,6 +6,9 @@ Consult this directory's entries before re-deriving a process.
 - [ipath.md](ipath.md) — adding a new `IPath` pathfinding algorithm.
 - [boss-hitboxes.md](boss-hitboxes.md) — how boss hitboxes, the de-facto
   walkbox and boss collision work (current state + pending addendum).
+- [automators.md](automators.md) — automator chains: forward/reverse
+  `next`/`back` stepping, trigger model, and the `automator_t`
+  serialized-field version-bump ritual.
 
 More briefs to be added as recurring tasks show up.
 
