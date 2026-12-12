@@ -16,7 +16,8 @@ bool automator_t::read(IFile &sfile)
            readfile(&layerID, sizeof(layerID)) &&
            readfile(&ttl, sizeof(ttl)) &&
            readfile(&attr, sizeof(attr)) &&
-           readfile(&active, sizeof(active));
+           readfile(&active, sizeof(active)) &&
+           readfile(&is_reverse, sizeof(is_reverse));
 }
 
 bool automator_t::write(IFile &tfile) const
@@ -32,7 +33,8 @@ bool automator_t::write(IFile &tfile) const
            writefile(&layerID, sizeof(layerID)) &&
            writefile(&ttl, sizeof(ttl)) &&
            writefile(&attr, sizeof(attr)) &&
-           writefile(&active, sizeof(active));
+           writefile(&active, sizeof(active)) &&
+           writefile(&is_reverse, sizeof(is_reverse));
 }
 
 bool spawn_t::read(IFile &sfile)

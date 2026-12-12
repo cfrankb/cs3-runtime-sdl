@@ -4,7 +4,13 @@ Date: 2026-11-24
 Status: partially implemented 2026-12-11 — §1, §3, §4 in the tree
 (post-plan maintainer ruling: Arachine runs walkbox-only with
 `hitbox 0, 0, 0, 0` = no primary hitbox, superseding §5's anchor
-restore; mirror flips reflect about the anchor-box centre)
+restore; mirror flips reflect about the anchor-box centre; follow-up
+regression fixes same day: walkbox-only `canMove` rect anchored at
+`m_x/m_y` — the loader's hitbox shift is not re-added — proximity
+lunge faces from the anchor-box centre (`CBoss::facingTo`), and the
+per-boss `draw_walkbox` ini key draws the probe rect outline; see
+docs/briefs/boss-hitboxes.md and
+docs/bugs/resolved/arachine-walkbox-anchor-2026-12-11.md)
 (type-0 MAIN legal + LOGE on missing `hitbox`; WALK box type, `walkbox`
 ini modes normal/combined/static/custom, load-time margin quads, mode-
 aware `canMove`, new/ flipped tests). §2 blocked on decision D1; §5

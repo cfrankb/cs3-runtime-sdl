@@ -69,7 +69,7 @@ namespace GamePrivate
     // 0x02010005: FX_KEY_GLOW sheet entry shifts the FX_SFX_* ids by one more
     // 0x02010006: combat-cues Track V FX_TARGET_MARK sheet entry shifts the
     // FX_SFX_* ids by one more (marker row is renderer-only, never spawned)
-    constexpr uint32_t ENGINE_VERSION = 0x02010006;
+    constexpr uint32_t ENGINE_VERSION = 0x02010007;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -903,7 +903,9 @@ bool CGame::spawnMonsters()
                                     .layerID = (uint16_t)layerID,
                                     .ttl = ld.animeSpeed,
                                     .attr = attr,
-                                    .active = false});
+                                    .active = false,
+                                    .is_reverse = (uint8_t)(ld.nextTile == 0 &&
+                                                             ld.backTile != 0)});
                     removed.emplace_back(pos);
                     break;
                 }

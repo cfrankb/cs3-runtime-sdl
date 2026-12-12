@@ -143,12 +143,13 @@ void CAnimator::animate()
             CLayer *layer = game->getMap().getLayer(a.layerID);
             const uint16_t tileID = layer->at(a.x, a.y);
             const layerdata_t &ld = g_layerdata[tileID];
-            if (!ld.nextTile)
+            const uint16_t nextTile = a.is_reverse ? ld.backTile : ld.nextTile;
+            if (!nextTile)
             {
                 a.active = false;
                 continue;
             }
-            a.tileID = ld.nextTile;
+            a.tileID = nextTile;
             a.ttl = g_layerdata[a.tileID].animeSpeed;
             layer->set(a.x, a.y, a.tileID);
         }

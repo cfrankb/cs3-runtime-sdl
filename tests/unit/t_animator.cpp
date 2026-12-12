@@ -36,8 +36,8 @@ bool test_animator()
 
     auto &automators = CGame::getGame()->automators();
     automators.clear();
-    automators.push_back({0x1234, 10, 20, 1, 30, 0x40, 1});
-    automators.push_back({0x0001, -5, 3, 0, 0, 0x11, 1});
+    automators.push_back({0x1234, 10, 20, 1, 30, 0x40, 1, 0});
+    automators.push_back({0x0001, -5, 3, 0, 0, 0x11, 1, 1});
 
     CAnimator animator1;
     CFileMem mem;
@@ -80,7 +80,8 @@ bool test_animator()
     {
         if (automators[i].tileID != want[i] ||
             automators[i].x != (int16_t)(i ? -5 : 10) ||
-            automators[i].y != (int16_t)(i ? 3 : 20))
+            automators[i].y != (int16_t)(i ? 3 : 20) ||
+            automators[i].is_reverse != (uint8_t)i)
         {
             LOGE("automator[%zu] mismatch", i);
             return false;
@@ -284,10 +285,13 @@ bool test_animator_layer_tiles()
 
 bool test_animator_automators()
 {
-    Scratch scratch[2];
-    patchScratch(scratch, 2);
+    Scratch scratch[3];
+    patchScratch(scratch, 3);
     g_layerdata[ID_A].nextTile = ID_B;
     g_layerdata[ID_A].animeSpeed = 3;
+    // reverse chain C -> B -> A via backTile; A terminates (backTile 0)
+    g_layerdata[ID_C].backTile = ID_B;
+    g_layerdata[ID_B].backTile = ID_A;
 
     CGame *game = CGame::getGame();
     CMap &map = game->getMap();
@@ -303,18 +307,21 @@ bool test_animator_automators()
     const uint16_t layerID = static_cast<uint16_t>(map.layerCount() - 1);
     layer->set(2, 2, ID_A);
     layer->set(5, 5, TILES_BLANK);
+    layer->set(3, 3, ID_C);
 
     auto &automators = game->automators();
     automators.clear();
-    automators.push_back({ID_A, 2, 2, layerID, 2, 0, 1});  // ttl burns then advances
-    automators.push_back({0, 5, 5, layerID, 0, 0, 1});     // blank tile -> deactivates
-    automators.push_back({0, 1, 1, layerID, 0, 0, 0});     // inactive -> untouched
+    automators.push_back({ID_A, 2, 2, layerID, 2, 0, 1, 0});    // ttl burns then advances
+    automators.push_back({0, 5, 5, layerID, 0, 0, 1, 0});       // blank tile -> deactivates
+    automators.push_back({0, 1, 1, layerID, 0, 0, 0, 0});       // inactive -> untouched
+    automators.push_back({ID_C, 3, 3, layerID, 1, 0, 1, 1}); // is_reverse: C -> B -> A
 
     CAnimator animator;
-    animator.animate(); // automator 0: ttl 2 -> 1
-    if (automators[0].ttl != 1 || layer->at(2, 2) != ID_A)
+    animator.animate(); // automator 0: ttl 2 -> 1; reverse: ttl 1 -> 0
+    if (automators[0].ttl != 1 || layer->at(2, 2) != ID_A || automators[3].ttl != 0)
     {
-        LOGE("tick 1: ttl %u tile 0x%x", automators[0].ttl, layer->at(2, 2));
+        LOGE("tick 1: ttl %u tile 0x%x reverse ttl %u", automators[0].ttl,
+             layer->at(2, 2), automators[3].ttl);
         goto fail;
     }
     if (automators[1].active != 0)
@@ -322,13 +329,19 @@ bool test_animator_automators()
         LOGE("blank-tile automator still active after tick 1");
         goto fail;
     }
-    animator.animate(); // ttl 1 -> 0
+    animator.animate(); // ttl 1 -> 0; reverse advances C -> B (never ID_B's nextTile)
     if (automators[0].ttl != 0)
     {
         LOGE("tick 2: ttl %u", automators[0].ttl);
         goto fail;
     }
-    animator.animate(); // advance A -> B on the layer
+    if (layer->at(3, 3) != ID_B || automators[3].tileID != ID_B)
+    {
+        LOGE("reverse tick 2: tile 0x%x automator tileID 0x%x", layer->at(3, 3),
+             automators[3].tileID);
+        goto fail;
+    }
+    animator.animate(); // advance A -> B on the layer; reverse advances B -> A
     if (layer->at(2, 2) != ID_B || automators[0].tileID != ID_B ||
         automators[0].ttl != g_layerdata[ID_B].animeSpeed)
     {
@@ -336,7 +349,14 @@ bool test_animator_automators()
              automators[0].tileID, automators[0].ttl);
         goto fail;
     }
-    animator.animate(); // B has no nextTile -> deactivate
+    if (layer->at(3, 3) != ID_A || automators[3].tileID != ID_A ||
+        automators[3].ttl != g_layerdata[ID_A].animeSpeed)
+    {
+        LOGE("reverse tick 3: tile 0x%x automator tileID 0x%x ttl %u", layer->at(3, 3),
+             automators[3].tileID, automators[3].ttl);
+        goto fail;
+    }
+    animator.animate(); // B has no nextTile -> deactivate; reverse burns A's ttl
     if (automators[0].active != 0)
     {
         LOGE("terminal automator still active");
@@ -347,15 +367,24 @@ bool test_animator_automators()
         LOGE("inactive automator was touched");
         goto fail;
     }
+    for (int i = 0; i < 10 && automators[3].active; ++i)
+    {
+        animator.animate(); // A has no backTile -> deactivate once ttl burns
+    }
+    if (automators[3].active != 0)
+    {
+        LOGE("reverse terminal automator still active");
+        goto fail;
+    }
 
     automators.clear();
     map.clear();
-    restoreScratch(scratch, 2);
+    restoreScratch(scratch, 3);
     return true;
 fail:
     automators.clear();
     map.clear();
-    restoreScratch(scratch, 2);
+    restoreScratch(scratch, 3);
     return false;
 }
 

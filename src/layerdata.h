@@ -23,6 +23,7 @@
 struct layerdata_t
 {
     uint16_t nextTile;
+    uint16_t backTile;
     uint8_t animeSpeed;
     uint8_t tileType;
     uint8_t weight;

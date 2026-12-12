@@ -12,6 +12,7 @@ struct automator_t
     uint16_t ttl;
     uint16_t attr;
     uint8_t active;
+    uint8_t is_reverse; // follow layerdata_t::backTile instead of nextTile
 
     bool read(IFile &sfile);
     bool write(IFile &tfile) const;

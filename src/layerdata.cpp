@@ -46,6 +46,7 @@ bool loadTileLayer(const std::string &filename, layerdata_t *layers, int baseIdx
     {
         layers[baseIdx + i].granular = 0;
         layers[baseIdx + i].nextTile = 0;
+        layers[baseIdx + i].backTile = 0;
         layers[baseIdx + i].animeSpeed = 1;
         layers[baseIdx + i].tileType = LayerTileType::Background;
         layers[baseIdx + i].weight = 1;
@@ -91,6 +92,15 @@ bool loadTileLayer(const std::string &filename, layerdata_t *layers, int baseIdx
         else
         {
             L.nextTile += baseIdx;
+        }
+        L.backTile = (uint16_t)tile.value("back", -1);
+        if (L.backTile == DUMMY_NEXT_TILE)
+        {
+            L.backTile = 0;
+        }
+        else
+        {
+            L.backTile += baseIdx;
         }
         L.animeSpeed = (uint8_t)tile.value("speed", 1);
         L.tileType = static_cast<LayerTileType>(tile.value("type", 0));
