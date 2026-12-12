@@ -36,8 +36,8 @@ bool test_animator()
 
     auto &automators = CGame::getGame()->automators();
     automators.clear();
-    automators.push_back({0x1234, 10, 20, 1, 30, 0x40, 1, 0});
-    automators.push_back({0x0001, -5, 3, 0, 0, 0x11, 1, 1});
+    automators.push_back({0x1234, 10, 20, 1, 30, 0x40, 1, 0, 0});
+    automators.push_back({0x0001, -5, 3, 0, 0, 0x11, 1, 1, 1});
 
     CAnimator animator1;
     CFileMem mem;
@@ -81,7 +81,8 @@ bool test_animator()
         if (automators[i].tileID != want[i] ||
             automators[i].x != (int16_t)(i ? -5 : 10) ||
             automators[i].y != (int16_t)(i ? 3 : 20) ||
-            automators[i].is_reverse != (uint8_t)i)
+            automators[i].is_reverse != (uint8_t)i ||
+            automators[i].is_reverse_origin != (uint8_t)i)
         {
             LOGE("automator[%zu] mismatch", i);
             return false;
@@ -312,10 +313,10 @@ bool test_animator_automators()
 
     auto &automators = game->automators();
     automators.clear();
-    automators.push_back({ID_A, 2, 2, layerID, 2, 0, 1, 0}); // ttl burns then advances
-    automators.push_back({0, 5, 5, layerID, 0, 0, 1, 0});    // blank tile -> deactivates
-    automators.push_back({0, 1, 1, layerID, 0, 0, 0, 0});    // inactive -> untouched
-    automators.push_back({ID_C, 3, 3, layerID, 1, 0, 1, 1}); // is_reverse: C -> B -> A
+    automators.push_back({ID_A, 2, 2, layerID, 2, 0, 1, 0, 0}); // ttl burns then advances
+    automators.push_back({0, 5, 5, layerID, 0, 0, 1, 0, 0});    // blank tile -> deactivates
+    automators.push_back({0, 1, 1, layerID, 0, 0, 0, 0, 0});    // inactive -> untouched
+    automators.push_back({ID_C, 3, 3, layerID, 1, 0, 1, 1, 1}); // is_reverse: C -> B -> A
 
     CAnimator animator;
     animator.animate(); // automator 0: ttl 2 -> 1; reverse: ttl 1 -> 0
@@ -415,7 +416,7 @@ bool test_animator_pressure_pad()
 
     auto &automators = game->automators();
     automators.clear();
-    automators.push_back({ID_A, 4, 4, layerID, 0, 0, 1, 0}); // born-active pad
+    automators.push_back({ID_A, 4, 4, layerID, 0, 0, 1, 0, 0}); // born-active pad
 
     CActor &player = game->player();
     const Pos savedPos = player.pos();
@@ -497,8 +498,8 @@ bool test_animator_flipflop_link()
 
     auto &automators = game->automators();
     automators.clear();
-    automators.push_back({ID_A, 4, 4, layerID, 0, 0xA3, 1, 0});
-    automators.push_back({ID_C, 6, 6, layerID, 0, 0xA3, 1, 0});
+    automators.push_back({ID_A, 4, 4, layerID, 0, 0xA3, 1, 0, 0});
+    automators.push_back({ID_C, 6, 6, layerID, 0, 0xA3, 1, 0, 0});
 
     CActor &player = game->player();
     const Pos savedPos = player.pos();
@@ -544,6 +545,84 @@ fail:
     map.clear();
     player.setPos(savedPos);
     restoreScratch(scratch, 4);
+    return false;
+}
+
+bool test_animator_pad_reverse()
+{
+    Scratch scratch[2];
+    patchScratch(scratch, 2);
+    // pad authored at its chain TAIL: ID_B (nextTile 0, backTile ID_A);
+    // is_reverse_origin = 1 so the press flips backward into the chain
+    g_layerdata[ID_A].nextTile = ID_B;
+    g_layerdata[ID_B].backTile = ID_A;
+    g_layerdata[ID_A].flags = TILE_FLAG_MANUAL | TILE_FLAG_PRESSURE_PAD;
+    g_layerdata[ID_B].flags = TILE_FLAG_MANUAL | TILE_FLAG_PRESSURE_PAD;
+
+    CGame *game = CGame::getGame();
+    CMap &map = game->getMap();
+    map.clear();
+    map.resize(8, 8, TILES_BLANK, true);
+    CLayer *layer = map.addLayer(CLayer::LAYER_DECOR, "padrev", 1);
+    if (!layer)
+    {
+        LOGE("addLayer failed");
+        restoreScratch(scratch, 2);
+        return false;
+    }
+    const uint16_t layerID = static_cast<uint16_t>(map.layerCount() - 1);
+    layer->set(4, 4, ID_B);
+
+    auto &automators = game->automators();
+    automators.clear();
+    automators.push_back({ID_B, 4, 4, layerID, 0, 0, 1, 0, 1}); // origin 1
+
+    CActor &player = game->player();
+    const Pos savedPos = player.pos();
+    player.setPos(Pos{0, 0});
+
+    CAnimator animator;
+    animator.animate(); // empty: forward (chain end) -> park, active stays
+    if (automators[0].active == 0 || layer->at(4, 4) != ID_B)
+    {
+        LOGE("park at tail: active %u tile 0x%x", automators[0].active,
+             layer->at(4, 4));
+        goto fail;
+    }
+    player.setPos(Pos{4, 4}); // press flips backward: B -> A
+    animator.animate();
+    if (layer->at(4, 4) != ID_A || automators[0].tileID != ID_A)
+    {
+        LOGE("press: tile 0x%x pad tileID 0x%x", layer->at(4, 4),
+             automators[0].tileID);
+        goto fail;
+    }
+    animator.animate(); // still pressed: backTile 0 -> park at chain start
+    if (automators[0].active == 0 || layer->at(4, 4) != ID_A)
+    {
+        LOGE("park at head: active %u tile 0x%x", automators[0].active,
+             layer->at(4, 4));
+        goto fail;
+    }
+    player.setPos(Pos{0, 0}); // release travels forward: A -> B
+    animator.animate();
+    if (layer->at(4, 4) != ID_B || automators[0].tileID != ID_B)
+    {
+        LOGE("release: tile 0x%x pad tileID 0x%x", layer->at(4, 4),
+             automators[0].tileID);
+        goto fail;
+    }
+
+    automators.clear();
+    map.clear();
+    player.setPos(savedPos);
+    restoreScratch(scratch, 2);
+    return true;
+fail:
+    automators.clear();
+    map.clear();
+    player.setPos(savedPos);
+    restoreScratch(scratch, 2);
     return false;
 }
 

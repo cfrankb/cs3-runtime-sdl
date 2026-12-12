@@ -131,3 +131,9 @@ version bump, one loop branch).
   Implemented: gather skips pad cells + born-activates FLIP_FLOP tiles,
   follower step elects direction from the linked pad's `spriteAt()`.
   `FLIP_FLOP` behavior assigned; no wire change, no version bump.
+- 2026-12-12: maintainer ruled `is_reverse_origin` — boot orientation is
+  latched on `automator_t` (wire field, `ENGINE_VERSION` 0x02010008 +
+  mirrored `EXPECTED_VERSION`) and dictates the press/release flip for
+  pads and followers (`fwd = origin ? !pressed : pressed`), so
+  tail-authored chains press backward correctly. Trace golden regenerated
+  (hash stream widened); tile trace byte-identical — behavior unmoved.

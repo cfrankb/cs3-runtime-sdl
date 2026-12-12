@@ -49,7 +49,7 @@ namespace
     // mirrors the file-local GAME_SIGNATURE/ENGINE_VERSION in game.cpp;
     // a save-format bump must update this (and the format docs) together
     constexpr char EXPECTED_SIGNATURE[5] = {'C', 'S', '3', 'b'};
-    constexpr uint32_t EXPECTED_VERSION = 0x02010007;
+    constexpr uint32_t EXPECTED_VERSION = 0x02010008;
 
     // mirrors the CLOSURE_TIMER constant in game.cpp
     constexpr int CLOSURE_TIMER = 7;
@@ -599,166 +599,166 @@ namespace
         }
         return true;
     }
-// BUG-C7: loadLevel must reject a null archive instead of dereferencing
-// at()'s nullptr. 2026-11-18 ruling: setLevel() clamps against the loaded
-// archive, so an out-of-range m_level is no longer constructible through
-// the public API -- that clamp is pinned here; loadLevel()'s own at()
-// check stays as defense-in-depth. Mutates and restores the singleton's
-// arch/level/mode; no archive is set anywhere else in cs3-tests.
-bool testLevelBounds()
-{
-    CGame *game = CGame::getGame();
-    const int savedLevel = game->level();
-    const CGame::GameMode savedMode = game->mode();
-    bool ok = true;
-
-    game->setMapArch(nullptr);
-    game->setLevel(0);
-    if (game->loadLevel(CGame::MODE_IDLE))
+    // BUG-C7: loadLevel must reject a null archive instead of dereferencing
+    // at()'s nullptr. 2026-11-18 ruling: setLevel() clamps against the loaded
+    // archive, so an out-of-range m_level is no longer constructible through
+    // the public API -- that clamp is pinned here; loadLevel()'s own at()
+    // check stays as defense-in-depth. Mutates and restores the singleton's
+    // arch/level/mode; no archive is set anywhere else in cs3-tests.
+    bool testLevelBounds()
     {
-        LOGE("loadLevel accepted a null archive");
-        ok = false;
+        CGame *game = CGame::getGame();
+        const int savedLevel = game->level();
+        const CGame::GameMode savedMode = game->mode();
+        bool ok = true;
+
+        game->setMapArch(nullptr);
+        game->setLevel(0);
+        if (game->loadLevel(CGame::MODE_IDLE))
+        {
+            LOGE("loadLevel accepted a null archive");
+            ok = false;
+        }
+
+        CMapArch arch;
+        arch.add(std::make_unique<CMap>(MAP_SIZE, MAP_SIZE));
+        game->setMapArch(&arch);
+        game->setLevel(1);
+        if (game->level() != 0)
+        {
+            LOGE("setLevel(1) of a 1-map archive did not clamp to 0");
+            ok = false;
+        }
+        game->setLevel(-1);
+        if (game->level() != 0)
+        {
+            LOGE("setLevel(-1) did not clamp to 0");
+            ok = false;
+        }
+
+        game->setMapArch(nullptr);
+        game->setLevel(savedLevel);
+        game->setMode(savedMode);
+        return ok;
     }
 
-    CMapArch arch;
-    arch.add(std::make_unique<CMap>(MAP_SIZE, MAP_SIZE));
-    game->setMapArch(&arch);
-    game->setLevel(1);
-    if (game->level() != 0)
+    // Poison drain (docs/plans/poison-damage-plan.md phase 1): pins addPoison/
+    // decTimers pool mechanics -- clock re-arms each interval, god mode forfeits
+    // (pool shrinks, HP frozen, D1 ruling), pool empties exactly, resetStats
+    // clears both keys. Needs the boss fixture so the empty world does not read
+    // as level-complete and trip closure; skip-not-fail otherwise.
+    bool testPoisonDrain()
     {
-        LOGE("setLevel(1) of a 1-map archive did not clamp to 0");
-        ok = false;
-    }
-    game->setLevel(-1);
-    if (game->level() != 0)
-    {
-        LOGE("setLevel(-1) did not clamp to 0");
-        ok = false;
-    }
+        // mirrors the GamePrivate constants in game.cpp
+        constexpr int POISON_INTERVAL = 6;
+        constexpr int POISON_DRAIN = 2;
+        // sized so the scenario below (4 drains) empties the pool exactly
+        constexpr int POISON_DEFAULT = 4 * POISON_DRAIN;
 
-    game->setMapArch(nullptr);
-    game->setLevel(savedLevel);
-    game->setMode(savedMode);
-    return ok;
-}
+        CBoss *boss = nullptr;
+        if (!setupAlive(&boss))
+            return true; // fixture absent: skip
+        CGame *game = g_game;
+        game->setSkill(0);
+        game->stats().set(S_SHIELD, 0);
+        game->addHealth(1000); // top up; skill 0 restores 1:1
+        const int before = game->health();
 
-// Poison drain (docs/plans/poison-damage-plan.md phase 1): pins addPoison/
-// decTimers pool mechanics -- clock re-arms each interval, god mode forfeits
-// (pool shrinks, HP frozen, D1 ruling), pool empties exactly, resetStats
-// clears both keys. Needs the boss fixture so the empty world does not read
-// as level-complete and trip closure; skip-not-fail otherwise.
-bool testPoisonDrain()
-{
-    // mirrors the GamePrivate constants in game.cpp
-    constexpr int POISON_INTERVAL = 6;
-    constexpr int POISON_DRAIN = 2;
-    // sized so the scenario below (4 drains) empties the pool exactly
-    constexpr int POISON_DEFAULT = 4 * POISON_DRAIN;
+        game->clearEvents();
+        game->addPoison(POISON_DEFAULT);
+        bool ok = true;
+        if (game->stats().get(S_POISON) != POISON_DEFAULT ||
+            game->stats().get(S_POISON_NEXT) != POISON_INTERVAL ||
+            !game->isPoisoned() || game->getEvent() != EVENT_POISON)
+        {
+            LOGE("poison/apply: pool %d clock %d",
+                 game->stats().get(S_POISON), game->stats().get(S_POISON_NEXT));
+            ok = false;
+        }
 
-    CBoss *boss = nullptr;
-    if (!setupAlive(&boss))
-        return true; // fixture absent: skip
-    CGame *game = g_game;
-    game->setSkill(0);
-    game->stats().set(S_SHIELD, 0);
-    game->addHealth(1000); // top up; skill 0 restores 1:1
-    const int before = game->health();
+        // first drain: 1:1 with no shields at skill 0
+        for (int i = 0; i < POISON_INTERVAL && ok; ++i)
+            game->decTimers();
+        if (game->health() != before - POISON_DRAIN ||
+            game->stats().get(S_POISON) != POISON_DEFAULT - POISON_DRAIN ||
+            game->stats().get(S_POISON_NEXT) != POISON_INTERVAL)
+        {
+            LOGE("poison/drain: hp %d->%d pool %d clock %d",
+                 before, game->health(), game->stats().get(S_POISON),
+                 game->stats().get(S_POISON_NEXT));
+            ok = false;
+        }
 
-    game->clearEvents();
-    game->addPoison(POISON_DEFAULT);
-    bool ok = true;
-    if (game->stats().get(S_POISON) != POISON_DEFAULT ||
-        game->stats().get(S_POISON_NEXT) != POISON_INTERVAL ||
-        !game->isPoisoned() || game->getEvent() != EVENT_POISON)
-    {
-        LOGE("poison/apply: pool %d clock %d",
-             game->stats().get(S_POISON), game->stats().get(S_POISON_NEXT));
-        ok = false;
-    }
+        // god mode: pool drains, damage forfeited (D1)
+        game->stats().set(S_GOD_MODE_TIMER, 1000);
+        const int godHp = game->health();
+        for (int i = 0; i < POISON_INTERVAL; ++i)
+            game->decTimers();
+        if (game->health() != godHp ||
+            game->stats().get(S_POISON) != POISON_DEFAULT - 2 * POISON_DRAIN)
+        {
+            LOGE("poison/forfeit: hp %d->%d pool %d",
+                 godHp, game->health(), game->stats().get(S_POISON));
+            ok = false;
+        }
+        game->stats().set(S_GOD_MODE_TIMER, 0);
 
-    // first drain: 1:1 with no shields at skill 0
-    for (int i = 0; i < POISON_INTERVAL && ok; ++i)
-        game->decTimers();
-    if (game->health() != before - POISON_DRAIN ||
-        game->stats().get(S_POISON) != POISON_DEFAULT - POISON_DRAIN ||
-        game->stats().get(S_POISON_NEXT) != POISON_INTERVAL)
-    {
-        LOGE("poison/drain: hp %d->%d pool %d clock %d",
-             before, game->health(), game->stats().get(S_POISON),
-             game->stats().get(S_POISON_NEXT));
-        ok = false;
-    }
+        // drain the pool to exactly zero (2 * POISON_DRAIN left = 2 drains)
+        for (int i = 0; i < 2 * POISON_INTERVAL + 1; ++i)
+            game->decTimers();
+        if (game->stats().get(S_POISON) != 0 || game->isPoisoned() ||
+            game->stats().get(S_POISON_NEXT) != 0 ||
+            game->health() != before - 3 * POISON_DRAIN)
+        {
+            LOGE("poison/empty: pool %d clock %d hp %d expected %d",
+                 game->stats().get(S_POISON), game->stats().get(S_POISON_NEXT),
+                 game->health(), before - 3 * POISON_DRAIN);
+            ok = false;
+        }
 
-    // god mode: pool drains, damage forfeited (D1)
-    game->stats().set(S_GOD_MODE_TIMER, 1000);
-    const int godHp = game->health();
-    for (int i = 0; i < POISON_INTERVAL; ++i)
-        game->decTimers();
-    if (game->health() != godHp ||
-        game->stats().get(S_POISON) != POISON_DEFAULT - 2 * POISON_DRAIN)
-    {
-        LOGE("poison/forfeit: hp %d->%d pool %d",
-             godHp, game->health(), game->stats().get(S_POISON));
-        ok = false;
-    }
-    game->stats().set(S_GOD_MODE_TIMER, 0);
+        // resetStats clears pool and clock
+        game->addPoison(10);
+        game->resetStats();
+        if (game->stats().get(S_POISON) != 0 || game->stats().get(S_POISON_NEXT) != 0)
+        {
+            LOGE("poison/reset: pool %d clock %d",
+                 game->stats().get(S_POISON), game->stats().get(S_POISON_NEXT));
+            ok = false;
+        }
 
-    // drain the pool to exactly zero (2 * POISON_DRAIN left = 2 drains)
-    for (int i = 0; i < 2 * POISON_INTERVAL + 1; ++i)
-        game->decTimers();
-    if (game->stats().get(S_POISON) != 0 || game->isPoisoned() ||
-        game->stats().get(S_POISON_NEXT) != 0 ||
-        game->health() != before - 3 * POISON_DRAIN)
-    {
-        LOGE("poison/empty: pool %d clock %d hp %d expected %d",
-             game->stats().get(S_POISON), game->stats().get(S_POISON_NEXT),
-             game->health(), before - 3 * POISON_DRAIN);
-        ok = false;
+        game->addHealth(3 * POISON_DRAIN); // restore health taken (skill 0)
+        game->clearEvents();
+        return ok;
     }
 
-    // resetStats clears pool and clock
-    game->addPoison(10);
-    game->resetStats();
-    if (game->stats().get(S_POISON) != 0 || game->stats().get(S_POISON_NEXT) != 0)
+    // BUG 2026-12-05 (docs/bugs/event-queue-level-switch-2026-12-05.md):
+    // restartGame() must empty the raw event queue like restartLevel()/
+    // loadLevel() do. loadLevel()'s own clear sits behind the BUG-C7
+    // load-failure guards, so events queued at menu exit (poison hits,
+    // sugar runs) survived a menu new-game restart without clearEvents().
+    // addPoison always enqueues one EVENT_POISON; getEvent() pops.
+    bool testRestartGameClearsEvents()
     {
-        LOGE("poison/reset: pool %d clock %d",
-             game->stats().get(S_POISON), game->stats().get(S_POISON_NEXT));
-        ok = false;
+        CGame *game = g_game;
+        const int levelBefore = game->level();
+        const int livesBefore = game->lives();
+
+        game->clearEvents();
+        game->addPoison(10); // seed the queue
+        game->restartGame();
+        bool ok = true;
+        if (game->getEvent() != EVENT_NONE)
+        {
+            LOGE("restartGame: stale event survived the restart");
+            ok = false;
+        }
+
+        // restartGame zeroed level/lives for the rest of the binary
+        game->clearEvents();
+        game->setLevel(levelBefore);
+        game->setLives(livesBefore);
+        return ok;
     }
-
-    game->addHealth(3 * POISON_DRAIN); // restore health taken (skill 0)
-    game->clearEvents();
-    return ok;
-}
-
-// BUG 2026-12-05 (docs/bugs/event-queue-level-switch-2026-12-05.md):
-// restartGame() must empty the raw event queue like restartLevel()/
-// loadLevel() do. loadLevel()'s own clear sits behind the BUG-C7
-// load-failure guards, so events queued at menu exit (poison hits,
-// sugar runs) survived a menu new-game restart without clearEvents().
-// addPoison always enqueues one EVENT_POISON; getEvent() pops.
-bool testRestartGameClearsEvents()
-{
-    CGame *game = g_game;
-    const int levelBefore = game->level();
-    const int livesBefore = game->lives();
-
-    game->clearEvents();
-    game->addPoison(10); // seed the queue
-    game->restartGame();
-    bool ok = true;
-    if (game->getEvent() != EVENT_NONE)
-    {
-        LOGE("restartGame: stale event survived the restart");
-        ok = false;
-    }
-
-    // restartGame zeroed level/lives for the rest of the binary
-    game->clearEvents();
-    game->setLevel(levelBefore);
-    game->setLives(livesBefore);
-    return ok;
-}
 } // namespace
 
 bool test_game()

@@ -150,7 +150,14 @@ void CAnimator::animate()
             const bool flipflop = (ld.flags & TILE_FLAG_FLIP_FLOP) != 0;
             uint16_t nextTile = 0;
             if (pressure)
-                nextTile = game->spriteAt(a.x, a.y) ? ld.nextTile : ld.backTile;
+            {
+                // the boot orientation dictates the flip: a pad authored at
+                // its chain head presses forward, one authored at the tail
+                // presses backward into the chain
+                const bool pressed = game->spriteAt(a.x, a.y);
+                const bool fwd = a.is_reverse_origin ? !pressed : pressed;
+                nextTile = fwd ? ld.nextTile : ld.backTile;
+            }
             else if (flipflop)
             {
                 // follower: mirrors the direction vote of the pad sharing
@@ -163,8 +170,9 @@ void CAnimator::animate()
                         pad = &o;
                         break;
                     }
-                nextTile = (pad && game->spriteAt(pad->x, pad->y)) ? ld.nextTile
-                                                                   : ld.backTile;
+                const bool pressed = pad && game->spriteAt(pad->x, pad->y);
+                const bool fwd = a.is_reverse_origin ? !pressed : pressed;
+                nextTile = fwd ? ld.nextTile : ld.backTile;
             }
             else
                 nextTile = a.is_reverse ? ld.backTile : ld.nextTile;

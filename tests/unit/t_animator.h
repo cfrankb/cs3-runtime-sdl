@@ -23,5 +23,6 @@ bool test_animator_layer_tiles();
 bool test_animator_automators();
 bool test_animator_pressure_pad();
 bool test_animator_flipflop_link();
+bool test_animator_pad_reverse();
 bool test_animator_read_fail();
 bool test_animator_read_clamp();

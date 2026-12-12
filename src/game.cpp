@@ -69,7 +69,7 @@ namespace GamePrivate
     // 0x02010005: FX_KEY_GLOW sheet entry shifts the FX_SFX_* ids by one more
     // 0x02010006: combat-cues Track V FX_TARGET_MARK sheet entry shifts the
     // FX_SFX_* ids by one more (marker row is renderer-only, never spawned)
-    constexpr uint32_t ENGINE_VERSION = 0x02010007;
+    constexpr uint32_t ENGINE_VERSION = 0x02010008;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -925,7 +925,9 @@ bool CGame::spawnMonsters()
                                     // one-shots still wait for the touch
                                     .active = static_cast<uint8_t>((ld.flags & TILE_FLAG_FLIP_FLOP) ? 1 : 0),
                                     .is_reverse = (uint8_t)(ld.nextTile == 0 &&
-                                                            ld.backTile != 0)});
+                                                            ld.backTile != 0),
+                                    .is_reverse_origin = (uint8_t)(ld.nextTile == 0 &&
+                                                                   ld.backTile != 0)});
                     removed.emplace_back(pos);
                     break;
                 }
@@ -976,7 +978,10 @@ bool CGame::spawnMonsters()
                                                            ? cellAttr
                                                            : 0),
                                                    .active = 1,
-                                                   .is_reverse = 0});
+                                                   .is_reverse = 0,
+                                                   .is_reverse_origin =
+                                                       (uint8_t)(ld.nextTile == 0 &&
+                                                                 ld.backTile != 0)});
                 ++pads;
                 // every chain tile must carry the flag or the pad degrades
                 // to one-way stepping; hop-capped so cyclic assets can't hang
