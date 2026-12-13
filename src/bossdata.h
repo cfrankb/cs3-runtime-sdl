@@ -165,7 +165,12 @@ struct bossSkillDef_t
     int16_t telegraphFx = -1;   // warning Fx id, -1 = none
     uint8_t telegraphTtl = 0;   // warning lead (ticks) before the strike spawns;
                                 // 0 = no warning, cast spawns immediately
-    int16_t damage = 0;         // hp dealt to player per collision registration
+    int16_t damage = 0;         // hp dealt to player per collision registration; 0 = status-only strike
+    // true: a landing hit also runs the freeze trap mechanic (CGame::freezePlayer)
+    bool freeze_on_hit = false;
+    // TelegraphColor of the tile tell; TELEGRAPH_NONE (0) = derive from
+    // damage via telegraphColorFor() (a damage-free strike must declare RED)
+    uint8_t telegraphColor = 0;
     int16_t baseFrame = -1;     // fx-sheet frameID of the hitbox run's first frame
     // hitbox JSON filename under the fx dir (loadFxSkills); nullptr = this
     // skill has no hitboxes and never damages (most fx animations)

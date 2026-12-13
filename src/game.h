@@ -332,6 +332,9 @@ private:
     void setQuiet(bool state);
     void updateMonsterGrid(const CActor &actor, const int index);
     void manageTrigger(const int x, const int y, const uint8_t attr);
+    // freeze trap mechanic: S_FREEZE_TIMER + banner + shatter cue; shared by
+    // the ATTR_FREEZE_TRAP trigger and the ICE_SPIKE skill's landing hit
+    void freezePlayer();
 
     CGame();
     int clearAttr(const uint8_t attr);

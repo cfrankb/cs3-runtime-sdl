@@ -17,11 +17,13 @@ Hand-authored `std::vector<bossSkillDef_t>`; rows are looked up by ini token
 
 | field | meaning |
 |-------|---------|
-| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR` |
+| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE` |
 | `kind` | `SKILL_BULLET` / `SKILL_SPECIAL1` / `SKILL_FX` |
 | `effectId` | `SKILL_FX`: damaging Fx id (index into `g_fxData`) |
 | `telegraphFx` / `telegraphTtl` | warning Fx id, `-1` = none; warning lead (ticks) before the strike spawns, `0` = cast is instant |
-| `damage` | hp dealt to player per collision registration |
+| `damage` | hp dealt to player per collision registration; `0` = status-only strike (never hurts) |
+| `freeze_on_hit` | `true`: a landing hit also runs the freeze trap mechanic (`CGame::freezePlayer`: `S_FREEZE_TIMER` + `EVENT_FREEZE` + `SOUND_FREEZE_SHATTER`); a dodged strike never freezes. `isFrozen()` throttles the repeat while the boxes keep overlapping |
+| `telegraphColor` | declared tell severity (`TelegraphColor`); `TELEGRAPH_NONE` = derive from `damage` via `telegraphColorFor()` — a damage-free strike must declare `TELEGRAPH_RED` to keep the tile marker |
 | `baseFrame` | fx-sheet frameID of the hitbox run's first frame |
 | `hitboxFile` | hitbox JSON filename under `<fxDir>/`; `nullptr` = no file-authored boxes |
 | `default_box` | `true`: synthesize one box at load on the fx's **last** frame (`fxDataAt(effectId)` layer `base + count - 1`): bottom rect of the table extents (`w x 8` px, frame-bottom flush, center-anchor-relative), appended to any file boxes |
@@ -82,7 +84,14 @@ tick; `distance_pursuit` already holds in Chase).
   registrations throttle on the `addHealth` invincibility window (like boss
   contact); no per-instance hit bookkeeping, no `fx_t` growth, no wire change.
   **Box authoring is the damage window** (absent lead-in frames = telegraph
-  time).
+  time). Rows with `freeze_on_hit` additionally call `CGame::freezePlayer()`
+  on the registering collision — the `ATTR_FREEZE_TRAP` mechanic (`game.cpp`,
+  `ICE_SPIKE` row of plan `docs/plans/archive/new_boss_skill_ice_spike.md`),
+  shared with the trigger so the trap and the skill cannot drift apart. `ICE_SPIKE`
+  declares `damage = 0`: the strike only immobilises, it never hurts. The
+  `effectId` link is 1:1 and fx-blind, so the trap's own `FX_ICE_SPIKES` cue
+  inherits the row's hitboxes — harmless here (`damage 0`, and the trap has
+  already set `S_FREEZE_TIMER`, which the `isFrozen()` gate then respects).
 - **SPECIAL1 contact** (`CGame::handleBossHitboxContact(boss, ticks)`): while
   the boss declares a `SKILL_SPECIAL1` slot, `SPECIAL1`-type contact hits land
   only on ticks passing `rng.range(0, rate)` (rng re-seeded `setTick(ticks)`);

@@ -39,20 +39,25 @@ Append a designated-initializer row (spell trailing members out,
 `-Wmissing-field-initializers`):
 
 ```cpp
-{.name = "ICE_SPIKES",          // unique ini token
+{.name = "NEW_STRIKE",          // unique ini token
  .kind = SKILL_FX,
  .effectId = FX_ICE_SPIKES,     // damaging fx (index into g_fxData)
  .telegraphFx = -1,             // optional marker fx spawned at cast time
  .telegraphTtl = 18,            // lead time in ticks (24 Hz): 18 = 3/4 s
- .damage = 12,                  // hp per collision registration
+ .damage = 12,                  // hp per collision registration (0 = freeze-only)
+ .freeze_on_hit = false,        // true: a connect also runs the freeze trap
+ .telegraphColor = TELEGRAPH_NONE, // 0 = derive from damage; declare RED if
+                                // damage is 0 and the tile tell must be red
  .baseFrame = FX_ICE_SPIKES_BASEID, // first fx-sheet frame of the hitbox run
- .hitboxFile = "ICE_SPIKES.json",   // under <assets>/fx/ (see §2)
+ .hitboxFile = "NEW_STRIKE.json",   // under <assets>/fx/ (see §2)
  .frames = {},                  // filled by loadFxSkills
  .firstHitFrame = -1,
  .lastHitFrame = -1},
 ```
 
-Copy `LIGHTNING_STRIKE` / `METEOR` right above; they are the working model.
+Copy `LIGHTNING_STRIKE` / `METEOR` / `ICE_SPIKE` right above; they are the
+working models (`ICE_SPIKE` also sets `freeze_on_hit`, which reruns the
+freeze trap mechanic on a connect — see §3).
 
 ## 2. Hitboxes (`<assets>/fx/<NAME>.json`)
 
@@ -86,6 +91,9 @@ Rules that matter (`tickFx` collision, spec §4):
 - Shortcut instead of a JSON: set `hitboxFile = nullptr` +
   `default_box = true` — one synthesized bottom rect (`w x 8` px) on the
   fx's last frame. Skill with neither source never damages.
+- Asset trees: ship the JSON in both copies — the in-repo `setup/data/fx/`
+  and the runtime tree the loaders read (`data/fx`, a symlink to the private
+  data repo). Same for `bosses.ini` (§4).
 
 ## 3. Hint / lead time
 
@@ -93,7 +101,8 @@ Set on the registry row; consumed by `CGame::manageBosses` (Chase branch,
 `src/game_ai.cpp`) and `scheduleFx`/`tickFx` (`src/game.cpp`):
 
 - `telegraphTtl > 0`: cast calls `scheduleFx(effectId, player.x(), player.y(),
-  telegraphTtl, telegraphColorFor(sk.damage))` — the strike lands on the tile
+  telegraphTtl, telegraphColor ? telegraphColor : telegraphColorFor(sk.damage))`
+  — the strike lands on the tile
   the player stands on **at cast time**, `telegraphTtl` ticks later. Cue
   split (addendum 2026-12-13): `damage >= TELEGRAPH_RED_DAMAGE` (12) reads
   RED and both renderers pulse the pvfx `FX_TARGET_MARK` loop on the target
@@ -108,6 +117,10 @@ Set on the registry row; consumed by `CGame::manageBosses` (Chase branch,
   `attack_sound` in the ini, not just `SOUND_NONE`.
 - Pending strikes are transient CGame state: save/load drops them, the boss
   just recasts. Do not serialize them.
+- `freeze_on_hit`: a connecting hitbox also runs the freeze trap mechanic
+  (`CGame::freezePlayer`, shared with `ATTR_FREEZE_TRAP`). Only a connect
+  freezes; a dodged strike is free. `isFrozen()` throttles the repeat while the
+  boxes keep overlapping (one `EVENT_FREEZE` per strike).
 
 Effective dodge window ≈ `telegraphTtl` ticks + hitbox lead-in frames.
 
@@ -127,7 +140,7 @@ type            0xb0
 attack_sound    SOUND_DINOSAUR3
 ...
 skill           BULLET rate=15 tile=TILES_FIREBALL algo=Path::NONE sound=SOUND_SHOOT3 ttl=NoTTL
-skill           ICE_SPIKES rate=30
+skill           ICE_SPIKE rate=30
 ```
 
 Notes:
@@ -161,6 +174,6 @@ tile appears, sound fires, fx lands, damage only during the authored frames.
 - [ ] fx id chosen (or art pipelined + `g_fxData` row)
 - [ ] `g_skillDefs` row appended (`src/bossdata.cpp`)
 - [ ] `<assets>/fx/<NAME>.json` authored (or `default_box = true`)
-- [ ] `telegraphTtl` / `telegraphFx` / `attack_sound` set
+- [ ] `telegraphTtl` / `telegraphFx` / `attack_sound` / `freeze_on_hit` set
 - [ ] `skill NAME rate=N` line(s) in `bosses.ini`
 - [ ] build + ctest green

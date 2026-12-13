@@ -1262,6 +1262,23 @@ std::vector<bossSkillDef_t> g_skillDefs = {
      .frames = {},
      .firstHitFrame = -1,
      .lastHitFrame = -1},
+    // reuse of the freeze trap cue (plan new_boss_skill_ice_spike): the
+    // FX_ICE_SPIKES strike lands on the telegraphed tile and freezes the
+    // player when it connects. Damage-free: the tell cannot derive RED from
+    // the damage threshold, so the row declares it
+    {.name = "ICE_SPIKE",
+     .kind = SKILL_FX,
+     .effectId = FX_ICE_SPIKES,
+     .telegraphFx = -1,
+     .telegraphTtl = 18,
+     .damage = 0,
+     .freeze_on_hit = true,
+     .telegraphColor = TELEGRAPH_RED,
+     .baseFrame = FX_ICE_SPIKES_BASEID,
+     .hitboxFile = "ICE_SPIKE.json",
+     .frames = {},
+     .firstHitFrame = -1,
+     .lastHitFrame = -1},
 };
 
 const bossSkillDef_t *skillForFx(const int effectID)

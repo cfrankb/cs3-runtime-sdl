@@ -204,6 +204,7 @@ bool test_fx_skill_hit()
     skill.kind = SKILL_FX;
     skill.effectId = static_cast<int16_t>(id);
     skill.damage = 10;
+    skill.freeze_on_hit = true; // ICE_SPIKE dialect: a connect also freezes
     for (int frame = 2; frame <= 3; ++frame)
     {
         sprite_hitbox_t sf{.spriteID = frame, .count = 1, .hitboxes = {}};
@@ -241,6 +242,30 @@ bool test_fx_skill_hit()
     tick(1); // timer 2 -> frame 2: first box tick registers the hit
     if (!checkEq(g_game->health(), hp0 - 10, "hit frame damage"))
         return false;
+    // ICE_SPIKE dialect: the connect runs the freeze trap mechanic
+    if (!checkEq(g_game->isFrozen(), true, "hit freezes the player"))
+        return false;
+
+    // damage-free variant (the shipped ICE_SPIKE row): the connect freezes and
+    // costs no HP; a frozen player is not re-frozen every overlapping frame
+    g_skillDefs[static_cast<size_t>(regIdx)].damage = 0;
+    g_game->getFx().clear();
+    g_game->resetStats();
+    g_game->clearEvents();
+    const int hpFrozen = g_game->health();
+    if (g_game->spawnFx(id, ppos.x, ppos.y) < 0)
+        return false;
+    tick(3); // frames 0..2: the hit frame registers once
+    if (!checkEq(g_game->health(), hpFrozen, "status-only strike costs no HP"))
+        return false;
+    if (!checkEq(g_game->isFrozen(), true, "status-only strike freezes"))
+        return false;
+    int freezes = 0;
+    for (int ev = g_game->getEvent(); ev != EVENT_NONE; ev = g_game->getEvent())
+        freezes += ev == EVENT_FREEZE;
+    if (!checkEq(freezes, 1, "strike freezes exactly once"))
+        return false;
+    g_skillDefs[static_cast<size_t>(regIdx)].damage = 10;
 
     // scheduleFx: red hint on the tile until the countdown spawns the fx
     g_game->getFx().clear();
@@ -268,7 +293,10 @@ bool test_fx_skill_hit()
     if (g_game->spawnFx(id, farX, ppos.y) < 0)
         return false;
     tick(4); // full run
-    return checkEq(g_game->health(), hp1, "missed strike untouched");
+    if (!checkEq(g_game->health(), hp1, "missed strike untouched"))
+        return false;
+    // the freeze is a landing-hit effect only: a dodge is free
+    return checkEq(g_game->isFrozen(), false, "missed strike never freezes");
 }
 
 bool test_fx_lifetime()

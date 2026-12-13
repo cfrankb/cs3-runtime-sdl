@@ -1409,8 +1409,9 @@ namespace
             const std::string n(g_skillDefs[i].name);
             if (n == "BULLET")
                 idxBullet = static_cast<int>(i);
-            else if (g_skillDefs[i].kind == SKILL_FX && idxFx < 0)
-                idxFx = static_cast<int>(i); // first fx row (LIGHTNING_STRIKE)
+            else if (g_skillDefs[i].kind == SKILL_FX && idxFx < 0 &&
+                     g_skillDefs[i].telegraphColor == TELEGRAPH_NONE)
+                idxFx = static_cast<int>(i); // first fx row with a derived tell
             else if (g_skillDefs[i].kind == SKILL_SPECIAL1)
                 idxSpecial1 = static_cast<int>(i);
         }
@@ -1439,6 +1440,13 @@ namespace
             LOGE("skill cast: fx slot scheduled %zu, want 1", g_game->pendingFx().size());
             return false;
         }
+        // tell severity: derived from damage by default (combat-cues ruling)
+        if (g_game->pendingFx()[0].glowColor != telegraphColorFor(g_skillDefs[static_cast<size_t>(idxFx)].damage))
+        {
+            LOGE("skill cast: tell color %d, want derived",
+                 static_cast<int>(g_game->pendingFx()[0].glowColor));
+            return false;
+        }
         for (int i = 0; i < g_skillDefs[idxFx].telegraphTtl; ++i)
             g_game->tickFx(); // hint window elapses -> strike spawns
         const int wantFx = g_skillDefs[idxFx].effectId;
@@ -1449,6 +1457,36 @@ namespace
         {
             LOGE("skill cast: fx slot spawned %d instances of %d, want 1", fxCount, wantFx);
             return false;
+        }
+
+        // ... or declared on the row: a damage-free strike still tells RED
+        // (the ICE_SPIKE case: freeze only, severity cannot derive from 0)
+        {
+            bossSkillDef_t &row = g_skillDefs[static_cast<size_t>(idxFx)];
+            const int16_t savedDamage = row.damage;
+            const uint8_t savedColor = row.telegraphColor;
+            row.damage = 0;
+            row.telegraphColor = TELEGRAPH_RED;
+            resetWorld();
+            bosses.emplace_back(8, 8, &data);
+            bosses.back().setSpeed(1);
+            bosses.back().setState(CBoss::BossState::Chase);
+            g_game->player().move(4, 7);
+            g_game->manageBosses(1);
+            bool red = g_game->pendingFx().size() == 1 &&
+                       g_game->pendingFx()[0].glowColor == TELEGRAPH_RED;
+            const int gotColor = static_cast<int>(g_game->pendingFx().empty()
+                                                      ? 0
+                                                      : g_game->pendingFx()[0].glowColor);
+            for (int i = 0; i < row.telegraphTtl && !g_game->pendingFx().empty(); ++i)
+                g_game->tickFx(); // drain the pending strike
+            row.damage = savedDamage;
+            row.telegraphColor = savedColor;
+            if (!red)
+            {
+                LOGE("skill cast: damage-free row told %d, want RED", static_cast<int>(gotColor));
+                return false;
+            }
         }
 
         // telegraphFx >= 0 adds a second instance; reset keeps the table clean

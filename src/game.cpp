@@ -431,16 +431,24 @@ void CGame::consume()
     manageTrigger(x, y, attr); // clears the cell attr
 }
 
+// The freeze trap mechanic: the player is locked out of the input/phase clocks
+// and greyed out for FREEZE_TIMER ticks. Shared by the ATTR_FREEZE_TRAP
+// trigger and the ICE_SPIKE boss skill (docs/plans/archive/new_boss_skill_ice_spike.md)
+void CGame::freezePlayer()
+{
+    m_gameStats->set(S_FREEZE_TIMER, FREEZE_TIMER);
+    m_events.emplace_back(EVENT_FREEZE);
+    playSound(SOUND_FREEZE_SHATTER);
+}
+
 void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
 {
     m_map.setAttr(x, y, 0);
     if (attr == ATTR_FREEZE_TRAP)
     {
-        m_gameStats->set(S_FREEZE_TIMER, FREEZE_TIMER);
-        m_events.emplace_back(EVENT_FREEZE);
-        // C2: freeze-shatter + spikes (sound supplied 2026-12-06; fx stays
+        // C2: freeze-shatter (sound rides freezePlayer) + spikes (fx stays
         // the per-design ice-cube dialect)
-        playSound(SOUND_FREEZE_SHATTER);
+        freezePlayer();
         spawnFx(FX_ICE_SPIKES, x, y);
     }
     else if (attr == ATTR_TRAP)
@@ -2246,7 +2254,14 @@ void CGame::tickFx()
                     if (bx1 < px2 && bx1 + box.width > px1 &&
                         by1 < py2 && by1 + box.height > py1)
                     {
-                        addHealth(-skill->damage);
+                        if (skill->damage)
+                            addHealth(-skill->damage);
+                        // landing hit only: the ICE_SPIKE strike runs the freeze
+                        // trap mechanic and nothing else (dodged strikes never
+                        // freeze). isFrozen() is the repeat throttle: the boxes
+                        // overlap for the rest of the run
+                        if (skill->freeze_on_hit && !isFrozen())
+                            freezePlayer();
                         break;
                     }
                 }

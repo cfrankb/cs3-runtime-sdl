@@ -422,7 +422,8 @@ void CGame::manageBosses(const uint32_t ticks)
                     // telegraphTtl 0 = legacy immediate spawn, no warning
                     if (sk.telegraphTtl > 0)
                         scheduleFx(sk.effectId, player.x(), player.y(), sk.telegraphTtl,
-                                   telegraphColorFor(sk.damage), static_cast<int>(bi));
+                                   sk.telegraphColor ? sk.telegraphColor : telegraphColorFor(sk.damage),
+                                   static_cast<int>(bi));
                     else
                         spawnFx(sk.effectId, player.x(), player.y());
                     if (sk.telegraphFx >= 0)
