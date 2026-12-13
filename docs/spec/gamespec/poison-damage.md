@@ -47,13 +47,18 @@ is the single source of truth — `isPoisoned()` is exactly
   **first**, then `addHealth(-drain, /*silent=*/true)`.
 - P7. Forfeit model (D1): damage swallowed by god mode or i-frames is
   lost — the pool decrement already happened.
-- P8. Normal damage (D2): the drain routes through `addHealth`, so
-  shield and skill scaling and the `S_PLAYER_HURT` i-frame gate apply
-  like any hit. Consequence: the effective max damage rate is one drain
+- P8. Normal damage (D2): the drain routes through `addHealth`, so the
+  `S_SKILL` scaling and the `S_PLAYER_HURT` i-frame gate apply like any
+  hit. **Shields do not mitigate poison** (requirement 2026-12-13,
+  supersedes the original D2 wording): the drain calls
+  `addHealth(-drain, silent, hitRing=false, ignoreShield=true)`, which
+  forces the `S_SHIELD` term to 0; every other damage source keeps the
+  mitigation. Consequence: the effective max damage rate is one drain
   per `max(POISON_INTERVAL, ~12 ticks)` because an applied drain re-arms
   the 3-stage hurt decay.
-- P9. Silent (D3): `addHealth(const int hp, const bool silent = false)`
-  skips the hurt sound only; every legacy single-arg call is unchanged.
+- P9. Silent (D3): `addHealth(const int hp, const bool silent = false,
+  const bool hitRing = true, const bool ignoreShield = false)` skips the
+  hurt sound only; every legacy single-arg call is unchanged.
 - P10. The clock re-arms to `POISON_INTERVAL` only if pool remains > 0;
   a pool emptied exactly leaves `S_POISON_NEXT == 0`.
 

@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-11 |
-| Git HEAD | c64618a |
+| Date | 2026-12-13 |
+| Git HEAD | 14596da |
 | Files tracked | 122 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 122 |
@@ -18,7 +18,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/actor.h` `61c61014becc8ed0` — covered by t_actor
 - [x] `src/ai_path.cpp` `b46f72c0f6387e6b` — covered by t_ai_path, t_actor
 - [x] `src/ai_path.h` `cea50ecaea62c5da` — covered by t_ai_path, t_actor
-- [x] `src/animator.cpp` `6f0d1fa637caf9ef` — covered by t_animator
+- [x] `src/animator.cpp` `cef6076b5983dce4` — covered by t_animator
 - [x] `src/animator.h` `f54e7cab488027bb` — covered by t_animator
 - [ ] `src/animzdata.h` `69dd22ca3d973aad`
 - [x] `src/assetman.cpp` `fd156396d2a83648` — covered by t_assetman
@@ -38,18 +38,18 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `df7103a29fb8afc3` — covered by t_engine
 - [x] `src/engine.h` `ace663578d50f4e4` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `740977c804dff9f2`
+- [ ] `src/engine_hw.cpp` `5111aa21ddff77d1`
 - [ ] `src/engine_hw.h` `45e261e93f376366`
 - [x] `src/engine_sw.cpp` `3a36e3b65cf0d3a0` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `2c9b667ab407a857` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
-- [x] `src/game.cpp` `823fd46ca2903be4` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `209d7b935d842fb1` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.cpp` `812808530835d206` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `48d730ae007360db` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `c9315bf70c0879b9` — covered by t_game_ai
-- [x] `src/game_auto.cpp` `3d223a40547264da` — covered by t_ifile
-- [x] `src/game_auto.h` `f3e2c4fe11b5d603` — covered by t_ifile
+- [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
+- [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `ca3f34434eeb6fe7` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
 - [x] `src/gamemixin.h` `f16f803d53cb83d5` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
@@ -62,8 +62,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/joyaim.h` `4e7e7f88cf5c0e02`
 - [x] `src/layer.cpp` `7e9d13c49baa8dfc` — covered by t_map*
 - [x] `src/layer.h` `81babadc3ef344c7` — covered by t_map*
-- [x] `src/layerdata.cpp` `ac81acaf0a834d9f` — covered by t_tables
-- [x] `src/layerdata.h` `bf205d3921bb6b67` — covered by t_tables
+- [x] `src/layerdata.cpp` `05f7b7360199f3f6` — covered by t_tables
+- [x] `src/layerdata.h` `ae9f27a2c8af60fb` — covered by t_tables
 - [x] `src/level.cpp` `cf0211482c836b0f` — covered by t_level
 - [x] `src/level.h` `874516f8070fd532` — covered by t_level
 - [x] `src/logger.cpp` `8a953cf4a6759361` — covered by t_logger

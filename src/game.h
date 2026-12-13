@@ -150,7 +150,9 @@ public:
     // public so tests can observe damage (see t_game_ai)
     // returns true when damage actually landed (past the closure/god-mode/
     // i-frame gate) — lets callers cue the attacker, see monster contact
-    bool addHealth(const int hp, const bool silent = false, const bool hitRing = true);
+    // ignoreShield: skip the S_SHIELD mitigation (poison drains, spec P8)
+    bool addHealth(const int hp, const bool silent = false, const bool hitRing = true,
+                   const bool ignoreShield = false);
     void addPoison(const int amount); // adds to the S_POISON drain pool (see docs/plans/poison-damage-plan.md)
     bool isPoisoned() const;
     int sugar() const;

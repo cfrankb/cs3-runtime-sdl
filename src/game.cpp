@@ -715,7 +715,7 @@ void CGame::decTimers()
     {
         const int drain = std::min<int>(POISON_DRAIN, poison);
         poison -= drain;
-        addHealth(-drain, /*silent=*/true);
+        addHealth(-drain, /*silent=*/true, /*hitRing=*/false, /*ignoreShield=*/true);
         if (poison)
             m_gameStats->set(S_POISON_NEXT, POISON_INTERVAL);
     }
@@ -1264,9 +1264,10 @@ int CGame::clearAttr(const uint8_t attr)
  *
  * @param hp negative value will be deducted. total hp will be constrained.
  * @param silent skip the hurt sound (poison drains, see decTimers)
+ * @param ignoreShield skip the S_SHIELD mitigation (poison drains, spec P8)
  * @return true if the damage landed (past the closure/god-mode/i-frame gate)
  */
-bool CGame::addHealth(const int hp, const bool silent, const bool hitRing)
+bool CGame::addHealth(const int hp, const bool silent, const bool hitRing, const bool ignoreShield)
 {
     if (isClosure())
         return false;
@@ -1281,7 +1282,9 @@ bool CGame::addHealth(const int hp, const bool silent, const bool hitRing)
              !m_gameStats->get(S_GOD_MODE_TIMER) &&
              hurtStage == HurtNone)
     {
-        const int shields = std::min(m_gameStats->get(S_SHIELD), (int)MAX_SHIELDS);
+        // shields mitigate normal hits only; poison bypasses them (spec P8)
+        const int shields = ignoreShield ? 0
+                                         : std::min(m_gameStats->get(S_SHIELD), (int)MAX_SHIELDS);
         // integer math: a float factor truncated with (int) cast the factor
         // itself to 0 for 1 or 2 shields, which made shields total immunity
         const int hpToken = hp * (MAX_FACTOR - shields) * (1 + skill) / MAX_FACTOR;

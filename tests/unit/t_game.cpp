@@ -716,6 +716,22 @@ namespace
             ok = false;
         }
 
+        // shields do not mitigate poison (spec P8): with 2 shields up the
+        // drain still lands in full at skill 0
+        game->stats().set(S_SHIELD, 2);
+        game->stats().set(S_PLAYER_HURT, 0);
+        const int shieldHp = game->health();
+        game->addPoison(POISON_DRAIN);
+        for (int i = 0; i < POISON_INTERVAL; ++i)
+            game->decTimers();
+        if (game->health() != shieldHp - POISON_DRAIN || game->isPoisoned())
+        {
+            LOGE("poison/shield: hp %d->%d expected %d with 2 shields",
+                 shieldHp, game->health(), shieldHp - POISON_DRAIN);
+            ok = false;
+        }
+        game->stats().set(S_SHIELD, 0);
+
         // resetStats clears pool and clock
         game->addPoison(10);
         game->resetStats();
@@ -726,7 +742,7 @@ namespace
             ok = false;
         }
 
-        game->addHealth(3 * POISON_DRAIN); // restore health taken (skill 0)
+        game->addHealth(4 * POISON_DRAIN); // restore health taken (skill 0)
         game->clearEvents();
         return ok;
     }
