@@ -93,10 +93,14 @@ Set on the registry row; consumed by `CGame::manageBosses` (Chase branch,
 `src/game_ai.cpp`) and `scheduleFx`/`tickFx` (`src/game.cpp`):
 
 - `telegraphTtl > 0`: cast calls `scheduleFx(effectId, player.x(), player.y(),
-  telegraphTtl)` — the strike lands on the tile the player stands on
-  **at cast time**, `telegraphTtl` ticks later. Both renderers tint the
-  target tile 25% red meanwhile (placeholder for the deferred marker art,
-  `docs/plans/telegraph-art-task.md`; `fxDraw_t::telegraph` flag).
+  telegraphTtl, telegraphColorFor(sk.damage))` — the strike lands on the tile
+  the player stands on **at cast time**, `telegraphTtl` ticks later. Cue
+  split (addendum 2026-12-13): `damage >= TELEGRAPH_RED_DAMAGE` (12) reads
+  RED and both renderers pulse the pvfx `FX_TARGET_MARK` loop on the target
+  tile (`fxDraw_t::telegraphColor`); below that the skill is YELLOW — no
+  tile marker, instead the **boss flashes** with the emphasized additive
+  charge-glow (`drawGlowBlit` / `addGlowBlit`). Bullet casts and SPECIAL1
+  lunges are always the yellow boss flash.
 - `telegraphTtl == 0`: no warning, immediate `spawnFx` (legacy).
 - `telegraphFx >= 0`: additionally spawns that marker fx on the same tile at
   cast time (use an existing fx like `FX_SMOKE_BOMB` as a stand-in marker).

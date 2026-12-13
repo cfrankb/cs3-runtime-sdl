@@ -257,22 +257,36 @@ namespace
         for (int i = 0; i < 1000 && !game->pendingFx().empty(); ++i)
             game->tickFx(); // drain leftovers from earlier tests in-suite
 
-        // tile tell: hint visible with the scheduled color, expires silently
+        // tile tell, YELLOW (addendum 2026-12-13): flashes the caster, emits
+        // NO tile marker — but the entry must survive with its glow color so
+        // the renderers' glowAtTile/glowForBoss find it
         game->scheduleTell(3, 4, 3, TELEGRAPH_YELLOW, -1);
         if (game->pendingFx().size() != 1)
         {
             LOGE("tell pipeline: scheduleTell did not queue an entry");
             return false;
         }
-        if (hintColor(game, 3, 4) != TELEGRAPH_YELLOW)
+        if (hintColor(game, 3, 4) != TELEGRAPH_NONE)
         {
-            LOGE("tell pipeline: tile (3,4) hint is not YELLOW");
+            LOGE("tell pipeline: YELLOW tell leaked a tile marker");
+            return false;
+        }
+        if (game->pendingFx()[0].glowColor != TELEGRAPH_YELLOW)
+        {
+            LOGE("tell pipeline: YELLOW tell lost its caster glow color");
+            return false;
+        }
+        // tile tell, RED (meteor/lightning): emits the tile marker
+        game->scheduleTell(5, 6, 3, TELEGRAPH_RED, -1);
+        if (hintColor(game, 5, 6) != TELEGRAPH_RED)
+        {
+            LOGE("tell pipeline: RED tile (5,6) hint is not RED");
             return false;
         }
         for (int i = 0; i < 3; ++i)
             game->tickFx();
         if (!game->pendingFx().empty() || !game->getFx().empty() ||
-            hintColor(game, 3, 4) != TELEGRAPH_NONE)
+            hintColor(game, 5, 6) != TELEGRAPH_NONE)
         {
             LOGE("tell pipeline: tell-only entry must expire without spawning fx");
             return false;
@@ -338,6 +352,12 @@ namespace
                 // Beholder picks (approval ledger 2026-12-10)
                 wantHurt = SOUND_ALIEN_03;
                 wantDeath = SOUND_WEIRD_05;
+            }
+            else if (d.type == 0xb4)
+            {
+                // Arachine picks (provisional, bosses.ini 2026-12-12)
+                wantHurt = SOUND_MONSTER_07;
+                wantDeath = SOUND_SCREAM_01;
             }
             if (d.hurt_sound != wantHurt || d.death_sound != wantDeath)
             {

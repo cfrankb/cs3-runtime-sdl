@@ -452,16 +452,16 @@ bool test_gamemixin_glow_blit()
     installFixture(rt);
     rt.setWidth(64);
     rt.setHeight(64);
-    rt.ticks() = 0; // blink low phase (0x30): add = c * 48 / 255
+    rt.ticks() = 0; // blink low phase: yellow 0x50, red 0x30
     CFrame sprite(2, 1);
     sprite.fill(0x00000000);
     sprite.at(0, 0) = 0xffe0c040;
     CFrame bmp(64, 64);
 
-    // yellow keeps R+G and drops B
+    // yellow gold-white tint (255,236,150) at low-phase blink 0x50
     bmp.fill(0xff000000);
     rt.sw().addGlowBlit(bmp, sprite, 0, 0, TELEGRAPH_YELLOW, 8);
-    if (px(bmp, 0, 0) != 0xff2a2400) // 224*48/255=42, 192*48/255=36
+    if (px(bmp, 0, 0) != 0xff46370b) // 224*80/255=70, (192*236/255)*80/255=55, (64*150/255)*80/255=11
         return fail("glow yellow add");
     if (px(bmp, 1, 0) != 0xff000000) // transparent sprite pixel leaves dst
         return fail("glow transparent src");

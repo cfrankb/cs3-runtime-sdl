@@ -737,7 +737,12 @@ static const CGame::pendingFx_t *glowForBoss(const std::vector<CGame::pendingFx_
 void EngineSW::addGlowBlit(CFrame &bitmap, CFrame &sprite, const int x, const int y,
                            const uint8_t color, const int ttl, const bool flipX)
 {
-    const uint32_t blink = (m_ticks / std::max(ttl, 1)) & 1 ? 0x80 : 0x30;
+    // addendum 2026-12-13: YELLOW = the emphasized bullet/special1 caster
+    // flash (see EngineHW::drawGlowBlit): gold-white tint, hard 2-tick beat,
+    // on-phase at 0xF0 vs the red ramp's 0x80/0x30.
+    const bool yellow = (color == TELEGRAPH_YELLOW);
+    const uint32_t blink = yellow ? (((m_ticks >> 1) & 1) ? 0xF0 : 0x50)
+                                  : ((m_ticks / std::max(ttl, 1)) & 1 ? 0x80 : 0x30);
     const int x0 = std::max(x, 0);
     const int y0 = std::max(y, 0);
     const int x1 = std::min(x + sprite.width(), getWidth());
@@ -754,8 +759,8 @@ void EngineSW::addGlowBlit(CFrame &bitmap, CFrame &sprite, const int x, const in
             const uint32_t k = ((s >> 24) * blink) / 255; // source alpha x blink
             if (!k)
                 continue; // transparent sprite pixels add nothing
-            const uint32_t addG = color == TELEGRAPH_YELLOW ? ((s >> 8) & 0xff) : (((s >> 8) & 0xff) >> 2);
-            const uint32_t addB = color == TELEGRAPH_YELLOW ? 0 : ((s & 0xff) >> 2);
+            const uint32_t addG = yellow ? (((s >> 8) & 0xff) * 236) / 255 : (((s >> 8) & 0xff) >> 2);
+            const uint32_t addB = yellow ? ((s & 0xff) * 150) / 255 : ((s & 0xff) >> 2);
             const uint32_t r = std::min<uint32_t>(255, ((d >> 16) & 0xff) + (((s >> 16) & 0xff) * k) / 255);
             const uint32_t g = std::min<uint32_t>(255, ((d >> 8) & 0xff) + (addG * k) / 255);
             const uint32_t b = std::min<uint32_t>(255, (d & 0xff) + (addB * k) / 255);

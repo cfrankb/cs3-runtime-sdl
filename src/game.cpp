@@ -2389,13 +2389,15 @@ void CGame::getFxToDraw(const fxView_t &view, const bool front,
 
     // telegraph hints: pending strikes warn their target tile (severity-colored
     // rect placeholder until Track V marker art lands); front pass only,
-    // hint-only entries (the renderers skip the frame blit when a color is set)
+    // hint-only entries (the renderers skip the frame blit when a color is set).
+    // Addendum 2026-12-13: only RED earns the tile marker (meteor / lightning);
+    // YELLOW entries flash the caster instead (drawGlowBlit / addGlowBlit).
     if (front)
     {
         for (const pendingFx_t &p : m_pendingFx)
         {
-            if (p.tileX < 0 || p.glowColor == TELEGRAPH_NONE)
-                continue; // caster-glow-only entry (e.g. boss bullet muzzle)
+            if (p.tileX < 0 || p.glowColor != TELEGRAPH_RED)
+                continue; // caster-glow-only entry (bullet/special1 yellow)
             const int x = p.tileX * FX_TILE_SIZE + FX_TILE_SIZE / 2;
             const int y = p.tileY * FX_TILE_SIZE + FX_TILE_SIZE / 2;
             if (x < view.left || x > view.right || y < view.top || y > view.bottom)

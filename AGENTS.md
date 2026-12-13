@@ -4,6 +4,10 @@
 
 run `python bin/refresh.py` to refresh stalled CMakieLists.txt in the `src/` and `tests/` folders.
 
+## Briefs
+
+always check `docs/briefs/` for existing recipes.  add and update recipes as needed.
+
 ## Tasks and runners
 
 A maximum of only one task/one runner should run at all time.

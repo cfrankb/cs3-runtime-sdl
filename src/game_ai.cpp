@@ -241,8 +241,10 @@ bool CGame::handleBossBullet(CBoss &boss, const bulletSpec_t &spec)
         boss.setState(CBoss::BossState::Attack);
         playSound(boss.data()->attack_sound);
         // charge-glow muzzle flash (combat-cues B3): RNG-gated cast, so no
-        // pre-glow — the shooter glows from the cast tick for 6 ticks
-        scheduleTell(-1, -1, 6, telegraphColorFor(boss.data()->damage),
+        // pre-glow — the shooter glows from the cast tick for 6 ticks.
+        // Addendum 2026-12-13: bullet casts always read as the yellow
+        // caster flash, never the red tile marker.
+        scheduleTell(-1, -1, 6, TELEGRAPH_YELLOW,
                      static_cast<int>(&boss - m_bosses.data()));
         if (spec.algo != BossData::Path::NONE)
         {
@@ -461,12 +463,11 @@ void CGame::manageBosses(const uint32_t ticks)
                      (boss.distance(player) <= bd->distance_attack) &&
                      rng.range(0, s1->rate) == 0)
             {
-                // shipped severity tell (RED tile tint + boss charge-glow,
-                // same scheduleTell mechanism as the monster pre-fire B2);
-                // no re-roll while a tell is pending (one tell per lunge)
+                // shipped tell (addendum 2026-12-13: SPECIAL1 lunges read as
+                // the emphasized yellow boss flash — no tile marker; only
+                // meteor/lightning SKILL_FX strikes get the red marker)
                 const Pos bw = boss.worldPos(); // Full-tile position (m_x/2, m_y/2)
-                scheduleTell(bw.x, bw.y, MONSTER_TELL_LEAD,
-                             telegraphColorFor(bd->damage_special1),
+                scheduleTell(bw.x, bw.y, MONSTER_TELL_LEAD, TELEGRAPH_YELLOW,
                              static_cast<int>(bi));
                 due = ticks + static_cast<uint32_t>(MONSTER_TELL_LEAD);
             }

@@ -1634,15 +1634,16 @@ namespace
         // BOSS_FLAG_PROXIMITY_ATTACK — must drive the lunge that parks the
         // boss in Attack state (Arachine's only attack-animation trigger).
         // SPECIAL1 lunge telegraph plan: the lunge must be preceded by the
-        // severity tell (RED, on the boss tile, one per lunge) and fire
-        // only after the lead-in has fully elapsed.
+        // tell (YELLOW caster flash per addendum 2026-12-13, one per lunge)
+        // and fire only after the lead-in has fully elapsed.
         {
             constexpr uint32_t TELL_LEAD = 8; // mirrors GamePrivate::MONSTER_TELL_LEAD
             bossData_t ldata = *base;
             ldata.flags = 0; // the slot itself must carry the lunge
             ldata.damage = 0;
             ldata.damage_attack = 0;
-            ldata.damage_special1 = 20; // >= TELEGRAPH_RED_DAMAGE: RED tell
+            ldata.damage_special1 = 20; // addendum 2026-12-13: lunge tell is
+                                        // YELLOW flash regardless of damage
             ldata.damage_special2 = 0;
             ldata.skillCount = 1;
             ldata.skills[0].skill = static_cast<uint8_t>(idxSpecial1);
@@ -1663,9 +1664,9 @@ namespace
                     const CGame::pendingFx_t &p = g_game->pendingFx().back();
                     if (p.effectId == -1 && p.glowCaster == 0)
                     {
-                        if (p.glowColor != TELEGRAPH_RED || p.tileX != 4 || p.tileY != 4)
+                        if (p.glowColor != TELEGRAPH_YELLOW || p.tileX != 4 || p.tileY != 4)
                         {
-                            LOGE("lunge tell: color %d tile (%d,%d), want RED (4,4)",
+                            LOGE("lunge tell: color %d tile (%d,%d), want YELLOW (4,4)",
                                  static_cast<int>(p.glowColor), p.tileX, p.tileY);
                             return false;
                         }

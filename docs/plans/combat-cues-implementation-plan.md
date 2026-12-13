@@ -414,9 +414,8 @@ Proposed, not shipped — gated on maintainer confirmation
   `weird_05`), YAHOO ← `troll_03`, YIGA ← `scream_02`, ZOMBIE ←
   `burble_01`, WHTEWORM ← `burble_02` (same file as shipped
   egg-hatch), ETURTLE ← `grunt_04`
-- Arachine (b4) `hurt_sound`/`death_sound` picks — today riding the
-  generic `SOUND_BOSS_HURT`/`SOUND_BOSS_DIE`; the CC0 insect-scuttle
-  hunt never landed (the attack hiss row 14 shipped separately)
+- Arachine (b4) hurt/death: provisionally wired with the harpy files
+  2026-12-12 — insect-scuttle-specific alternatives still welcome
 - Online CC0 hunt, never found: Arachine scuttle (the harpy screech
   hunt was superseded by `scream_02`)
 
@@ -430,9 +429,10 @@ Data-only, gated on maintainer ear — each item is one ini/table row:
 
 1. **10 proposed species attack rows** (Approval Ledger above) —
    `g_monsterVoices` grows one row per confirmed pick.
-2. **Arachine (b4) hurt/death voices** — today riding generic
-   `SOUND_BOSS_HURT`/`SOUND_BOSS_DIE`; needs a pick (scuttle hunt never
-   landed). Last unvoiced boss besides silent b1.
+2. **Arachine (b4) hurt/death voices** — wired provisionally with the
+   harpy files `SOUND_MONSTER_07`/`SOUND_SCREAM_01` (maintainer,
+   `bosses.ini` 2026-12-12; pinned in `test_boss_sound_defaults`); an
+   insect-scuttle-specific swap stays append-only.
 
 Track V bakes — the real remaining work (sheet tooling + frame-window
 re-author + eye-test gate each):
@@ -462,6 +462,29 @@ Once 3–7 ship or are explicitly parked this plan is archive-eligible;
 action): beholder ray shipped, harpy hunt superseded, ghost mob + b1
 silent, HUD-slot pulse parked, babydragon launch silent, mob hurt
 column deferred.
+
+## Requirement addendum — cue split (2026-12-13, maintainer)
+
+Skill hints/cues split by channel, replacing "every pendingFx tints its
+tile":
+
+- **Meteor / lightning (RED skills)** keep the red vfx target-tile marker
+  (current operation, `FX_TARGET_MARK` red rows).
+- **Bullet casts and SPECIAL1 lunges** read as the **boss/monster yellow
+  flash, not a yellow tile marker**: `getFxToDraw` now emits tile hints
+  for `TELEGRAPH_RED` only (`game.cpp`); the bullet site and the
+  SPECIAL1 tell schedule `TELEGRAPH_YELLOW` unconditionally
+  (`game_ai.cpp`). Monster V3 pre-fire was already YELLOW → the shooter
+  now flashes instead of a yellow sheet under it.
+- **Extra yellow emphasis (Stellar-Blade-style hard pulse)**, both
+  renderers: gold-white tint (255,236,150), fixed fast 2-tick beat,
+  on-phase alpha 0xF0 (vs red 0x80) with the HW on-phase blit doubled;
+  SW mirror rides the same envelope (`addGlowBlit`).
+
+Pinned by `t_combatcues::test_tell_pipeline` (yellow emits no marker,
+keeps its glow), `t_game_ai` lunge-tell check and
+`t_gamemixin_glow_blit` pixel expectations. No serialized-state change;
+no `ENGINE_VERSION` touch.
 
 ## Open questions — status after ship (checked 2026-12-10)
 

@@ -1206,15 +1206,20 @@ void EngineHW::drawGlowBlit(const Tile *tile, const int x, const int y, const ui
 {
     // charge glow: additive re-blit of the actor's own texture (HUD-key
     // blend-mod pattern); blink period = remaining windup ticks, so the
-    // pulse accelerates as the strike lands
+    // pulse accelerates as the strike lands. Addendum 2026-12-13: YELLOW is
+    // now the sole bullet/special1 warning — Stellar-Blade-style hard pulse:
+    // gold-white tint, fixed fast 2-tick beat, near-full on-phase doubled
+    // (two additive blits stack).
     SDL_Texture *texture = tile->texture;
     SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_ADD);
-    if (color == TELEGRAPH_YELLOW)
-        SDL_SetTextureColorMod(texture, 255, 255, 0);
-    else
-        SDL_SetTextureColorMod(texture, 255, 64, 64);
-    SDL_SetTextureAlphaMod(texture, ((m_ticks / std::max(ttl, 1)) & 1) ? 0x80 : 0x30);
+    const bool yellow = (color == TELEGRAPH_YELLOW);
+    SDL_SetTextureColorMod(texture, 255, yellow ? 236 : 64, yellow ? 150 : 64);
+    const bool on = yellow ? ((m_ticks >> 1) & 1)
+                           : ((m_ticks / std::max(ttl, 1)) & 1);
+    SDL_SetTextureAlphaMod(texture, yellow ? (on ? 0xF0 : 0x50) : (on ? 0x80 : 0x30));
     drawTile(tile, x, y, flip);
+    if (yellow && on)
+        drawTile(tile, x, y, flip); // stacked blit doubles the on-phase
     SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND); // tiles draw in BLEND
     SDL_SetTextureColorMod(texture, 255, 255, 255);
     SDL_SetTextureAlphaMod(texture, 255);
