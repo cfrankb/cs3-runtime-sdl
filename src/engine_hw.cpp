@@ -139,6 +139,7 @@ void EngineHW::preloadAssets()
             LOGE("failed to load tile texture: %s", filepath.c_str());
         }
     }
+    validateTileGraph(g_layerdata);
     m_animator->reloadTileData();
 
     if (!m_font.loadRawFont("data/bitfont.bin"))

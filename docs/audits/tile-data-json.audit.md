@@ -67,10 +67,14 @@ Key structural choices:
 
 1. **No load-time graph validation becomes *more* important, not less.**
    A dangling `next` or asymmetric `A.next == B` / `B.back != A` is an
-   editor bug arriving through a trusted channel. The runtime LOGW passes
-   (pad chains, flip-flop links, `out of bound layer tile`) are the only
-   net. Upgrade if the editor ships asymmetries: one asymmetry-scan LOGW
-   pass over `g_layerdata` after `loadTileLayer`.
+   editor bug arriving through a trusted channel. **Implemented
+   2026-12-13**: `validateTileGraph()` (`src/layerdata.cpp`, called from
+   `EngineHW::preloadAssets`) LOGWs dangling edges, mirror conflicts
+   inside manual chains, and pad/flip-flop tiles reachable by `next`
+   without a `backTile`; ambient forward-only cycles stay silent. First
+   run on shipped assets: 9 issues — 2 `wall_up` mirror conflicts
+   (0x1b1..0x1b4 cross-pointed) and 7 `gateup` flip-flops (0x1f4..0x1fa)
+   with no retreat edge.
 2. **The flag bit values are an editor↔runtime contract.** `TILE_FLAG_*`
    in `src/layerdata.h` and the editor's bit assignments must stay
    lockstep; nothing in the file declares which bits exist. The brief's
@@ -80,11 +84,12 @@ Key structural choices:
    erroring. Define the generator's emission discipline, not a runtime
    default change.
 4. **No schema key — the real drift risk now.** Editor and runtime
-   version independently; a newer editor emitting unknown keys or new bit
-   values is silently tolerated by `value(key, default)` parsing. A
-   `"schema": N` field emitted by the editor + a LOGW on unknown-high
-   schema is the cheap tripwire. Editor-side change; runtime can ignore
-   the key until it exists.
+   version independently. **Implemented 2026-12-13** without waiting on
+   the editor: `loadTileLayer` LOGWs any key in a tile object outside its
+   known set (`index next back speed type w granular flags manual tag`),
+   tolerating the file. A newer editor emitting new keys now trips a boot
+   warning; an editor-emitted `"schema": N` remains the explicit upgrade
+   if versions ever need hard gates.
 
 ## 4. Verdict (corrected)
 

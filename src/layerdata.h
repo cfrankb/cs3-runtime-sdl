@@ -62,6 +62,12 @@ extern layerdata_t g_layerdata[TOTAL_TILE_COUNT];
 
 bool loadTileLayer(const std::string &filename, layerdata_t *layers, int baseInx);
 
+// boot-time tripwire for generated tile assets: LOGW every dangling edge,
+// every mirror conflict inside manual chains, and every machine tile
+// (pad/flip-flop) reachable by nextTile without a backTile to retreat on.
+// Returns the number of issues found.
+size_t validateTileGraph(const layerdata_t *layers);
+
 inline const layerdata_t &getLayerTileDef(int i)
 {
     return g_layerdata[i];

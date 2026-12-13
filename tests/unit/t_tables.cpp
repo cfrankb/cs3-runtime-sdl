@@ -203,6 +203,86 @@ namespace
             LOGE("loadTileLayer accepted a missing file");
             return false;
         }
+        // unknown keys are warned about (schema drift tripwire) but must
+        // not reject the file; known fields still parse
+        {
+            std::ofstream f(path);
+            f << R"({"tiles":[{"index":3,"next":8,"bogus":3,"nekt":9}]})";
+        }
+        static layerdata_t layers3[TOTAL_TILE_COUNT];
+        const bool tolerated = loadTileLayer(path, layers3, 0);
+        std::filesystem::remove(path);
+        if (!tolerated || layers3[3].nextTile != 8)
+        {
+            LOGE("loadTileLayer rejected an unknown-key file");
+            return false;
+        }
+        return true;
+    }
+
+    bool testTileGraph()
+    {
+        static layerdata_t t[TOTAL_TILE_COUNT];
+        auto reset = [] {
+            for (int i = 0; i < TOTAL_TILE_COUNT; ++i)
+                t[i] = {};
+        };
+
+        // clean bidirectional manual chain
+        reset();
+        t[0x10].nextTile = 0x11;
+        t[0x10].flags = TILE_FLAG_MANUAL;
+        t[0x11].backTile = 0x10;
+        t[0x11].flags = TILE_FLAG_MANUAL;
+        if (validateTileGraph(t) != 0)
+        {
+            LOGE("tile graph: clean chain flagged");
+            return false;
+        }
+
+        // mirror conflict: 0x11 points its back at 0x12
+        t[0x11].backTile = 0x12;
+        if (validateTileGraph(t) != 1)
+        {
+            LOGE("tile graph: mirror conflict not counted as 1");
+            return false;
+        }
+
+        // machine tile reachable by next but with no retreat edge
+        reset();
+        t[0x20].nextTile = 0x21;
+        t[0x21].flags = TILE_FLAG_FLIP_FLOP;
+        if (validateTileGraph(t) != 1)
+        {
+            LOGE("tile graph: missing retreat edge not counted");
+            return false;
+        }
+        t[0x21].backTile = 0x20;
+        if (validateTileGraph(t) != 0)
+        {
+            LOGE("tile graph: repaired machine chain flagged");
+            return false;
+        }
+
+        // dangling edges must be reported, not dereferenced
+        reset();
+        t[0x30].nextTile = static_cast<uint16_t>(TOTAL_TILE_COUNT);
+        t[0x31].backTile = static_cast<uint16_t>(TOTAL_TILE_COUNT);
+        if (validateTileGraph(t) != 2)
+        {
+            LOGE("tile graph: dangling edges not counted as 2");
+            return false;
+        }
+
+        // ambient forward-only cycles are legitimate: no flags, no backs
+        reset();
+        t[0x40].nextTile = 0x41;
+        t[0x41].nextTile = 0x40;
+        if (validateTileGraph(t) != 0)
+        {
+            LOGE("tile graph: ambient cycler flagged");
+            return false;
+        }
         return true;
     }
 
@@ -223,5 +303,6 @@ namespace
 
 bool test_tables()
 {
-    return testNames() && testColorMaps() && testLayerData() && testSheetTiles();
+    return testNames() && testColorMaps() && testLayerData() &&
+           testTileGraph() && testSheetTiles();
 }
