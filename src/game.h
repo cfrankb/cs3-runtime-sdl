@@ -191,11 +191,14 @@ public:
     struct pendingFx_t
     {
         int16_t effectId; // -1 = tell-only entry (telegraph/glow, no strike spawns)
-        // -2 = teleport tell (boss-phases plan M4): AI-side sentinel, no
-        // tile, glowCaster = boss-list index; tickFx counts it down but
+        // -2 = teleport tell (boss-phases plan M4 + M4b addendum): AI-side
+        // sentinel, glowCaster = boss-list index; tickFx counts it down but
         // only CGame::manageBosses fires and removes it (the destination
-        // pick needs the tick-seeded rng of that loop). Saved like any
-        // other pending entry.
+        // pick needs the tick-seeded rng of that loop). Two phases: while
+        // tileX < 0 it is the caster glow tell; on expiry manageBosses
+        // locks a destination into tileX/tileY and re-arms ticks for the
+        // red/yellow flashing silhouette window, then jumps on that expiry.
+        // Saved like any other pending entry.
         int16_t tileX;    // -1 = no target tile (boss bullet muzzle tell)
         int16_t tileY;
         int16_t ticks;
@@ -208,10 +211,13 @@ public:
     // tell-only pending entry: telegraph tile and/or caster glow, no fx spawn
     void scheduleTell(const int tileX, const int tileY, const int ticks,
                       const uint8_t telegraphColor, const int glowCaster);
-    // boss-phases plan M4: jump the boss onto a free tile adjacent to the
-    // player (NORMAL-mode hitbox footprint; no candidate = no jump). Fired
-    // by manageBosses when the boss's TELEPORT_TELL pending entry expires.
-    void teleportBoss(CBoss &boss);
+    // boss-phases plan M4 + M4b addendum: pickTeleportTarget rolls a free
+    // tile adjacent to the player (NORMAL-mode hitbox footprint; no
+    // candidate = no jump); manageBosses calls it at tell expiry to lock
+    // the silhouette window, and teleportBossTo fires the jump on window
+    // expiry, re-validating the landing spot (player tile excepted).
+    bool pickTeleportTarget(CBoss &boss, Pos &out);
+    bool teleportBossTo(CBoss &boss, const Pos &tile);
     const std::vector<pendingFx_t> &pendingFx() const { return m_pendingFx; }
     // pending told-lunge due ticks; public so tests can inject/inspect
     // (same convention as getBosses())

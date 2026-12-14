@@ -941,6 +941,17 @@ static const CGame::pendingFx_t *glowForBoss(const std::vector<CGame::pendingFx_
     return nullptr;
 }
 
+// boss-phases M4b addendum: locked teleport tell (tileX >= 0) whose
+// silhouette window is showing at the landing tile
+static const CGame::pendingFx_t *silhouetteForBoss(
+    const std::vector<CGame::pendingFx_t> &pending, const int idx)
+{
+    for (const CGame::pendingFx_t &p : pending)
+        if (p.effectId == CGame::TELEPORT_TELL && p.tileX >= 0 && p.glowCaster == idx)
+            return &p;
+    return nullptr;
+}
+
 void EngineHW::drawViewPortDynamic()
 {
     const CMap *map = &m_game->getMap();
@@ -1348,6 +1359,29 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
                     glowForBoss(m_game->pendingFx(), static_cast<int>(bi)))
                 drawGlowBlit(tile, x + m_viewShakeX, y + m_viewShakeY, glow->glowColor,
                              glow->ticks,
+                             draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
+        }
+
+        // boss-phases M4b addendum: teleport-arrival silhouette. A locked
+        // teleport tell (tileX >= 0) previews the boss at the landing tile,
+        // flashing red/yellow on a hard 2-tick beat, until the jump.
+        if (const CGame::pendingFx_t *sil =
+                silhouetteForBoss(m_game->pendingFx(), static_cast<int>(bi)))
+        {
+            const hitbox_t &hb = boss.data()->anchorBox();
+            const int gran = boss.getGranularFactor();
+            const int bx = sil->tileX * gran;
+            const int by = sil->tileY * gran;
+            const int bLeft = GRID_SIZE * (bx - hb.x);
+            int silX = (draw.mirrored ? GRID_SIZE * (2 * bx + hb.width) - bLeft
+                                      : bLeft) -
+                       static_cast<int>(draw.sRect.x);
+            const int silY = GRID_SIZE * (by - hb.y) - static_cast<int>(draw.sRect.y);
+            if (silX + static_cast<int>(tile->rect.w) > 0 && silY + static_cast<int>(tile->rect.h) > 0 &&
+                silX < static_cast<int>(draw.sRect.width) && silY < static_cast<int>(draw.sRect.height))
+                drawGlowBlit(tile, silX + m_viewShakeX, silY + m_viewShakeY,
+                             ((sil->ticks >> 1) & 1) ? TELEGRAPH_YELLOW : TELEGRAPH_RED,
+                             sil->ticks,
                              draw.mirrored ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE);
         }
 

@@ -113,11 +113,18 @@ tick; `distance_pursuit` already holds in Chase).
 - `SKILL_TELEPORT` -> no tile strike: the cast pushes a `TELEPORT_TELL`
   (-2) sentinel entry into `pendingFx` (YELLOW caster glow, `tileX = -1`,
   30-tick lead). `tickFx` counts sentinels down but never consumes them;
-  the `manageBosses` boss-loop-head sweep fires them (tick-seeded rng):
-  the boss jumps to a rng-picked legal player-adjacent tile — in-map,
-  `!boss.isSolid` footprint, not the player's tile — with `FX_SMOKE_BOMB`
-  at both ends; no candidate = the tell fizzles. One tell in flight per
-  boss.
+  the `manageBosses` boss-loop-head sweep fires them (tick-seeded rng) in
+  two phases: at tell expiry the destination is rng-picked and locked
+  into the entry's `tileX`/`tileY` (`>= 0` from then on) and re-armed for
+  a 6-tick (1/4 s) silhouette window, during which both renderers preview
+  the boss at the landing tile — its own frame as a glow blit flashing
+  red/yellow on a 2-tick beat; at window expiry the boss jumps to the
+  locked tile (legal = in-map, `!boss.isSolid` footprint; the player tile
+  is excluded only at pick time, so walking into a locked silhouette gets
+  you jumped on), with `FX_SMOKE_BOMB` at both ends; no candidate = the
+  tell fizzles, a spot gone solid = a silent fizzle. One tell in flight
+  per boss; the locked destination rides the saved `pendingFx` entry (a
+  locked tile off the restored map rewinds to the tell phase).
 - Pending strikes (`m_pendingFx`) and armed lunges (`m_bossLungeDue`) are
   serialized save sections (ENGINE_VERSION 0x02010009): a strike or lunge
   in flight survives save/load. Load-time sanitize drops entries with

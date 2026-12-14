@@ -1679,11 +1679,14 @@ namespace
                 map.set(x, 8, TILES_STOP);
             bosses.emplace_back(8, 8, &tdata); // world tile (4,4)
             CBoss &tb = bosses.back();
-            tb.setSpeed(4); // manageBosses action gates to every 4th tick
+            // speed 7: the jump lands on tick ~40 (30-tick tell + 6-tick
+            // silhouette after the tick-7 cast), off the %7 action gate, so
+            // the boss cannot walk a step past its landing tile pre-assert
+            tb.setSpeed(7);
             tb.setState(CBoss::BossState::Chase);
             g_game->player().move(4, 10); // 6 tiles: within distance_pursuit
             g_game->getFx().clear();
-            g_game->manageBosses(4); // first action tick: casts the tell
+            g_game->manageBosses(7); // first action tick: casts the tell
             if (g_game->pendingFx().size() != 1 ||
                 g_game->pendingFx()[0].effectId != CGame::TELEPORT_TELL ||
                 g_game->pendingFx()[0].glowCaster != 0)
@@ -1693,15 +1696,31 @@ namespace
                 return false;
             }
             g_game->tickFx(); // counts down; tickFx never consumes sentinels
+            // M4b addendum: the jump can land on an action tick where the
+            // boss recasts immediately, so "no sentinel" is no longer an
+            // observable end state. Watch the boss instead: a locked entry
+            // (tileX >= 0) opens the silhouette window (<= 6 ticks) while
+            // the boss still parks at the wall; boss adjacent = jump done.
+            const Pos pp0 = g_game->playerConst().pos();
+            const auto adjacent = [&pp0](const Pos &p) {
+                return std::abs(p.x - pp0.x) <= 1 && std::abs(p.y - pp0.y) <= 1;
+            };
+            bool lockedSeen = false;
             bool fired = false;
             for (int t = 5; t < 120 && !fired; ++t)
             {
                 g_game->manageBosses(t);
-                fired = true; // consumption by the manageBosses sweep is the
                 for (const CGame::pendingFx_t &p : g_game->pendingFx())
-                    fired = fired && p.effectId != CGame::TELEPORT_TELL;
+                    if (p.effectId == CGame::TELEPORT_TELL && p.tileX >= 0 && !lockedSeen)
+                        lockedSeen = p.ticks <= 6 && !adjacent(tb.worldPos());
+                fired = adjacent(tb.worldPos());
                 if (!fired)
                     g_game->tickFx();
+            }
+            if (!lockedSeen)
+            {
+                LOGE("skill cast: teleport silhouette window never locked");
+                return false;
             }
             if (!fired)
             {

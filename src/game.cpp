@@ -1769,6 +1769,11 @@ bool CGame::read(IFile &sfile)
             // no longer carries means nothing to teleport -- drop it
             if (p.glowCaster < 0 || p.glowCaster >= static_cast<int16_t>(m_bosses.size()))
                 continue;
+            // M4b addendum: a locked silhouette destination off the (just
+            // restored) map is stale; rewind to the tell phase so the
+            // destination re-rolls at lock time
+            if (p.tileX >= 0 && !map.isValid(p.tileX, p.tileY))
+                p.tileX = p.tileY = -1;
         }
         else if (p.glowCaster < -1 || p.glowCaster >= static_cast<int16_t>(m_bosses.size()))
             p.glowCaster = -1; // caster must survive with the boss list above

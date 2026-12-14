@@ -201,9 +201,19 @@ only per-kind code (`src/game_ai.cpp`, literals in `GamePrivate`):
 - **Self-move** (`SKILL_TELEPORT`): pushes a `TELEPORT_TELL` (-2) sentinel
   into `pendingFx` (tell data rides the M2 save section — no new wire
   field); `tickFx` counts sentinels down but never consumes them, the
-  `manageBosses` boss-loop-head sweep fires the jump (rng needs the
-  tick-seeded path). Test drains must expect sentinel consumption there,
-  or `resetWorld()`'s pending drain spins.
+  `manageBosses` boss-loop-head sweep fires it in two phases: tell expiry
+  rng-picks and **locks** the destination into the entry's `tileX`/`tileY`
+  and re-arms a 6-tick silhouette window (renderers glow-blit the boss's
+  own frame at the landing tile, red/yellow on a 2-tick beat), then the
+  window expiry jumps (`teleportBossTo` re-validates the map, never the
+  player tile). Lock the pick at expiry, not at cast, or the rng draw
+  can't be previewed. Load-time sanitize rewinds a locked tile that fell
+  off the restored map. Test drains must expect sentinel consumption by
+  the sweep, or `resetWorld()`'s pending drain spins — and note the jump
+  lands on a fixed tick: if that tick passes the `ticks % speed` action
+  gate, the boss walks a step **past its landing tile inside the same
+  `manageBosses` call** and position asserts miss (pick a speed whose
+  gate misses the jump tick).
 
 Casters in tests need `setSpeed(1)` (the `ticks % speed` gate skips the
 whole cast loop) and a target within `distance_pursuit`.

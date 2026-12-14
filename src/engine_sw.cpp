@@ -729,6 +729,17 @@ static const CGame::pendingFx_t *glowForBoss(const std::vector<CGame::pendingFx_
     return nullptr;
 }
 
+// boss-phases M4b addendum: locked teleport tell (tileX >= 0) whose
+// silhouette window is showing at the landing tile
+static const CGame::pendingFx_t *silhouetteForBoss(
+    const std::vector<CGame::pendingFx_t> &pending, const int idx)
+{
+    for (const CGame::pendingFx_t &p : pending)
+        if (p.effectId == CGame::TELEPORT_TELL && p.tileX >= 0 && p.glowCaster == idx)
+            return &p;
+    return nullptr;
+}
+
 // charge glow (combat-cues B3, parity gap 6): additive re-blit of the
 // actor's own pixels onto the viewport (hw drawGlowBlit). The severity
 // colours mirror hw's texture colour mods: yellow (255,255,0) keeps R+G,
@@ -1219,6 +1230,27 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
             if (const CGame::pendingFx_t *glow =
                     glowForBoss(m_game->pendingFx(), static_cast<int>(bi)))
                 addGlowBlit(bitmap, frame, x, y, glow->glowColor, glow->ticks, draw.mirrored);
+        }
+
+        // boss-phases M4b addendum: teleport-arrival silhouette (mirror of
+        // the hw pass; a locked teleport tell previews the boss at the
+        // landing tile flashing red/yellow; addGlowBlit self-clips)
+        if (const CGame::pendingFx_t *sil =
+                silhouetteForBoss(m_game->pendingFx(), static_cast<int>(bi)))
+        {
+            const hitbox_t &hb = boss.data()->anchorBox();
+            const int gran = boss.getGranularFactor();
+            const int bx = sil->tileX * gran;
+            const int by = sil->tileY * gran;
+            const int bLeft = GRID_SIZE * (bx - hb.x);
+            const int silX = (draw.mirrored ? GRID_SIZE * (2 * bx + hb.width) - bLeft
+                                            : bLeft) -
+                             static_cast<int>(draw.sRect.x) + m_viewShakeX;
+            const int silY = GRID_SIZE * (by - hb.y) - static_cast<int>(draw.sRect.y) +
+                             m_viewShakeY;
+            addGlowBlit(bitmap, frame, silX, silY,
+                        ((sil->ticks >> 1) & 1) ? TELEGRAPH_YELLOW : TELEGRAPH_RED, sil->ticks,
+                        draw.mirrored);
         }
 
         // draw_walkbox debug overlay (bosses.ini): green outline of the

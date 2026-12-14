@@ -50,6 +50,8 @@ namespace GamePrivate
         MULTI_SPREAD = 3,  // tile radius around the player
         MULTI_STAGGER = 3, // extra lead ticks per extra target
         TELEPORT_LEAD = 30, // plan M4: teleport tell length (ticks)
+        TELEPORT_SIL = 6,   // M4b addendum: locked-destination silhouette
+                            // window, 1/4 s at 24 Hz
         FIREWALL_TILES = 7  // plan M5: fire-column line length (tiles)
         // RESPAWN_DELAY / MONSTER_TELL_LEAD / ICE_CUBE_DAMAGE live in the valstore now
     };
@@ -273,51 +275,69 @@ static const bossSkill_t *special1Slot(const bossData_t *bd)
     return nullptr;
 }
 
-// boss-phases plan M4: jump the boss onto a free tile adjacent to the
-// player. Free = every tile the boss's hitbox footprint would cover is
-// in-map, not solid and not the player's own tile. No candidate = no
-// jump (the spent tell just fizzles). Smoke cue at both ends.
+// boss-phases plan M4 (+ M4b silhouette addendum): jump the boss onto a
+// free tile adjacent to the player. Free = every tile the boss's hitbox
+// footprint would cover is in-map, not solid and (at pick time only) not
+// the player's own tile. No candidate = the spent tell fizzles. Smoke cue
+// at both ends.
 // ponytail: NORMAL-mode footprint (hitbox at anchor) only; WALKBOX_*
 // margins are not re-checked at the destination.
-void CGame::teleportBoss(CBoss &boss)
+
+// footprint legality, minus the player-tile exclusion: the player may
+// walk into a locked silhouette and still get jumped on
+static bool teleportSpotLegal(CBoss &boss, const Pos &anchor)
 {
-    const Pos ppos = m_player.pos();
     const int tw = (boss.hitbox().width + 1) / 2;  // footprint in tiles
     const int th = (boss.hitbox().height + 1) / 2;
+    for (int ty = anchor.y; ty < anchor.y + th; ++ty)
+    {
+        for (int tx = anchor.x; tx < anchor.x + tw; ++tx)
+        {
+            const Pos t{static_cast<int16_t>(tx), static_cast<int16_t>(ty)};
+            if (!CGame::getMap().isValid(tx, ty) || boss.isSolid(t))
+                return false;
+        }
+    }
+    return true;
+}
+
+// M4b: the destination rolls at tell EXPIRY (tick-seeded rng) so it can
+// lock in before the jump and hold the silhouette window
+bool CGame::pickTeleportTarget(CBoss &boss, Pos &out)
+{
+    const Pos ppos = m_player.pos();
     std::vector<Pos> cands;
     for (int dy = -1; dy <= 1; ++dy)
     {
         for (int dx = -1; dx <= 1; ++dx)
         {
-            const int ax = ppos.x + dx;
-            const int ay = ppos.y + dy;
-            bool ok = true;
-            for (int ty = ay; ty < ay + th && ok; ++ty)
-            {
-                for (int tx = ax; tx < ax + tw; ++tx)
-                {
-                    const Pos t{static_cast<int16_t>(tx), static_cast<int16_t>(ty)};
-                    if (!m_map.isValid(tx, ty) || t == ppos || boss.isSolid(t))
-                    {
-                        ok = false;
-                        break;
-                    }
-                }
-            }
-            if (ok)
-                cands.push_back(Pos{static_cast<int16_t>(ax), static_cast<int16_t>(ay)});
+            const Pos c{static_cast<int16_t>(ppos.x + dx), static_cast<int16_t>(ppos.y + dy)};
+            if (!teleportSpotLegal(boss, c) || c == ppos)
+                continue;
+            cands.push_back(c);
         }
     }
     if (cands.empty())
-        return;
-    const Pos &c =
-        cands[static_cast<size_t>(getRandom().range(0, static_cast<int>(cands.size())))];
+        return false;
+    out = cands[static_cast<size_t>(
+        getRandom().range(0, static_cast<int>(cands.size())))];
+    return true;
+}
+
+// jump to a locked destination; re-validates the map (a monster may have
+// wandered in) but never the player tile. Returns false (boss stays) if
+// the spot went solid.
+bool CGame::teleportBossTo(CBoss &boss, const Pos &tile)
+{
+    if (!teleportSpotLegal(boss, tile))
+        return false;
     const Pos old = boss.worldPos();
     const int16_t gran = boss.getGranularFactor();
-    boss.move(static_cast<int16_t>(c.x * gran), static_cast<int16_t>(c.y * gran));
+    boss.move(static_cast<int16_t>(tile.x * gran), static_cast<int16_t>(tile.y * gran));
     // departure + arrival cue (renderer blue deferred: plan notes 4)
     spawnFx(FX_SMOKE_BOMB, old.x, old.y);
-    spawnFx(FX_SMOKE_BOMB, c.x, c.y);
+    spawnFx(FX_SMOKE_BOMB, tile.x, tile.y);
+    return true;
 }
 
 void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
@@ -409,9 +429,12 @@ void CGame::manageBosses(const uint32_t ticks)
     for (size_t bi = 0; bi < m_bosses.size(); ++bi)
     {
         auto &boss = m_bosses[bi];
-        // boss-phases plan M4: teleport tell fire/drop. Runs ahead of the
-        // Hidden/Death skips so a hiding or dying boss spends its tell
-        // instead of parking the sentinel forever.
+        // boss-phases plan M4 + M4b addendum: teleport tell/jump fire/drop.
+        // Runs ahead of the Hidden/Death skips so a hiding or dying boss
+        // spends its tell instead of parking the sentinel forever. Two
+        // phases: the tileX < 0 glow tell expires into a locked
+        // destination (tileX >= 0) with a 1/4 s silhouette window, then
+        // the locked entry expires into the jump.
         for (size_t k = 0; k < m_pendingFx.size(); ++k)
         {
             if (m_pendingFx[k].effectId != TELEPORT_TELL ||
@@ -419,11 +442,29 @@ void CGame::manageBosses(const uint32_t ticks)
                 continue;
             const bool out = boss.state() == CBoss::BossState::Hidden ||
                              boss.state() == CBoss::BossState::Death;
-            if (!out && m_pendingFx[k].ticks > 0)
-                break; // tell still running
+            pendingFx_t &tell = m_pendingFx[k];
+            if (!out && tell.ticks > 0)
+                break; // current phase still running
+            if (!out && tell.tileX < 0)
+            {
+                // M4b: glow tell expired - roll and lock the destination,
+                // opening the silhouette window (renderer previews the
+                // boss at the landing tile, flashing red/yellow)
+                Pos dest;
+                if (pickTeleportTarget(boss, dest))
+                {
+                    tell.tileX = dest.x;
+                    tell.tileY = dest.y;
+                    tell.ticks = TELEPORT_SIL;
+                }
+                else
+                    m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(k));
+                break;
+            }
+            const Pos dest{tell.tileX, tell.tileY};
             m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(k));
             if (!out)
-                teleportBoss(boss);
+                teleportBossTo(boss, dest); // re-validates; silent fizzle
             break;
         }
         if (boss.state() == CBoss::BossState::Hidden)

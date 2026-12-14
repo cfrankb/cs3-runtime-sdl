@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-14 |
-| Git HEAD | 0283bc7 |
+| Git HEAD | 3593360 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -38,16 +38,16 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `df7103a29fb8afc3` — covered by t_engine
 - [x] `src/engine.h` `ace663578d50f4e4` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `07212c3cfa9d9b17`
+- [ ] `src/engine_hw.cpp` `02714c98c9da1776`
 - [ ] `src/engine_hw.h` `45e261e93f376366`
-- [x] `src/engine_sw.cpp` `9695b1e0677fea3a` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `7a7e945e001984c0` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `2c9b667ab407a857` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `85dacccc36d3a7af`
-- [x] `src/game.cpp` `dccbda412215fd57` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `930f9fea87ba6231` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `c4958c84b86de889` — covered by t_game_ai
+- [x] `src/game.cpp` `73a74e7261edc0c0` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `6b90ecec98ce1773` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `03ee44fba59deab4` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `fd940ac6ff5e096c` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
