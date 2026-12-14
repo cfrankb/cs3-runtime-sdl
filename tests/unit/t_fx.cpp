@@ -270,9 +270,9 @@ bool test_fx_skill_hit()
         return false;
     // frame 3 overlaps again: seed a long freeze so a repeat freezePlayer()
     // call would show up as the timer resetting to ID_FREEZE_TIMER
-    g_game->stats().set(S_FREEZE_TIMER, 1000);
+    g_game->player().freeze(1000);
     tick(1);
-    if (!checkEq(g_game->stats().get(S_FREEZE_TIMER), 1000,
+    if (!checkEq(g_game->player().freezeTimer(), 1000,
                  "strike freezes exactly once"))
         return false;
     g_skillDefs[static_cast<size_t>(regIdx)].damage = 10;

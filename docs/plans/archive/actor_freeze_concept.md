@@ -126,19 +126,28 @@ following the `g_monsterVoices` precedent (`game_ai.cpp:75`) — YAGNI now.
    neighbour's frame advances), `t_game` version check.
    `ctest --test-dir build`.
 
-### Phase 2 — player migration (the harmonisation)
+### Phase 2 — player migration (the harmonisation) — IMPLEMENTED 2026-12-14
 
 1. `CGame::freezePlayer()` → `m_player.freeze(getValStore(ID_FREEZE_TIMER))`
-   + shatter sound; `CGame::isFrozen()` → `m_player.isFrozen()`; decay moves
-   from `decTimers()` to the player-actor path.
-2. Remove `S_FREEZE_TIMER` from the `GameStat` enum (`gamestats.h:37`), the
-   `decTimers`/`resetStats` lists (`game.cpp:690,734`) and the gamestats wire
-   — a second serialized-state change.
-3. Migrate direct stat seeds: `tests/unit/t_fx.cpp:273` and
-   `tests/unit/t_gamemixin.cpp:636` seed the actor freeze timer instead.
-
-Landing both phases together with ONE `ENGINE_VERSION` bump is the lazier
-and recommended option (one golden refresh, one compat surface).
+   + shatter sound; `CGame::isFrozen()` → `m_player.isFrozen()`; decay lives
+   in `decTimers()` for EVERY CActor — `m_player.decFreeze()` plus a loop
+   over `m_monsters` (maintainer ruling: one decay site, the AI gate only
+   gates) — at the old stat-dec tick site (bell time-stop overlap
+   identical, open item (d) moot). Side effect of the move, in line with
+   the harmonisation: a mob now acts on the same tick it thaws, exactly
+   like the player, and mob freeze decays during bell time-stop like the
+   player's; `resetStats()` thaws via `m_player.freeze(0)` (which now also
+   clears the held-frame on 0).
+2. `S_FREEZE_TIMER` was NOT deleted from the `GameStat` enum: CGameStats is
+   a keyed map, so deleting the entry would silently shift every stat key
+   after it on the wire for zero benefit. The slot stays reserved
+   (`gamestats.h`); the stat simply never appears in saves anymore. That
+   made Phase 2 wire-neutral — `t_trace` passed against the unchanged
+   golden and no second `ENGINE_VERSION` bump was needed, realising the
+   one-bump recommendation below.
+3. Migrated stat seeds: `tests/unit/t_fx.cpp` (long-freeze throttle seed →
+   `player().freeze(1000)` + `freezeTimer()` check) and
+   `tests/unit/t_gamemixin.cpp` (freeze mask seed → `player().freeze(1)`).
 
 ### deferred (add when needed)
 
@@ -178,9 +187,11 @@ submit your conclusion to the maintainer for review and discussion. don't start 
   `freezeActor`/`freezeTile` landed public on CGame (tests drive the
   hub directly, no friend plumbing). HW grayscale variants are now
   cached for the tiles + animz atlases, not just the users sheet.
-- Phase 2 (player harmonisation): NOT approved yet — open items stand
-  (frozen-contact dialect, freeze vs ATTR_IDLE check order, bell
-  time-stop overlap).
+- Phase 2 (player harmonisation): APPROVED and IMPLEMENTED 2026-12-14
+  (maintainer "implement next phase") — see the Phase 2 section for the
+  stat-slot deviation and why it is wire-neutral. Frozen-contact and
+  freeze-vs-idle dialects ride unchanged: the player gate was and stays
+  input/phase-only; sleepers are mob-AI-only.
 - Approved: freeze-capable TYPES = MONSTER, MONSTERV3, GHOST, VAMPLANT,
   DRONE (maintainer rulings 2026-12-14 added TYPE_VAMPLANT and TYPE_DRONE).
 - Mandatory (maintainer 2026-12-14): frozen CActors are greyed out AND stop

@@ -422,9 +422,12 @@ void CGame::consume()
 // trigger and the ICE_SPIKE boss skill (docs/plans/archive/new_boss_skill_ice_spike.md).
 // The EVENT_FREEZE banner is the trap's own dialect (docs/bugs/resolved/bug_ice_spike.md):
 // the skill freezes silently, so the caller emits it.
+// Actor freeze M2 (docs/plans/actor_freeze_concept.md): the countdown now
+// rides the player's own CActor timer, the same clock the mobs freeze on;
+// decTimers decays it at the old S_FREEZE_TIMER slot.
 void CGame::freezePlayer()
 {
-    m_gameStats->set(S_FREEZE_TIMER, getValStore(ID_FREEZE_TIMER));
+    m_player.freeze(getValStore(ID_FREEZE_TIMER));
     playSound(SOUND_FREEZE_SHATTER);
 }
 
@@ -689,7 +692,6 @@ void CGame::decTimers()
         S_GOD_MODE_TIMER,
         S_EXTRA_SPEED_TIMER,
         S_RAGE_TIMER,
-        S_FREEZE_TIMER,
         S_FLASH,
         S_TIME_FREEZE_TIMER,
         S_SHAKE_TIMER,
@@ -698,6 +700,12 @@ void CGame::decTimers()
     {
         m_gameStats->dec(stat);
     }
+    // actor freeze M2: decTimers owns the decay of every CActor's freeze
+    // clock (player + all monsters/bullets; decFreeze is a no-op when the
+    // timer is already 0) — the AI gates only gate on it
+    m_player.decFreeze();
+    for (auto &actor : m_monsters)
+        actor.decFreeze();
 
     // F3: while time is stopped, a bell reverb rings on a fixed cadence
     // keyed to the freeze timer (deterministic: timer-derived, no RNG)
@@ -733,7 +741,6 @@ void CGame::resetStats()
         S_CLOSURE_TIMER,
         S_REVEAL_EXIT,
         S_IDLE_TIME,
-        S_FREEZE_TIMER,
         S_TIME_TAKEN,
         S_CHUTE,
         S_FLASH,
@@ -751,6 +758,7 @@ void CGame::resetStats()
     {
         m_gameStats->set(stat, 0);
     }
+    m_player.freeze(0); // actor freeze M2: level load thaws the player
 }
 
 /**
@@ -2598,12 +2606,16 @@ void CGame::decClosure()
 /**
  * @brief Determines if the player is frozen
  *
+ * Actor freeze M2: reads the player's own CActor freeze timer (was
+ * S_FREEZE_TIMER); every consumer (phase clock, input lockout, grey-out
+ * draw passes) goes through this one door.
+ *
  * @return true
  * @return false
  */
 bool CGame::isFrozen() const
 {
-    return m_gameStats->get(S_FREEZE_TIMER) != 0;
+    return m_player.isFrozen();
 }
 
 /**

@@ -720,13 +720,12 @@ void CGame::manageMonsters(const uint32_t ticks)
         if (isDeleted(i))
             continue;
         CActor &actor = m_monsters[i];
-        // actor freeze mechanic (M1): a frozen mob is inert — no AI dispatch,
-        // no movement, no contact damage. Thaw releases the held anim frame.
+        // actor freeze mechanic (M2): a frozen mob is inert — no AI
+        // dispatch, no movement, no contact damage. Its timer decays in
+        // decTimers() like every other CActor's; thawing releases the
+        // held anim frame there.
         if (actor.isFrozen())
-        {
-            actor.decFreeze();
             continue;
-        }
         const Pos pos = actor.pos();
         // AI def comes from the actor's own identity (P0), not the cell stamp
         const uint16_t tileID = actor.tileID();

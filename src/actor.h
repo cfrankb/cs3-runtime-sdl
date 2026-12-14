@@ -206,8 +206,9 @@ public:
     {
         return m_origin;
     }
-    // actor freeze mechanic (docs/plans/actor_freeze_concept.md M1): the
-    // per-actor twin of the player's S_FREEZE_TIMER. freeze() is called by
+    // actor freeze mechanic (docs/plans/actor_freeze_concept.md): the
+    // shared player+mob freeze clock (player since M2; see CGame's
+    // freezePlayer/freezeActor). freeze() is called by
     // CGame::freezeActor (type gate + held-frame snapshot + sound live
     // there); manageMonsters() decrements and gates once per tick.
     // A frozen actor does not move, deal contact damage or animate: the
@@ -217,6 +218,8 @@ public:
     void freeze(const int ticks)
     {
         m_freezeTimer = static_cast<uint16_t>(ticks > 0 ? ticks : 0);
+        if (!m_freezeTimer)
+            m_heldAnim = NO_HELD_ANIM;
     }
     bool isFrozen() const
     {

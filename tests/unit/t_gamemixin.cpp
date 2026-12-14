@@ -633,7 +633,7 @@ bool test_gamemixin_frames_routing()
         if (mask != COLOR_FADE)
             return fail("hurt faz mask");
         // freeze wins over hurt
-        game.stats().set(S_FREEZE_TIMER, 1);
+        game.player().freeze(1);
         rt.sw().player2Frame(mask, map);
         if (mask != COLOR_GRAYSCALE || map != nullptr)
             return fail("freeze mask");

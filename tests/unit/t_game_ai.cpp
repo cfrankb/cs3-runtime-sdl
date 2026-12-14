@@ -2478,24 +2478,30 @@ namespace
             LOGE("freeze: held frame drifted with the global clock");
             return false;
         }
-        // gate: no AI dispatch, no movement, timer decays once per tick
-        g_game->manageMonsters(TICKS_ALL);
+        // gate: no AI dispatch, no movement; the timer decays in
+        // decTimers() (M2: one decay site for every CActor)
+        auto tick = []
+        {
+            g_game->decTimers();
+            g_game->manageMonsters(TICKS_ALL);
+        };
+        tick();
         if (!expectPos("freeze: frozen mob moved", mob, 5, 5))
             return false;
         if (mob.freezeTimer() != 9)
         {
-            LOGE("freeze: timer %u after one gate tick; expecting 9", mob.freezeTimer());
+            LOGE("freeze: timer %u after one decay tick; expecting 9", mob.freezeTimer());
             return false;
         }
-        g_game->manageMonsters(TICKS_ALL); // 8
-        g_game->manageMonsters(TICKS_ALL); // 7
+        tick(); // 8
+        tick(); // 7
         if (mob.freezeTimer() != 7 || mob.heldAnim() != held)
         {
             LOGE("freeze: held/timer wrong mid-freeze");
             return false;
         }
         for (int i = 0; i < 7; ++i) // thaw on the last one
-            g_game->manageMonsters(TICKS_ALL);
+            tick();
         if (mob.isFrozen() || mob.heldAnim() != CActor::NO_HELD_ANIM)
         {
             LOGE("freeze: thaw left frozen state behind");
