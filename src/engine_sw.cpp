@@ -1070,11 +1070,15 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
     {
         if (m_ctx.m_animator->isSpecialCase(sprite.tileID))
             continue; // special cases draw after fx-back below
-        const uint16_t j = m_ctx.m_animator->at(sprite.tileID);
+        // actor freeze mechanic (M1): hold the frame on screen, grey it out
+        const ColorMask mask = sprite.frozen ? COLOR_GRAYSCALE : COLOR_NOCHANGE;
+        const uint16_t j = sprite.heldAnim != 0xffff
+                               ? sprite.heldAnim
+                               : m_ctx.m_animator->at(sprite.tileID);
         CFrame *tile = j == CAnimator::NO_ANIMZ ? (*m_tiles)[sprite.tileID] : (*m_ctx.m_animz)[j];
         if (!tile)
             continue; // BUG-C8 guard mirrors the tile pass
-        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y, COLOR_NOCHANGE, nullptr, shakeX, shakeY);
+        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y, mask, nullptr, shakeX, shakeY);
         // charge glow (combat-cues B3, parity gap 6): windup tells pulse the
         // shooter sprite (hw drawGlowBlit mirror); addGlowBlit clips itself
         if (const CGame::pendingFx_t *glow =
@@ -1099,7 +1103,9 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         CFrame *tile = calcSpecialFrame(sprite);
         if (tile == nullptr)
             continue; // BUG-C8: bad animz/tile index; skip like base tiles
-        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y, COLOR_NOCHANGE, nullptr, shakeX, shakeY);
+        // actor freeze mechanic (M1): held frame picked in calcSpecialFrame
+        drawActorSprite(bitmap, g, tile, sprite.x, sprite.y,
+                        sprite.frozen ? COLOR_GRAYSCALE : COLOR_NOCHANGE, nullptr, shakeX, shakeY);
         // charge glow (combat-cues B3, parity gap 6): special-case actors too
         if (const CGame::pendingFx_t *glow =
                 glowAtTile(m_game->pendingFx(), sprite.x >> 4, sprite.y >> 4))

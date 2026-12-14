@@ -742,6 +742,8 @@ void Engine::gatherActors(std::vector<sprite_t> &sprites, CGame &game, const CMa
                     .aim = monster.getAim(),
                     .attr = attr,
                     .frame = monster.frame(),
+                    .frozen = monster.isFrozen(),
+                    .heldAnim = monster.heldAnim(),
                 });
         }
     }

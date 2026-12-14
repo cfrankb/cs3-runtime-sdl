@@ -37,6 +37,10 @@ bool test_actor()
     actor.setFrame(7); // must survive round-trip independently of algo
     actor.setTTL(99);
     actor.setOrigin(Pos{1, 2});
+    // actor freeze mechanic (M1, ENGINE_VERSION 0x0201000a): frozen state
+    // and held frame ride the wire
+    actor.freeze(42);
+    actor.setHeldAnim(0x1234);
 
     // P1 exit bar: px anchor is exactly tile << 4 (no transit yet)
     if (actor.pxX() != 10 * 16 || actor.pxY() != 20 * 16)
@@ -137,6 +141,8 @@ bool test_actor()
         {"attr", clone.attr(), actor.attr()},
         {"origin.x", clone.origin().x, actor.origin().x},
         {"origin.y", clone.origin().y, actor.origin().y},
+        {"freezeTimer", clone.freezeTimer(), actor.freezeTimer()},
+        {"heldAnim", clone.heldAnim(), actor.heldAnim()},
         {"path defined", clone.path() != nullptr, actor.path() != nullptr},
     };
     for (const auto &c : checks)

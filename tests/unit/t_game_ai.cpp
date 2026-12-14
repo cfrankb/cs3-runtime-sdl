@@ -22,6 +22,7 @@
 #include <vector>
 
 #include "../../src/animzdata.h"
+#include "../../src/animator.h"
 #include "../../src/assetman.h"
 #include "../../src/attr.h"
 #include "../../src/boss.h"
@@ -2411,6 +2412,115 @@ namespace
         }
         return true;
     }
+
+    // actor freeze mechanic (M1, docs/plans/actor_freeze_concept.md):
+    // hub type gate + repeat throttle, gate immobility + timer decay and
+    // the held animz frame snapshot (plain + special-case draw paths).
+    bool testActorFreeze()
+    {
+        resetWorld();
+        CAnimator *animator = g_game->getAnimator();
+        if (!animator)
+        {
+            LOGE("freeze: game animator missing");
+            return false;
+        }
+        animator->animate(); // seed m_tileMainLayer from the animz rows
+
+        // type gate: hazard actors are freeze-immune
+        const uint16_t barrelTile = tileOf(TYPE_BARREL);
+        CActor &barrel = spawn(barrelTile, TYPE_BARREL, 8, 8, AIM_UP);
+        g_game->freezeActor(barrel, 10);
+        if (barrel.isFrozen())
+        {
+            LOGE("freeze: barrel was frozen");
+            return false;
+        }
+
+        // plain animated mob (TILES_DEICO rides a g_animzSeq row)
+        CActor &mob = spawn(TILES_DEICO, TYPE_MONSTER, 5, 5, AIM_UP);
+        if (animator->at(TILES_DEICO) == CAnimator::NO_ANIMZ)
+        {
+            LOGE("freeze: DEICO has no animz row to hold");
+            return false;
+        }
+        g_game->freezeActor(mob, 10);
+        if (!mob.isFrozen() || mob.freezeTimer() != 10)
+        {
+            LOGE("freeze: mob not frozen or timer %u; expecting 10", mob.freezeTimer());
+            return false;
+        }
+        const uint16_t held = mob.heldAnim();
+        if (held == CActor::NO_HELD_ANIM)
+        {
+            LOGE("freeze: plain mob holds no frame");
+            return false;
+        }
+        // throttle: a re-hit while frozen neither re-slaves the clock nor
+        // re-snapshots the held frame
+        g_game->freezeActor(mob, 50);
+        if (mob.freezeTimer() != 10 || mob.heldAnim() != held)
+        {
+            LOGE("freeze: repeat hit re-slaved the state");
+            return false;
+        }
+        // held frame is immutable while the species clock runs on
+        bool clockMoved = false;
+        for (int i = 0; i < 8 && !clockMoved; ++i)
+        {
+            animator->animate();
+            clockMoved = animator->at(TILES_DEICO) != held;
+        }
+        if (!clockMoved)
+            LOGW("freeze: DEICO clock did not advance; held-frame check is weak");
+        if (mob.heldAnim() != held)
+        {
+            LOGE("freeze: held frame drifted with the global clock");
+            return false;
+        }
+        // gate: no AI dispatch, no movement, timer decays once per tick
+        g_game->manageMonsters(TICKS_ALL);
+        if (!expectPos("freeze: frozen mob moved", mob, 5, 5))
+            return false;
+        if (mob.freezeTimer() != 9)
+        {
+            LOGE("freeze: timer %u after one gate tick; expecting 9", mob.freezeTimer());
+            return false;
+        }
+        g_game->manageMonsters(TICKS_ALL); // 8
+        g_game->manageMonsters(TICKS_ALL); // 7
+        if (mob.freezeTimer() != 7 || mob.heldAnim() != held)
+        {
+            LOGE("freeze: held/timer wrong mid-freeze");
+            return false;
+        }
+        for (int i = 0; i < 7; ++i) // thaw on the last one
+            g_game->manageMonsters(TICKS_ALL);
+        if (mob.isFrozen() || mob.heldAnim() != CActor::NO_HELD_ANIM)
+        {
+            LOGE("freeze: thaw left frozen state behind");
+            return false;
+        }
+
+        // special-case mob (TILES_INSECT1 draws the calcSpecialFrame row)
+        resetWorld();
+        animator->animate();
+        if (!animator->isSpecialCase(TILES_INSECT1))
+        {
+            LOGE("freeze: INSECT1 is no longer a special case");
+            return false;
+        }
+        CActor &bug = spawn(TILES_INSECT1, TYPE_MONSTER, 5, 5, AIM_DOWN);
+        g_game->freezeActor(bug, 10);
+        const animzInfo_t info = animator->getSpecialInfo(TILES_INSECT1);
+        const uint16_t want = static_cast<int>(AIM_DOWN) * info.frames + info.base + info.offset;
+        if (bug.heldAnim() != want)
+        {
+            LOGE("freeze: special-case held %u; expecting %u", bug.heldAnim(), want);
+            return false;
+        }
+        return true;
+    }
 }
 
 bool test_game_ai()
@@ -2455,6 +2565,7 @@ bool test_game_ai()
         {testBossHalfTileEdge, "boss half-tile edge"},
         {testBossWalkboxModes, "boss walkbox modes"},
         {testGridBuckets, "grid buckets"},
+        {testActorFreeze, "actor freeze"},
     };
 
     int failed = 0;

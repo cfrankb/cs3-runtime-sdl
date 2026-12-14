@@ -179,14 +179,19 @@ void EngineHW::preloadAssets()
         //
     });
 
-    m_tileset_users.cacheMask(m_renderer, COLOR_GRAYSCALE, [](uint32_t &color) {
+    const auto toGrayscale = [](uint32_t &color) {
         if (color & ALPHA)
         {
             uint8_t *c = reinterpret_cast<uint8_t *>(&color);
             const uint16_t avg = (c[0] + c[1] + c[2]) / 3;
             c[0] = c[1] = c[2] = avg;
         } //
-    });
+    };
+    m_tileset_users.cacheMask(m_renderer, COLOR_GRAYSCALE, toGrayscale);
+    // actor freeze mechanic (M1): frozen mobs grey out from the tile/animz
+    // sheets, so those atlases need the grayscale variant cached too
+    m_tileset_tiles.cacheMask(m_renderer, COLOR_GRAYSCALE, toGrayscale);
+    m_tileset_animz.cacheMask(m_renderer, COLOR_GRAYSCALE, toGrayscale);
 
     m_tileset_users.cacheMask(m_renderer, COLOR_ALL_WHITE, [](uint32_t &color) {
         if (color & ALPHA)
@@ -705,9 +710,16 @@ const Tile *EngineHW::player2Frame()
 
 const Tile *EngineHW::calcSpecialFrame(const sprite_t &sprite)
 {
+    // actor freeze mechanic (M1): grey the sprite; a held frame replaces the
+    // live animation math (0xffff = live)
+    const ColorMask mask = sprite.frozen ? COLOR_GRAYSCALE : COLOR_NOCHANGE;
     if (RANGE(sprite.attr, ATTR_IDLE_MIN, ATTR_IDLE_MAX))
     {
-        return m_tileset_tiles.getTile(sprite.tileID);
+        return m_tileset_tiles.getTile(sprite.tileID, mask);
+    }
+    if (sprite.heldAnim != 0xffff)
+    {
+        return m_tileset_animz.getTile(sprite.heldAnim, mask);
     }
     int saim = 0;
     if (sprite.tileID < TILES_TOTAL_COUNT)
@@ -723,12 +735,12 @@ const Tile *EngineHW::calcSpecialFrame(const sprite_t &sprite)
 
     if (sprite.tileID == TILES_EGG_WHOLE)
     {
-        return m_tileset_animz.getTile(ANIMZ_EGG_HATCH + sprite.frame);
+        return m_tileset_animz.getTile(ANIMZ_EGG_HATCH + sprite.frame); // eggs are freeze-immune
     }
     else
     {
         const animzInfo_t &info = m_animator->getSpecialInfo(sprite.tileID);
-        return m_tileset_animz.getTile(saim * info.frames + info.base + info.offset);
+        return m_tileset_animz.getTile(saim * info.frames + info.base + info.offset, mask);
     }
 }
 
@@ -1029,10 +1041,14 @@ void EngineHW::drawViewPortDynamic()
     {
         if (m_animator->isSpecialCase(sprite.tileID))
             continue; // special cases draw after fx-back below
-        const uint16_t j = m_animator->at(sprite.tileID);
+        // actor freeze mechanic (M1): hold the frame on screen, grey it out
+        const ColorMask mask = sprite.frozen ? COLOR_GRAYSCALE : COLOR_NOCHANGE;
+        const uint16_t j = sprite.heldAnim != 0xffff
+                               ? sprite.heldAnim
+                               : m_animator->at(sprite.tileID);
         const Tile *tile = j == CAnimator::NO_ANIMZ
-                               ? m_tileset_tiles.getTile(sprite.tileID)
-                               : m_tileset_animz.getTile(j);
+                               ? m_tileset_tiles.getTile(sprite.tileID, mask)
+                               : m_tileset_animz.getTile(j, mask);
         if (!tile)
             continue; // BUG-C8 guard mirrors the tile pass
         int px, py;

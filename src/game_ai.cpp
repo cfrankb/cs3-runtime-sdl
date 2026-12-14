@@ -35,6 +35,7 @@
 #include "tilesdefs.h"
 #include "gamesfx.h"
 #include "animzdata.h"
+#include "animator.h"
 #include "valstore.h"
 
 namespace GamePrivate
@@ -719,6 +720,13 @@ void CGame::manageMonsters(const uint32_t ticks)
         if (isDeleted(i))
             continue;
         CActor &actor = m_monsters[i];
+        // actor freeze mechanic (M1): a frozen mob is inert — no AI dispatch,
+        // no movement, no contact damage. Thaw releases the held anim frame.
+        if (actor.isFrozen())
+        {
+            actor.decFreeze();
+            continue;
+        }
         const Pos pos = actor.pos();
         // AI def comes from the actor's own identity (P0), not the cell stamp
         const uint16_t tileID = actor.tileID();
@@ -1179,6 +1187,60 @@ void CGame::burnTile(const Pos &pos)
         if (bossDamage)
             boss.sustainDamage(bossDamage);
     }
+}
+
+// Actor freeze mechanic (M1, docs/plans/actor_freeze_concept.md): the single
+// entry every mob-freeze trigger routes through. Type-gated to the approved
+// freeze-capable mobs (bosses are CBoss, never reached here); repeat hits
+// while frozen are throttled so the held frame is snapshotted exactly once at
+// the freeze edge. Snapshot mirrors the two draw paths (calcSpecialFrame's
+// aim-row formula vs the animator's per-species m_tileMainLayer frame) so a
+// frozen mob holds exactly the frame on screen. Frozen mobs are greyed out
+// and animation-halted per maintainer ruling 2026-12-14.
+void CGame::freezeActor(CActor &actor, const int ticks)
+{
+    const uint8_t type = actor.type();
+    if (!(type == TYPE_MONSTER || type == TYPE_MONSTERV3 ||
+          type == TYPE_GHOST || type == TYPE_VAMPLANT || type == TYPE_DRONE))
+        return; // bosses, bullets, hazards and eggs are freeze-immune
+    if (actor.isFrozen() || ticks <= 0)
+        return; // throttle: never re-slave a held frame
+    actor.freeze(ticks);
+    playSound(SOUND_FREEZE_SHATTER);
+    if (!m_animator)
+        return;
+    const uint16_t tileID = actor.tileID();
+    if (m_animator->isSpecialCase(tileID))
+    {
+        const animzInfo_t info = m_animator->getSpecialInfo(tileID);
+        if (info.frames)
+        {
+            int saim = static_cast<int>(actor.getAim());
+            if (type == TYPE_DRONE)
+                saim &= 1; // mirrors calcSpecialFrame
+            actor.setHeldAnim(static_cast<uint16_t>(
+                saim * info.frames + info.base + info.offset));
+        }
+    }
+    else
+    {
+        const uint16_t j = m_animator->at(tileID);
+        if (j != CAnimator::NO_ANIMZ)
+            actor.setHeldAnim(j);
+    }
+}
+
+// Mirrors burnTile's single-tile mob lookup: freezes the mob standing on the
+// struck tile for the shared ID_FREEZE_TIMER duration. No EVENT_FREEZE
+// banner (that is the trap's dialect); the shatter lives in freezeActor.
+void CGame::freezeTile(const Pos &pos)
+{
+    if (!m_map.isValid(pos.x, pos.y))
+        return;
+    const int id = findMonsterAt(pos.x, pos.y);
+    if (id == INVALID)
+        return;
+    freezeActor(m_monsters[id], getValStore(ID_FREEZE_TIMER));
 }
 
 void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, std::set<int, std::greater<int>> &deletedMonsters)

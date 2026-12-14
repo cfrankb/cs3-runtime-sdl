@@ -118,6 +118,11 @@ public:
     size_t sanitiseMapTiles();
     bool move(const JoyAim dir);
     void manageMonsters(const uint32_t ticks);
+    // actor freeze mechanic (M1, docs/plans/actor_freeze_concept.md):
+    // hub freezes one type-gated mob + snapshots its held anim frame;
+    // freezeTile is the ICE_SPIKES landing trigger mirroring burnTile
+    void freezeActor(CActor &actor, const int ticks);
+    void freezeTile(const Pos &pos);
     void manageBosses(const uint32_t ticks);
     void manageSpawns(const uint32_t ticks);
     uint8_t managePlayer(const uint8_t *joystate);

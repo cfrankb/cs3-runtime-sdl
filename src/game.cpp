@@ -73,7 +73,9 @@ namespace GamePrivate
     // 0x02010009: boss-phases plan M2 — CBoss wire gains initialHp (before
     // the path block); save gets pendingFx + boss lunge-due sections after
     // the fx block; old saves are rejected
-    constexpr uint32_t ENGINE_VERSION = 0x02010009;
+    // 0x0201000a: actor freeze mechanic M1 — CActor wire gains freezeTimer
+    // + heldAnim at the end of the common record; old saves are rejected
+    constexpr uint32_t ENGINE_VERSION = 0x0201000a;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
@@ -2292,6 +2294,11 @@ void CGame::tickFx()
             // standing on its tile (player damage rides the fx hitbox pass)
             if (fid == FX_FIRE_COLUMN)
                 burnTile(Pos{static_cast<int16_t>(fx_tx), static_cast<int16_t>(fx_ty)});
+            // actor freeze mechanic M1: a landing ice column freezes the mob
+            // on its tile (the skill's freeze_on_hit still freezes only the
+            // player)
+            else if (fid == FX_ICE_SPIKES)
+                freezeTile(Pos{static_cast<int16_t>(fx_tx), static_cast<int16_t>(fx_ty)});
         }
         m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(i));
     }

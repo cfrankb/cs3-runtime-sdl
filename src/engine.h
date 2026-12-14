@@ -312,6 +312,11 @@ public:
         uint8_t aim = 0;
         uint8_t attr = 0;
         uint8_t frame = 0;
+        // actor freeze mechanic (M1): frozen = grey the sprite; heldAnim =
+        // animation frame to draw instead of the live lookup (0xffff ==
+        // CAnimator::NO_ANIMZ: keep live animation, grey only)
+        bool frozen = false;
+        uint16_t heldAnim = 0xffff;
     };
 
     struct visualCues_t
