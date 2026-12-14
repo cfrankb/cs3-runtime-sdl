@@ -29,6 +29,7 @@ def crc_of_file(file_path: str):
 
 
 DEST_BASE = "/home/cfrankb/toolkit/qt/cs3-map-edit/src"
+DEST_DATA = DEST_BASE + "/data/"
 DEST_CODE = DEST_BASE + "/runtime/"
 DEST_PIXELS = DEST_BASE + "/data/pixels/"
 DEST_BOSSES = DEST_BASE + "/data/bosses/"
@@ -118,6 +119,8 @@ def sync_data(sync_list):
     copy_list(sync_list, patterns=patterns_bosses, dest=DEST_BOSSES, prefix='data/bosses/')
     if os.path.exists(join(DEST_BASE, "mapedit.qrc")):
         os.utime(join(DEST_BASE, "mapedit.qrc"))
+
+    copy_list(sync_list=sync_list, patterns=['data/valstore.json'], dest=DEST_DATA,  prefix=None)
 
 def sync_map(sync_list):
     sync_list.append(["tests/in/levels2.mapz", "data/levels.mapz", True])
