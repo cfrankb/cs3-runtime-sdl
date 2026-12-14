@@ -148,8 +148,7 @@ void CRuntime::paint()
                                           : ScopeGuard(nullptr);
     */
 #if defined(PROFILE)
-    auto nowMs = []()
-    {
+    auto nowMs = []() {
         using namespace std::chrono;
         return duration_cast<milliseconds>(
                    steady_clock::now().time_since_epoch())
@@ -1301,8 +1300,7 @@ void CRuntime::preloadAssets()
     if (!data.empty())
     {
         std::string str = reinterpret_cast<char *>(data.data());
-        std::transform(str.begin(), str.end(), str.begin(), [](char c)
-                       { return isspace(c) ? ' ' : c; });
+        std::transform(str.begin(), str.end(), str.begin(), [](char c) { return isspace(c) ? ' ' : c; });
         m_credits = str;
     }
 
@@ -1319,6 +1317,17 @@ void CRuntime::preloadAssets()
     {
         parseHelp(reinterpret_cast<char *>(data.data()));
     }
+
+    // valstore central authority (docs/plans/round_up_scattered_settings.md):
+    // load the settings ledger before anything reads getValStore();
+    // missing file keeps the compiled defaults
+
+    LOGI("loading valstore.json");
+    data_t valstore = AssetMan::read(AssetMan::getPrefix() + "valstore.json", true);
+    if (!valstore.empty())
+        loadValStore(std::string(reinterpret_cast<char *>(valstore.data()), valstore.size()));
+    else
+        LOGW("valstore: %s not found; using compiled defaults", "valstore.json");
 
     // fx sheet for the software renderer (docs/plans/extended-fx-plan.md):
     // pixels/sfx.png carries its frame rects inside a private obLT chunk
@@ -1389,8 +1398,7 @@ void CRuntime::initMusic()
 
 void CRuntime::keyReflector(SDL_Keycode key, uint8_t keyState)
 {
-    auto range = [](auto keyCode, auto start, auto end)
-    {
+    auto range = [](auto keyCode, auto start, auto end) {
         return keyCode >= start && keyCode <= end;
     };
 
@@ -1883,13 +1891,11 @@ void CRuntime::takeScreenshot()
 bool CRuntime::isTrue(const std::string &value) const
 {
     auto iequals = [](const std::string &a,
-                      const std::string &b)
-    {
+                      const std::string &b) {
         return std::equal(
             a.begin(), a.end(),
             b.begin(), b.end(),
-            [](char a, char b)
-            {
+            [](char a, char b) {
                 return tolower(a) == tolower(b);
             });
     };
@@ -3017,8 +3023,7 @@ rect_t CRuntime::windowRect2textureRect(const rect_t &wRect)
     Rez rez = getWindowSize();
     float w = (float)getWidth() * 2;
     // float h = (float)getHeight() * 2;
-    auto _c = [rez, w](auto u)
-    {
+    auto _c = [rez, w](auto u) {
         return static_cast<int>(w * (float)u / rez.w);
     };
     return rect_t{
@@ -3188,8 +3193,7 @@ bool CRuntime::loadFromFile(const std::string filepath, std::string &name)
 bool CRuntime::isValidSavegame(const std::string &filepath)
 {
     CFileWrap sfile;
-    auto readfile = [&sfile](auto ptr, auto size) -> bool
-    {
+    auto readfile = [&sfile](auto ptr, auto size) -> bool {
         return sfile.read(ptr, size) == IFILE_OK;
     };
 

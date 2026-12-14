@@ -568,14 +568,6 @@ void CGameMixin::init(CMapArch *maparch, const int index)
 {
     if (!m_assetPreloaded)
     {
-        // valstore central authority (docs/plans/round_up_scattered_settings.md):
-        // load the settings ledger before anything reads getValStore();
-        // missing file keeps the compiled defaults
-        data_t valstore = AssetMan::read(AssetMan::getPrefix() + "valstore.json", true);
-        if (!valstore.empty())
-            loadValStore(std::string(reinterpret_cast<char *>(valstore.data()), valstore.size()));
-        else
-            LOGW("valstore: %s not found; using compiled defaults", "valstore.json");
         preloadAssets();
         m_assetPreloaded = true;
     }

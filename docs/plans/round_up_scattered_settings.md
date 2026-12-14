@@ -92,6 +92,29 @@ replace hardcoded constants with `getValStore()` to provide a central authority.
 
 please evaluate these constants for transfer
 
+VERDICT 2026-12-13: all 12 transferred to the valstore (IDs below; build
+clean, ctest green). Behaviour unchanged: defaults equal the old literals.
+Notes: ID_MAX_FACTOR is the damage-formula divisor and is clamped at the
+use site to stay > ID_MAX_SHIELDS; ID_DEFAULT_LIVES is only the ctor seed
+(game.cfg setDefaultLives still wins); ID_MAX_HEALTH stays the maxHealth()
+base the HUD derives from; scores/lives are serialized as plain ints, so
+retuning needs no ENGINE_VERSION bump.
+
+| Setting ID | Original name | Value | Source |
+|---|---|---|---|
+| ID_DEFAULT_PLAYER_SPEED | DEFAULT_PLAYER_SPEED | 3 | src/game.cpp |
+| ID_FAST_PLAYER_SPEED | FAST_PLAYER_SPEED | 2 | src/game.cpp |
+| ID_MAX_SHIELDS | MAX_SHIELDS | 2 | src/game.cpp |
+| ID_MAX_FACTOR | MAX_FACTOR | 4 | src/game.cpp |
+| ID_BARREL_TTL | BARREL_TTL | 20 | src/game.cpp |
+| ID_ICE_CUBE_DAMAGE | ICE_CUBE_DAMAGE | 16 | src/game_ai.cpp |
+| ID_MAX_HEALTH | MAX_HEALTH | 200 | src/game.cpp |
+| ID_DEFAULT_HEALTH | DEFAULT_HEALTH | 64 | src/game.cpp |
+| ID_DEFAULT_LIVES | DEFAULT_LIVES | 5 | src/game.cpp |
+| ID_LEVEL_BONUS | LEVEL_BONUS | 500 | src/game.cpp |
+| ID_SCORE_LIFE | SCORE_LIFE | 5000 | src/game.cpp |
+| ID_MAX_LIVES | MAX_LIVES | 99 | src/game.cpp |
+
 ```
     DEFAULT_PLAYER_SPEED = 3,
     FAST_PLAYER_SPEED = 2,

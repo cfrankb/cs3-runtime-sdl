@@ -41,11 +41,10 @@ namespace GamePrivate
 {
     enum
     {
-        ICE_CUBE_DAMAGE = 16,
         CRUSHER_SPEED_MASK = 3,
         AUTOKILL = -1024,
         RESPAWN_SLICE = 7,
-        // RESPAWN_DELAY / MONSTER_TELL_LEAD live in the valstore now
+        // RESPAWN_DELAY / MONSTER_TELL_LEAD / ICE_CUBE_DAMAGE live in the valstore now
     };
 }
 
@@ -312,7 +311,7 @@ void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
             playSound(SOUND_SPLASH01);
             if (r.type != BossData::HitBoxType::SPECIAL1)
             {
-                const bool justDied = boss.sustainDamage(ICE_CUBE_DAMAGE);
+                const bool justDied = boss.sustainDamage(getValStore(ID_ICE_CUBE_DAMAGE));
                 if (justDied)
                     addPoints(boss.data()->score);
             }

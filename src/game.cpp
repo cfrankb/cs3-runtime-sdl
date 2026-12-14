@@ -85,19 +85,8 @@ namespace GamePrivate
 
     enum
     {
-        MAX_HEALTH = 200,
-        DEFAULT_HEALTH = 64,
-        DEFAULT_LIVES = 5,
-        LEVEL_BONUS = 500,
-        SCORE_LIFE = 5000,
-        MAX_LIVES = 99,
-        // powerup timers, poison and trap values moved to the valstore
-        // central authority (docs/plans/round_up_scattered_settings.md)
-        DEFAULT_PLAYER_SPEED = 3,
-        FAST_PLAYER_SPEED = 2,
-        MAX_SHIELDS = 2,
-        MAX_FACTOR = 4,
-        BARREL_TTL = 20,
+        // player/economy values moved to the valstore central authority
+        // (docs/plans/round_up_scattered_settings.md)
         AUTOKILL = -1024,
     };
 }
@@ -116,8 +105,8 @@ CGame::CGame()
     m_score = 0;
     m_gameStats = std::make_unique<CGameStats>();
     m_gameStats->set(S_SKILL, SKILL_EASY);
-    m_defaultLives = DEFAULT_LIVES;
-    m_nextLife = SCORE_LIFE;
+    m_defaultLives = getValStore(ID_DEFAULT_LIVES);
+    m_nextLife = getValStore(ID_SCORE_LIFE);
     m_lives = defaultLives();
     m_animator = std::make_unique<CAnimator>();
 }
@@ -170,7 +159,7 @@ bool CGame::fuseBarrel(const Pos &pos)
         CActor &barrel = m_monsters[i];
         if (barrel.getTTL() == CActor::NoTTL)
         {
-            barrel.setTTL(BARREL_TTL);
+            barrel.setTTL(getValStore(ID_BARREL_TTL));
             if (pos.y > 0)
                 spawnFx(FX_SFX_FLAME, pos.x, pos.y - 1);
         }
@@ -361,7 +350,7 @@ void CGame::consume()
 
     if (pu == TILES_SHIELD)
     {
-        if (m_gameStats->get(S_SHIELD) < MAX_SHIELDS)
+        if (m_gameStats->get(S_SHIELD) < static_cast<int>(getValStore(ID_MAX_SHIELDS)))
             m_gameStats->inc(S_SHIELD);
         m_events.emplace_back(EVENT_SHIELD);
     }
@@ -614,7 +603,7 @@ bool CGame::loadLevel(const GameMode mode)
     m_player.setTileID(TILES_ANNIE2); // player identity detaches from the stamp (P0)
     m_diamonds = states.hasU(MAP_GOAL) ? states.getU(MAP_GOAL) : m_map.count(TILES_DIAMOND);
     resetKeys();
-    m_health = DEFAULT_HEALTH;
+    m_health = getValStore(ID_DEFAULT_HEALTH);
     spawnMonsters();
     m_fx.clear();
     m_pendingFx.clear();    // transient: dropped on level reset, like m_fx
@@ -631,7 +620,7 @@ bool CGame::loadLevel(const GameMode mode)
  */
 void CGame::nextLevel()
 {
-    addPoints(LEVEL_BONUS + m_health);
+    addPoints(getValStore(ID_LEVEL_BONUS) + m_health);
     addPoints(m_map.states().getU(TIMEOUT) * 2);
     if (m_level != static_cast<int>(m_mapArch->size()) - 1)
     {
@@ -1285,10 +1274,13 @@ bool CGame::addHealth(const int hp, const bool silent, const bool hitRing, const
     {
         // shields mitigate normal hits only; poison bypasses them (spec P8)
         const int shields = ignoreShield ? 0
-                                         : std::min(m_gameStats->get(S_SHIELD), (int)MAX_SHIELDS);
+                                         : std::min(m_gameStats->get(S_SHIELD),
+                                                    static_cast<int>(getValStore(ID_MAX_SHIELDS)));
         // integer math: a float factor truncated with (int) cast the factor
         // itself to 0 for 1 or 2 shields, which made shields total immunity
-        const int hpToken = hp * (MAX_FACTOR - shields) * (1 + skill) / MAX_FACTOR;
+        const int maxFactor = std::max(static_cast<int>(getValStore(ID_MAX_FACTOR)),
+                                       static_cast<int>(getValStore(ID_MAX_SHIELDS)) + 1);
+        const int hpToken = hp * (maxFactor - shields) * (1 + skill) / maxFactor;
         m_health = std::max(m_health + hpToken, 0);
         if (!silent)
         {
@@ -1508,7 +1500,7 @@ void CGame::addPoints(const int points)
  */
 void CGame::addLife()
 {
-    m_lives = std::min(m_lives + 1, static_cast<int>(MAX_LIVES));
+    m_lives = std::min(m_lives + 1, static_cast<int>(getValStore(ID_MAX_LIVES)));
     playSound(SOUND_POWERUP);
 }
 
@@ -1531,7 +1523,8 @@ bool CGame::isGodMode() const
 
 int CGame::playerSpeed() const
 {
-    return m_gameStats->get(S_EXTRA_SPEED_TIMER) ? FAST_PLAYER_SPEED : DEFAULT_PLAYER_SPEED;
+    return m_gameStats->get(S_EXTRA_SPEED_TIMER) ? static_cast<int>(getValStore(ID_FAST_PLAYER_SPEED))
+                                                 : static_cast<int>(getValStore(ID_DEFAULT_PLAYER_SPEED));
 }
 
 /**
@@ -1963,7 +1956,7 @@ void CGame::setSkill(const uint8_t v)
 int CGame::calcScoreLife() const
 {
     const auto skill = m_gameStats->get(S_SKILL);
-    return SCORE_LIFE * (1 + skill);
+    return getValStore(ID_SCORE_LIFE) * (1 + skill);
 }
 
 /**
@@ -2530,7 +2523,7 @@ void CGame::destroy()
 int CGame::maxHealth() const
 {
     const auto skill = m_gameStats->get(S_SKILL);
-    return static_cast<int>(MAX_HEALTH) / (1 + 1 * skill);
+    return static_cast<int>(getValStore(ID_MAX_HEALTH)) / (1 + 1 * skill);
 }
 
 /**
