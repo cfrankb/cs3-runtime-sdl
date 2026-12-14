@@ -1361,6 +1361,33 @@ std::vector<bossSkillDef_t> g_skillDefs = {
      .frames = {},
      .firstHitFrame = -1,
      .lastHitFrame = -1},
+    // boss-phases plan M3: scatter variants of the two rows above. No
+    // hitboxFile: the landing side resolves by effectId through skillForFx
+    // (first match = the base row), so a shower meteor damages exactly like
+    // a single meteor -- the skill is the volume, not the weight. Longer
+    // telegraph because more tiles must be read by the player.
+    {.name = "METEOR_SHOWER",
+     .kind = SKILL_FX_MULTI,
+     .effectId = FX_FIRE_COLUMN,
+     .telegraphFx = -1,
+     .telegraphTtl = 24,
+     .damage = 24,
+     .baseFrame = FX_FIRE_COLUMN_BASEID,
+     .frames = {},
+     .firstHitFrame = -1,
+     .lastHitFrame = -1},
+    {.name = "ICE_STORM",
+     .kind = SKILL_FX_MULTI,
+     .effectId = FX_ICE_SPIKES,
+     .telegraphFx = -1,
+     .telegraphTtl = 24,
+     .damage = 0,
+     .freeze_on_hit = true,
+     .telegraphColor = TELEGRAPH_RED,
+     .baseFrame = FX_ICE_SPIKES_BASEID,
+     .frames = {},
+     .firstHitFrame = -1,
+     .lastHitFrame = -1},
 };
 
 const bossSkillDef_t *skillForFx(const int effectID)

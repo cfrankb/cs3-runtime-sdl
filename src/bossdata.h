@@ -153,7 +153,11 @@ enum SkillKind : uint8_t
 {
     SKILL_BULLET,
     SKILL_SPECIAL1,
-    SKILL_FX
+    SKILL_FX,
+    // boss-phases plan M3: same landing side as SKILL_FX (the strike still
+    // resolves through skillForFx(effectId)), but the cast scatters several
+    // tile targets around the player instead of one
+    SKILL_FX_MULTI
 };
 
 struct bossSkillDef_t

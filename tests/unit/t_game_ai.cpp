@@ -17,6 +17,7 @@
 */
 
 #include <algorithm>
+#include <cstdlib>
 #include <filesystem>
 #include <vector>
 
@@ -1593,6 +1594,60 @@ namespace
             if (!gatedAt1 || !castAt2)
             {
                 LOGE("skill cast: phase gate %d/%d want 1/1", gatedAt1, castAt2);
+                return false;
+            }
+        }
+
+        // --- boss-phases plan M3: SKILL_FX_MULTI scatters N staggered
+        // pending strikes around the player (N/spread mirror the
+        // GamePrivate literals in game_ai.cpp: 5 targets, +-3 tiles) ---
+        {
+            int idxMulti = -1;
+            for (size_t i = 0; i < g_skillDefs.size(); ++i)
+                if (g_skillDefs[i].kind == SKILL_FX_MULTI && g_skillDefs[i].name)
+                    idxMulti = static_cast<int>(i);
+            if (idxMulti < 0)
+            {
+                LOGE("skill cast: no SKILL_FX_MULTI registry row");
+                return false;
+            }
+            bossData_t mdata = *base;
+            mdata.skillCount = 1;
+            mdata.skills[0] = bossSkill_t{};
+            mdata.skills[0].skill = static_cast<uint8_t>(idxMulti);
+            mdata.skills[0].rate = 1;
+            resetWorld();
+            bosses.emplace_back(8, 8, &mdata);
+            bosses.back().setSpeed(1);
+            bosses.back().setState(CBoss::BossState::Chase);
+            g_game->player().move(4, 7);
+            g_game->getFx().clear();
+            g_game->manageBosses(1);
+            const auto &pending = g_game->pendingFx();
+            if (pending.size() != 5)
+            {
+                LOGE("skill cast: multi scheduled %zu, want 5", pending.size());
+                return false;
+            }
+            for (const CGame::pendingFx_t &p : pending)
+            {
+                if (p.effectId != g_skillDefs[idxMulti].effectId ||
+                    std::abs(p.tileX - 4) > 3 || std::abs(p.tileY - 7) > 3)
+                {
+                    LOGE("skill cast: multi strike off-patch at %d,%d",
+                         p.tileX, p.tileY);
+                    return false;
+                }
+            }
+            for (int i = 0; i < 64 && !g_game->pendingFx().empty(); ++i)
+                g_game->tickFx(); // all staggered leads elapse
+            int fxCount = 0;
+            for (const fx_t &fx : g_game->getFx())
+                fxCount += fx.effectID == g_skillDefs[idxMulti].effectId;
+            g_game->getFx().clear();
+            if (fxCount != 5)
+            {
+                LOGE("skill cast: multi spawned %d fx, want 5", fxCount);
                 return false;
             }
         }

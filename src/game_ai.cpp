@@ -44,6 +44,11 @@ namespace GamePrivate
         CRUSHER_SPEED_MASK = 3,
         AUTOKILL = -1024,
         RESPAWN_SLICE = 7,
+        // boss-phases plan M3: SKILL_FX_MULTI scatter shape
+        // ponytail: literals; promote to registry row knobs if bosses want variety
+        MULTI_TARGETS = 5,
+        MULTI_SPREAD = 3,  // tile radius around the player
+        MULTI_STAGGER = 3, // extra lead ticks per extra target
         // RESPAWN_DELAY / MONSTER_TELL_LEAD / ICE_CUBE_DAMAGE live in the valstore now
     };
 }
@@ -421,20 +426,41 @@ void CGame::manageBosses(const uint32_t ticks)
                 case SKILL_SPECIAL1:
                     break; // no cast spawn — rate-gates the contact hit-test instead
                 case SKILL_FX:
+                case SKILL_FX_MULTI:
+                {
                     // warn first: severity-colored tile hint (RED damage >=
                     // TELEGRAPH_RED_DAMAGE) for the row's telegraphTtl, then
                     // the strike lands where he stands (tickFx spawns);
                     // telegraphTtl 0 = legacy immediate spawn, no warning
-                    if (sk.telegraphTtl > 0)
-                        scheduleFx(sk.effectId, player.x(), player.y(), sk.telegraphTtl,
-                                   sk.telegraphColor ? sk.telegraphColor : telegraphColorFor(sk.damage),
-                                   static_cast<int>(bi));
-                    else
-                        spawnFx(sk.effectId, player.x(), player.y());
-                    if (sk.telegraphFx >= 0)
-                        spawnFx(sk.telegraphFx, player.x(), player.y());
+                    // boss-phases plan M3: MULTI scatters N rng-offset tiles
+                    // around the player with staggered leads (a pattern the
+                    // player walks out of, not one tile to flee)
+                    const int casts = sk.kind == SKILL_FX_MULTI ? MULTI_TARGETS : 1;
+                    const int color = sk.telegraphColor ? sk.telegraphColor
+                                                        : telegraphColorFor(sk.damage);
+                    for (int c = 0; c < casts; ++c)
+                    {
+                        int tx = player.x();
+                        int ty = player.y();
+                        if (casts > 1)
+                        {
+                            tx += rng.range(0, 2 * MULTI_SPREAD + 1) - MULTI_SPREAD;
+                            ty += rng.range(0, 2 * MULTI_SPREAD + 1) - MULTI_SPREAD;
+                            tx = std::clamp(tx, 0, m_map.width() - 1);
+                            ty = std::clamp(ty, 0, m_map.height() - 1);
+                        }
+                        if (sk.telegraphTtl > 0)
+                            scheduleFx(sk.effectId, tx, ty,
+                                       sk.telegraphTtl + c * MULTI_STAGGER,
+                                       color, static_cast<int>(bi));
+                        else
+                            spawnFx(sk.effectId, tx, ty);
+                        if (sk.telegraphFx >= 0)
+                            spawnFx(sk.telegraphFx, tx, ty);
+                    }
                     playSound(bd->attack_sound);
                     break;
+                }
                 }
             }
             handleBossPath(boss);

@@ -127,6 +127,15 @@ Cheapest skills: no new fx, no new code path beyond multi-tile targeting.
 
 Exit: `ctest -R "bossdata|fx|game_ai"` green.
 
+**STATUS: SHIPPED 2026-12-14** — `SKILL_FX_MULTI` kind + `METEOR_SHOWER` /
+`ICE_STORM` registry rows (longer ttl 24, no own hitboxFile: landings
+resolve through `skillForFx(effectId)` to the base rows). Cast loop casts
+5 scatter targets (+-3 tiles, clamped to map, staggered +3 ticks;
+literals in `GamePrivate`, `ponytail:` knob-promotion comment). Test:
+`testBossSkillCast` multi case asserts 5 pending in the scatter patch and
+5 fx instances after draining. ini tokens resolve by name — no parser
+change. No serialized-state change: no version bump. Full ctest green.
+
 ## Milestone 4 — TELEPORT
 
 New skill kind (`SKILL_TELEPORT`) — it moves the boss, not a tile fx.
