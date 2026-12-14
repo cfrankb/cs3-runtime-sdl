@@ -1652,6 +1652,94 @@ namespace
             }
         }
 
+        // --- boss-phases plan M4: TELEPORT tell -> jump beside player ---
+        {
+            int idxTp = -1;
+            for (size_t i = 0; i < g_skillDefs.size(); ++i)
+                if (g_skillDefs[i].kind == SKILL_TELEPORT)
+                    idxTp = static_cast<int>(i);
+            if (idxTp < 0)
+            {
+                LOGE("skill cast: no SKILL_TELEPORT registry row");
+                return false;
+            }
+            bossData_t tdata = *base;
+            tdata.hitbox.width = 2;  // 1-tile footprint: candidates stay open
+            tdata.hitbox.height = 2;
+            tdata.skillCount = 1;
+            tdata.skills[0] = bossSkill_t{};
+            tdata.skills[0].skill = static_cast<uint8_t>(idxTp);
+            tdata.skills[0].rate = 1;
+            resetWorld();
+            CMap &map = CGame::getMap();
+            // wall row between boss and player: the walk-chase parks at the
+            // wall, so contact hits never land and the only position change
+            // after the cast is the jump itself
+            for (int x = 0; x < MAP_SIZE; ++x)
+                map.set(x, 8, TILES_STOP);
+            bosses.emplace_back(8, 8, &tdata); // world tile (4,4)
+            CBoss &tb = bosses.back();
+            tb.setSpeed(4); // manageBosses action gates to every 4th tick
+            tb.setState(CBoss::BossState::Chase);
+            g_game->player().move(4, 10); // 6 tiles: within distance_pursuit
+            g_game->getFx().clear();
+            g_game->manageBosses(4); // first action tick: casts the tell
+            if (g_game->pendingFx().size() != 1 ||
+                g_game->pendingFx()[0].effectId != CGame::TELEPORT_TELL ||
+                g_game->pendingFx()[0].glowCaster != 0)
+            {
+                LOGE("skill cast: teleport tell has %zu entries",
+                     g_game->pendingFx().size());
+                return false;
+            }
+            g_game->tickFx(); // counts down; tickFx never consumes sentinels
+            bool fired = false;
+            for (int t = 5; t < 120 && !fired; ++t)
+            {
+                g_game->manageBosses(t);
+                fired = true; // consumption by the manageBosses sweep is the
+                for (const CGame::pendingFx_t &p : g_game->pendingFx())
+                    fired = fired && p.effectId != CGame::TELEPORT_TELL;
+                if (!fired)
+                    g_game->tickFx();
+            }
+            if (!fired)
+            {
+                LOGE("skill cast: teleport never fired");
+                return false;
+            }
+            const Pos np = tb.worldPos();
+            const Pos pp = g_game->playerConst().pos();
+            if (std::abs(np.x - pp.x) > 1 || std::abs(np.y - pp.y) > 1)
+            {
+                LOGE("skill cast: teleport landed %d,%d want adjacent to %d,%d",
+                     np.x, np.y, pp.x, pp.y);
+                return false;
+            }
+            for (int ty = np.y; ty < np.y + (tdata.hitbox.height + 1) / 2; ++ty)
+                for (int tx = np.x; tx < np.x + (tdata.hitbox.width + 1) / 2; ++tx)
+                    if (!map.isValid(tx, ty) ||
+                        tb.isSolid(Pos{static_cast<int16_t>(tx),
+                                       static_cast<int16_t>(ty)}) ||
+                        (tx == pp.x && ty == pp.y))
+                    {
+                        LOGE("skill cast: teleport landed on blocked tile %d,%d",
+                             tx, ty);
+                        return false;
+                    }
+            // smoke cue at both jump ends; arrival marker on the landed tile
+            int smoke = 0;
+            for (const fx_t &fx : g_game->getFx())
+                smoke += fx.effectID == FX_SMOKE_BOMB && fx.ox == np.x &&
+                         fx.oy == np.y;
+            g_game->getFx().clear();
+            if (smoke != 1)
+            {
+                LOGE("skill cast: teleport arrival smoke %d, want 1", smoke);
+                return false;
+            }
+        }
+
         // --- BULLET slot: casts through handleBossBullet. ---
         bossData_t bdata = *base;
         bdata.distance_attack = 1;

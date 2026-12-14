@@ -157,7 +157,10 @@ enum SkillKind : uint8_t
     // boss-phases plan M3: same landing side as SKILL_FX (the strike still
     // resolves through skillForFx(effectId)), but the cast scatters several
     // tile targets around the player instead of one
-    SKILL_FX_MULTI
+    SKILL_FX_MULTI,
+    // boss-phases plan M4: moves the boss itself (jump next to the player
+    // after a caster-glow tell); no fx payload, no tile strike
+    SKILL_TELEPORT
 };
 
 struct bossSkillDef_t

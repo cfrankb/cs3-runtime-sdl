@@ -1388,6 +1388,13 @@ std::vector<bossSkillDef_t> g_skillDefs = {
      .frames = {},
      .firstHitFrame = -1,
      .lastHitFrame = -1},
+    // boss-phases plan M4: kind marker; the cast is a boss move, no fx
+    // payload (the jump cue fx are hard-wired in game_ai)
+    {.name = "TELEPORT",
+     .kind = SKILL_TELEPORT,
+     .frames = {},
+     .firstHitFrame = -1,
+     .lastHitFrame = -1},
 };
 
 const bossSkillDef_t *skillForFx(const int effectID)

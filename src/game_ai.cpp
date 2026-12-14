@@ -49,6 +49,7 @@ namespace GamePrivate
         MULTI_TARGETS = 5,
         MULTI_SPREAD = 3,  // tile radius around the player
         MULTI_STAGGER = 3, // extra lead ticks per extra target
+        TELEPORT_LEAD = 30, // plan M4: teleport tell length (ticks)
         // RESPAWN_DELAY / MONSTER_TELL_LEAD / ICE_CUBE_DAMAGE live in the valstore now
     };
 }
@@ -271,6 +272,53 @@ static const bossSkill_t *special1Slot(const bossData_t *bd)
     return nullptr;
 }
 
+// boss-phases plan M4: jump the boss onto a free tile adjacent to the
+// player. Free = every tile the boss's hitbox footprint would cover is
+// in-map, not solid and not the player's own tile. No candidate = no
+// jump (the spent tell just fizzles). Smoke cue at both ends.
+// ponytail: NORMAL-mode footprint (hitbox at anchor) only; WALKBOX_*
+// margins are not re-checked at the destination.
+void CGame::teleportBoss(CBoss &boss)
+{
+    const Pos ppos = m_player.pos();
+    const int tw = (boss.hitbox().width + 1) / 2;  // footprint in tiles
+    const int th = (boss.hitbox().height + 1) / 2;
+    std::vector<Pos> cands;
+    for (int dy = -1; dy <= 1; ++dy)
+    {
+        for (int dx = -1; dx <= 1; ++dx)
+        {
+            const int ax = ppos.x + dx;
+            const int ay = ppos.y + dy;
+            bool ok = true;
+            for (int ty = ay; ty < ay + th && ok; ++ty)
+            {
+                for (int tx = ax; tx < ax + tw; ++tx)
+                {
+                    const Pos t{static_cast<int16_t>(tx), static_cast<int16_t>(ty)};
+                    if (!m_map.isValid(tx, ty) || t == ppos || boss.isSolid(t))
+                    {
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            if (ok)
+                cands.push_back(Pos{static_cast<int16_t>(ax), static_cast<int16_t>(ay)});
+        }
+    }
+    if (cands.empty())
+        return;
+    const Pos &c =
+        cands[static_cast<size_t>(getRandom().range(0, static_cast<int>(cands.size())))];
+    const Pos old = boss.worldPos();
+    const int16_t gran = boss.getGranularFactor();
+    boss.move(static_cast<int16_t>(c.x * gran), static_cast<int16_t>(c.y * gran));
+    // departure + arrival cue (renderer blue deferred: plan notes 4)
+    spawnFx(FX_SMOKE_BOMB, old.x, old.y);
+    spawnFx(FX_SMOKE_BOMB, c.x, c.y);
+}
+
 void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
 {
     int playerDamage = 0;
@@ -360,6 +408,23 @@ void CGame::manageBosses(const uint32_t ticks)
     for (size_t bi = 0; bi < m_bosses.size(); ++bi)
     {
         auto &boss = m_bosses[bi];
+        // boss-phases plan M4: teleport tell fire/drop. Runs ahead of the
+        // Hidden/Death skips so a hiding or dying boss spends its tell
+        // instead of parking the sentinel forever.
+        for (size_t k = 0; k < m_pendingFx.size(); ++k)
+        {
+            if (m_pendingFx[k].effectId != TELEPORT_TELL ||
+                m_pendingFx[k].glowCaster != static_cast<int16_t>(bi))
+                continue;
+            const bool out = boss.state() == CBoss::BossState::Hidden ||
+                             boss.state() == CBoss::BossState::Death;
+            if (!out && m_pendingFx[k].ticks > 0)
+                break; // tell still running
+            m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(k));
+            if (!out)
+                teleportBoss(boss);
+            break;
+        }
         if (boss.state() == CBoss::BossState::Hidden)
             continue;
 
@@ -458,6 +523,22 @@ void CGame::manageBosses(const uint32_t ticks)
                         if (sk.telegraphFx >= 0)
                             spawnFx(sk.telegraphFx, tx, ty);
                     }
+                    playSound(bd->attack_sound);
+                    break;
+                }
+                case SKILL_TELEPORT:
+                {
+                    // plan M4: one tell in flight per boss (no re-cast while
+                    // one is pending); it fires in the loop head above,
+                    // where the destination pick gets the tick-seeded rng
+                    bool armed = false;
+                    for (const pendingFx_t &p : m_pendingFx)
+                        armed = armed || (p.effectId == TELEPORT_TELL &&
+                                          p.glowCaster == static_cast<int16_t>(bi));
+                    if (!armed)
+                        m_pendingFx.push_back(pendingFx_t{TELEPORT_TELL, -1, -1,
+                                                          TELEPORT_LEAD, TELEGRAPH_YELLOW,
+                                                          static_cast<int16_t>(bi)});
                     playSound(bd->attack_sound);
                     break;
                 }

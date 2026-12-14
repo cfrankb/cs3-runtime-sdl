@@ -1763,7 +1763,14 @@ bool CGame::read(IFile &sfile)
         _R(&p.glowCaster, sizeof(p.glowCaster));
         if (p.ticks <= 0)
             continue; // tickFx counts down before testing; 0 never expires
-        if (p.glowCaster < -1 || p.glowCaster >= static_cast<int16_t>(m_bosses.size()))
+        if (p.effectId == TELEPORT_TELL)
+        {
+            // AI sentinel: fires by boss-list index; a caster the save
+            // no longer carries means nothing to teleport -- drop it
+            if (p.glowCaster < 0 || p.glowCaster >= static_cast<int16_t>(m_bosses.size()))
+                continue;
+        }
+        else if (p.glowCaster < -1 || p.glowCaster >= static_cast<int16_t>(m_bosses.size()))
             p.glowCaster = -1; // caster must survive with the boss list above
         m_pendingFx.push_back(p);
     }
@@ -2255,14 +2262,21 @@ void CGame::tickFx()
     // pending strikes: count down, spawn the fx on expiry (hint ends, fx runs)
     for (size_t i = 0; i < m_pendingFx.size();)
     {
-        if (--m_pendingFx[i].ticks > 0)
-            ++i;
-        else
+        if (m_pendingFx[i].ticks > 0)
+            --m_pendingFx[i].ticks;
+        if (m_pendingFx[i].ticks > 0)
         {
-            if (m_pendingFx[i].effectId >= 0)
-                spawnFx(m_pendingFx[i].effectId, m_pendingFx[i].tileX, m_pendingFx[i].tileY);
-            m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(i));
+            ++i;
+            continue;
         }
+        if (m_pendingFx[i].effectId == TELEPORT_TELL)
+        {
+            ++i; // expired AI sentinel: manageBosses fires it (tick-seeded rng)
+            continue;
+        }
+        if (m_pendingFx[i].effectId >= 0)
+            spawnFx(m_pendingFx[i].effectId, m_pendingFx[i].tileX, m_pendingFx[i].tileY);
+        m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(i));
     }
     // Index-based iteration: addHealth (skill hitboxes below) and onEnd
     // callbacks can spawnFx() into m_fx; emplace_back would invalidate

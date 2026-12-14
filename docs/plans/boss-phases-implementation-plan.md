@@ -154,6 +154,22 @@ New skill kind (`SKILL_TELEPORT`) — it moves the boss, not a tile fx.
 
 Exit: `ctest -R game_ai` green.
 
+**STATUS: SHIPPED 2026-12-14** — `SKILL_TELEPORT` kind + `TELEPORT` row
+(ini token resolves by name). The tell is a `TELEPORT_TELL` (-2) sentinel
+in `pendingFx` (`tileX = -1`, `TELEGRAPH_YELLOW` caster glow per deferred
+note 4 — no blue pipeline), one in flight per boss, `TELEPORT_LEAD = 30`
+ticks. `tickFx` counts sentinels down but never consumes them; the fire
+lives in the `manageBosses` loop head (the destination pick needs the
+tick-seeded rng) and drops the tell for Hidden/Death bosses. Because it
+rides `pendingFx`, the M2 save section serializes it for free — no
+version bump; `read()` drops a sentinel whose caster index died with the
+boss list. `CGame::teleportBoss` picks rng among the 8 tiles adjacent to
+the player whose NORMAL-mode hitbox footprint is in-map, not solid and
+not the player's tile; no candidate = the tell fizzles. `FX_SMOKE_BOMB`
+marks both jump ends. Test: `testBossSkillCast` M4 case (wall-row fixture
+so walk-chase can't reach the player; asserts sentinel consumption,
+adjacency, footprint legality, arrival smoke).
+
 ## Milestone 5 — FIREWALL
 
 - Registry row `FIREWALL`, kind `SKILL_FX`-family but with a line target:
@@ -202,3 +218,60 @@ Exit: `ctest -R "fx|game_ai"` green.
   members, keeping it a one-bump plan.
 - Build/test per AGENTS.md: `cmake -B build && cmake --build build &&
   ctest --test-dir build`; `python bin/refresh.py` after adding tests.
+
+## Skipped / deferred features (with re-entry criteria)
+
+Deliberate cuts taken while shipping M1–M4 (ponytail). Each lists what
+was NOT built and the trigger that makes it worth building.
+
+1. **Phase-transition cue** (`CBoss::sustainDamage`, planned optional
+   in M2): no hurt_sound/flash/fire-and-forget fx fires when `phase()`
+   changes mid-fight. Phase flips are currently signalled only by the
+   newly-armed skills appearing. Add when: playtesting shows players
+   don't notice phase changes (e.g. emit `playSound(bd->hurt_sound)` +
+   a tell when the derived phase increments — no stored state needed,
+   compare `phase()` before/after the hp change).
+
+2. **Scatter knobs as registry row fields** (M3): `MULTI_TARGETS` (5),
+   `MULTI_SPREAD` (+-3 tiles), `MULTI_STAGGER` (+3 ticks) are literals
+   in `GamePrivate` (`src/game_ai.cpp`), shared by every
+   `SKILL_FX_MULTI` row. Add `scatterTargets/scatterSpread/scatterStagger`
+   to `bossSkillDef_t` when: two shipped bosses demonstrably want
+   different scatter shapes (e.g. Beholder wants a wide lazy storm,
+   Arachine a tight fast one).
+
+3. **Scatter target de-duplication** (M3): two rng rolls may land on
+   the same tile, stacking two strikes on one square (double damage
+   through `tickFx`, no pending-entry dedup in `scheduleFx`). Accepted:
+   the rng space (49 cells, 5 draws) makes full collisions rare and
+   "sometimes the shower doubles up" is tolerable design. Add a used-
+   tile set when: a tuning pass shows unlucky double-taps feel unfair.
+
+4. **TELEGRAPH_BLUE renderer color** (M4 ruling, 2026-12-14): the
+   charge-glow pipeline is red/yellow binary end to end
+   (`EngineSW::addGlowBlit`/`tintTelegraphTile`,
+   `EngineHW::drawGlowBlit` + the fallback `SDL_Color` rect; the
+   `FX_TARGET_MARK_*` sheet rows exist only in RED and YELLOW). The
+   original requirement sketches a *blue* charge glow for TELEPORT;
+   shipping it needs: a `TELEGRAPH_BLUE` enum append in `gamesfx.h`
+   (safe: append-only, glowColor values ride the pendingFx wire but
+   existing values do not shift), a color-mod branch in both engines'
+   glow blits, a tint/fallback branch, and either blue target-mark
+   sheet art or a documented tint-only fallback. M4 therefore tells
+   the teleport with the existing YELLOW caster flash (tell has no
+   tile marker, `tileX = -1`, so it still reads apart from RED tile
+   strikes) plus smoke fx at both ends of the jump. Add blue when:
+   a renderer milestone touches the glow pipeline anyway, or
+   yellow-caster-glow overloads the SPECIAL1 lunge tell in play.
+
+5. **Lunge-due table as sparse pairs** (M2): the save writes the whole
+   `m_bossLungeDue` u32 vector instead of the planned {boss index, due
+   tick} pairs. Costs 4 bytes per boss-list slot (most zero) instead of
+   6 per *pending* lunge. Change to pairs when: per-level boss counts
+   grow enough for the zeros to matter (they won't below ~dozens).
+
+6. **Teleport mid-tell state machine** (M4): during the teleport tell
+   the boss keeps fighting normally and the jump is instantaneous at
+   fire time; no Hidden fade-out, and a boss that dies or hides before
+   the tell expires simply loses the jump. Add a real state when:
+   designers want the boss to visibly vanish/re-materialize.
