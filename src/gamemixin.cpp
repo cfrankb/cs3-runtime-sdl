@@ -38,6 +38,8 @@
 #include "attr.h"
 #include "logger.h"
 #include "strhelper.h"
+#include "assetman.h"
+#include "valstore.h"
 #include "filemacros.h"
 #include "defaults.h"
 #include "boss.h"
@@ -155,7 +157,7 @@ void CGameMixin::mainLoop()
             }
             m_scoreRank = rankUserScore();
             m_recordScore = m_scoreRank != INVALID;
-            m_countdown = HISCORE_DELAY;
+            m_countdown = getValStore(ID_HISCORE_DELAY);
             game.setMode(CGame::MODE_HISCORES);
 #if defined(__ANDROID__)
             if (m_recordScore)
@@ -559,13 +561,21 @@ void CGameMixin::restartGame()
 
 void CGameMixin::startCountdown(int f)
 {
-    m_countdown = f * INTRO_DELAY;
+    m_countdown = f * static_cast<int>(getValStore(ID_INTRO_DELAY));
 }
 
 void CGameMixin::init(CMapArch *maparch, const int index)
 {
     if (!m_assetPreloaded)
     {
+        // valstore central authority (docs/plans/round_up_scattered_settings.md):
+        // load the settings ledger before anything reads getValStore();
+        // missing file keeps the compiled defaults
+        data_t valstore = AssetMan::read(AssetMan::getPrefix() + "valstore.json", true);
+        if (!valstore.empty())
+            loadValStore(std::string(reinterpret_cast<char *>(valstore.data()), valstore.size()));
+        else
+            LOGW("valstore: %s not found; using compiled defaults", "valstore.json");
         preloadAssets();
         m_assetPreloaded = true;
     }
@@ -1176,15 +1186,15 @@ void CGameMixin::manageCurrentEvent()
         m_currentEvent = m_game->getEvent();
         if (m_currentEvent >= MSG0)
         {
-            m_eventCountdown = MSG_COUNTDOWN_DELAY;
+            m_eventCountdown = getValStore(ID_MSG_COUNTDOWN_DELAY);
         }
         else if (m_currentEvent == EVENT_TRAP || m_currentEvent == EVENT_FREEZE)
         {
-            m_eventCountdown = TRAP_MSG_COUNTDOWN_DELAY;
+            m_eventCountdown = getValStore(ID_TRAP_MSG_COUNTDOWN_DELAY);
         }
         else if (m_currentEvent)
         {
-            m_eventCountdown = EVENT_COUNTDOWN_DELAY;
+            m_eventCountdown = getValStore(ID_EVENT_COUNTDOWN_DELAY);
         }
     }
     else

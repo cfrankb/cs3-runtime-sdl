@@ -49,6 +49,7 @@
 #include "strhelper.h"
 #include "sounds.h"
 #include "assetman.h"
+#include "valstore.h"
 #include "logger.h"
 #include "attr.h"
 #include "color.h"
@@ -1217,7 +1218,7 @@ void CRuntime::handleVKEY(int x, int y)
                 saveScores();
             }
             m_game->setMode(CGame::MODE_HISCORES);
-            m_countdown = HISCORE_DELAY;
+            m_countdown = getValStore(ID_HISCORE_DELAY);
             m_input.clear();
         }
         else if (m_input.length() < MAX_NAME_LENGTH - 1)
@@ -2277,7 +2278,7 @@ bool CRuntime::manageMenu(CMenu &menu)
             {
                 m_scoresLoaded = loadScores();
             }
-            m_countdown = HISCORE_DELAY;
+            m_countdown = getValStore(ID_HISCORE_DELAY);
             game.setMode(CGame::MODE_HISCORES);
         }
         else if (item.role() == MENU_ITEM_LOAD_GAME &&

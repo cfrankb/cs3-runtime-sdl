@@ -35,6 +35,7 @@
 #include "tilesdefs.h"
 #include "gamesfx.h"
 #include "animzdata.h"
+#include "valstore.h"
 
 namespace GamePrivate
 {
@@ -43,9 +44,8 @@ namespace GamePrivate
         ICE_CUBE_DAMAGE = 16,
         CRUSHER_SPEED_MASK = 3,
         AUTOKILL = -1024,
-        RESPAWN_DELAY = 30,
         RESPAWN_SLICE = 7,
-        MONSTER_TELL_LEAD = 8, // pre-fire YELLOW tell ticks (~1/3 s at 24 Hz)
+        // RESPAWN_DELAY / MONSTER_TELL_LEAD live in the valstore now
     };
 }
 
@@ -110,7 +110,7 @@ void CGame::manageSpawns(const uint32_t ticks)
             }
 
             --spawn.active;
-            spawn.delay = RESPAWN_DELAY;
+            spawn.delay = getValStore(ID_RESPAWN_DELAY);
 
             const TileDef &def = getTileDef(spawn.tileID);
             CActor actor(spawn.x, spawn.y, def.type, JoyAim::AIM_NONE);
@@ -467,10 +467,11 @@ void CGame::manageBosses(const uint32_t ticks)
                 // shipped tell (addendum 2026-12-13: SPECIAL1 lunges read as
                 // the emphasized yellow boss flash — no tile marker; only
                 // meteor/lightning SKILL_FX strikes get the red marker)
+                const int tellLead = static_cast<int>(getValStore(ID_MONSTER_TELL_LEAD));
                 const Pos bw = boss.worldPos(); // Full-tile position (m_x/2, m_y/2)
-                scheduleTell(bw.x, bw.y, MONSTER_TELL_LEAD, TELEGRAPH_YELLOW,
+                scheduleTell(bw.x, bw.y, tellLead, TELEGRAPH_YELLOW,
                              static_cast<int>(bi));
-                due = ticks + static_cast<uint32_t>(MONSTER_TELL_LEAD);
+                due = ticks + static_cast<uint32_t>(tellLead);
             }
             if (lunge)
             {
@@ -684,9 +685,10 @@ void CGame::handleMonsterV3(CActor &actor, const TileDef &def, const uint32_t ti
                     // pre-fire tell (combat-cues B2): rate is periodic, so
                     // pulse the shooter tile LEAD ticks ahead of the launch
                     // tick; deterministic (recorder-safe)
-                    if (def.bullet && def.rate > MONSTER_TELL_LEAD &&
-                        ticks % def.rate == static_cast<unsigned>(def.rate - MONSTER_TELL_LEAD))
-                        scheduleTell(actor.x(), actor.y(), MONSTER_TELL_LEAD,
+                    const int tellLead = static_cast<int>(getValStore(ID_MONSTER_TELL_LEAD));
+                    if (def.bullet && def.rate > tellLead &&
+                        ticks % def.rate == static_cast<unsigned>(def.rate - tellLead))
+                        scheduleTell(actor.x(), actor.y(), tellLead,
                                      TELEGRAPH_YELLOW, -1);
                     if (!def.bullet || (def.rate && ticks % def.rate != 0))
                         return;
@@ -1214,7 +1216,7 @@ bool CGame::queueRespawn(const CActor &actor)
             .tileID = actor.tileID(),
             .x = origin.x,
             .y = origin.y,
-            .delay = RESPAWN_DELAY,
+            .delay = getValStore(ID_RESPAWN_DELAY),
             .attr = actor.attr(),
             .active = active});
         LOGI("added spawn");

@@ -1,9 +1,15 @@
 # Recording a scattered setting in data/valstore.json
 
 `data/valstore.json` is the ledger of tunable engine constants (timers,
-damage values, caps). It is a catalog only — the engine does not load it
-yet. Update it whenever a constant in the plan's families is added,
-retuned, or removed.
+damage values, caps). The C++ side is `src/valstore.{h,cpp}`: `ValStoreId`
+enum + `loadValStore()/loadValStoreFromFile()/getValStore()`, pre-seeded
+with engine defaults (suite: `tests/unit/t_valstore.cpp`).
+`CGameMixin::init()` loads `data/valstore.json` before `preloadAssets()`,
+and the gameplay code (game.cpp, game_ai.cpp, gamemixin/runtime delays)
+reads `getValStore()` as the central authority; the compiled defaults are
+the fallback when the file is absent. Update the JSON whenever a constant
+in the plan's families is added, retuned, or removed — a constant missing
+from the file warns and keeps its default.
 
 Families tracked: freeze / stop-time timers, god mode, rage mode, sugar
 rush base delay, poison (damage/decay/pool), trap damage, closure and
@@ -28,5 +34,14 @@ Recipe:
    `CLOSURE_TIMER`, `EXPECTED_VERSION`) — a value change there means the
    JSON row changes too.
 
-Do not wire the JSON into the engine until a runtime-override need is
-actually specified.
+5. New setting: add the `ID_...` to the `ValStoreId` enum, the
+   `{id, name, default}` row in `g_valDefs` (src/valstore.cpp), and the
+   matching `data/valstore.json` entry. Replace the hardcoded literal at
+   its gameplay use site with `getValStore(ID_...)` (signed values go
+   through `int16_t`); the valstore default must equal the old literal so
+   behaviour without the file is unchanged.
+
+When a stored constant feeds a savegame/recorder value, the wire format
+itself is unchanged (only the number differs), so no `ENGINE_VERSION`
+bump is needed — the data-structure rule in AGENTS.md is not triggered by
+retuning.

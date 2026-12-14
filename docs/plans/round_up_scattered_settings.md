@@ -15,8 +15,9 @@ any other related settings
 
 # setting list
 
-All values live in the anonymous `enum` in `src/game.cpp` (`GamePrivate`)
-unless the source column says otherwise.
+All values are read through `getValStore()` (src/valstore.cpp `g_valDefs`
+defaults, overridable via `data/valstore.json`). The Original name / Source
+columns record where each constant lived before the valstore migration.
 
 | Setting ID | Original name | Value | Source | Description |
 |---|---|---|---|---|
@@ -64,3 +65,44 @@ example content
 
 
 update this file on demand,
+
+# api implementation
+
+|file|purpose|
+|-|-|
+|src/valstore.h| containt the ID constants and the prototype
+|src/valstore.cpp| implement the valstrore interface
+
+```c++
+static std::unsorted_map<uint16_t, uint16_t> g_valStore; // id, value
+bool loadValStoreFromFile(const std::string &filepathJson);
+bool loadValStore(const std::string &jsonData);
+uint16_t getValStore(uint16_t id);
+```
+
+issue a warning for any constant missing from `valstore.json`.
+
+# linkage
+
+wire up `loadValStore()` in `preloadAsset()`. this ensure the valStore is available immediately.
+
+replace hardcoded constants with `getValStore()` to provide a central authority.
+
+# other candidate constants
+
+please evaluate these constants for transfer
+
+```
+    DEFAULT_PLAYER_SPEED = 3,
+    FAST_PLAYER_SPEED = 2,
+    MAX_SHIELDS = 2,
+    MAX_FACTOR = 4,
+    BARREL_TTL = 20,
+    ICE_CUBE_DAMAGE = 16,    
+    MAX_HEALTH = 200,
+    DEFAULT_HEALTH = 64,
+    DEFAULT_LIVES = 5,
+    LEVEL_BONUS = 500,
+    SCORE_LIFE = 5000,
+    MAX_LIVES = 99,    
+```         

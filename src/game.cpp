@@ -51,6 +51,7 @@
 #include "layerdata.h"
 #include "animator.h"
 #include "shared/ISerial.h"
+#include "valstore.h"
 
 namespace GamePrivate
 {
@@ -90,24 +91,14 @@ namespace GamePrivate
         LEVEL_BONUS = 500,
         SCORE_LIFE = 5000,
         MAX_LIVES = 99,
-        GODMODE_TIMER = 100,
-        EXTRASPEED_TIMER = 200,
-        CLOSURE_TIMER = 7,
-        RAGE_TIMER = 150,
-        FREEZE_TIMER = 80,
-        TRAP_DAMAGE = -16,
-        POISON_DRAIN = 2,
-        POISON_INTERVAL = 6,
-        POISON_DEFAULT = 32,
-        POISON_TRAP_DAMAGE = 16,
+        // powerup timers, poison and trap values moved to the valstore
+        // central authority (docs/plans/round_up_scattered_settings.md)
         DEFAULT_PLAYER_SPEED = 3,
         FAST_PLAYER_SPEED = 2,
         MAX_SHIELDS = 2,
         MAX_FACTOR = 4,
         BARREL_TTL = 20,
         AUTOKILL = -1024,
-        TIME_FREEZE_DELAY = 120,
-        TIME_STOP_REVERB = 40, // F3: reverb re-ring cadence in freeze ticks
     };
 }
 
@@ -268,7 +259,7 @@ bool CGame::move(const JoyAim aim)
         if (!m_gameStats->get(S_TIME_FREEZE_TIMER))
         {
             const uint8_t attr = m_map.getAttr(pos.x, pos.y);
-            const uint16_t lenght = (1 + (attr & 0xf)) * TIME_FREEZE_DELAY;
+            const uint16_t lenght = (1 + (attr & 0xf)) * getValStore(ID_TIME_FREEZE_DELAY);
             m_gameStats->set(S_TIME_FREEZE_TIMER, lenght);
             // F3: the toll was only a log line; grey-out rides the freeze
             // tint in EngineHW::player2Frame
@@ -395,7 +386,7 @@ void CGame::consume()
     {
         if (!m_gameStats->get(S_GOD_MODE_TIMER))
             playSound(SOUND_POWERUP3);
-        m_gameStats->set(S_GOD_MODE_TIMER, GODMODE_TIMER);
+        m_gameStats->set(S_GOD_MODE_TIMER, getValStore(ID_GOD_MODE_TIMER));
         m_events.emplace_back(EVENT_GOD_MODE);
     }
     else if (def.flags & FLAG_EXTRA_SPEED || m_gameStats->get(S_SUGAR) == MAX_SUGAR_RUSH_LEVEL)
@@ -403,7 +394,8 @@ void CGame::consume()
         if (!m_gameStats->get(S_EXTRA_SPEED_TIMER))
             playSound(SOUND_POWERUP2);
         const int sugarLevel = std::min(m_gameStats->inc(S_SUGAR_LEVEL), (int)MAX_SUGAR_RUSH_LEVEL);
-        m_gameStats->set(S_EXTRA_SPEED_TIMER, (int)EXTRASPEED_TIMER * 1.5 * sugarLevel);
+        m_gameStats->set(S_EXTRA_SPEED_TIMER,
+                         static_cast<int>(getValStore(ID_SUGAR_RUSH_BASE_DELAY)) * 1.5 * sugarLevel);
         m_events.emplace_back(EVENT_SUGAR_RUSH);
         m_gameStats->set(S_SUGAR, 0);
     }
@@ -411,13 +403,13 @@ void CGame::consume()
     {
         if (!m_gameStats->get(S_RAGE_TIMER))
             playSound(SOUND_POWERUP3);
-        m_gameStats->set(S_RAGE_TIMER, RAGE_TIMER);
+        m_gameStats->set(S_RAGE_TIMER, getValStore(ID_RAGE_TIMER));
         m_events.emplace_back(EVENT_RAGE);
     }
 
     // poison flags are not exclusive with the powerup chain above
     if (def.flags & FLAG_POISON)
-        addPoison(POISON_DEFAULT);
+        addPoison(getValStore(ID_POISON_DEFAULT));
     if (def.flags & FLAG_ANTIPOISON)
     {
         m_gameStats->set(S_POISON, 0);
@@ -432,11 +424,11 @@ void CGame::consume()
 }
 
 // The freeze trap mechanic: the player is locked out of the input/phase clocks
-// and greyed out for FREEZE_TIMER ticks. Shared by the ATTR_FREEZE_TRAP
+// and greyed out for ID_FREEZE_TIMER ticks. Shared by the ATTR_FREEZE_TRAP
 // trigger and the ICE_SPIKE boss skill (docs/plans/archive/new_boss_skill_ice_spike.md)
 void CGame::freezePlayer()
 {
-    m_gameStats->set(S_FREEZE_TIMER, FREEZE_TIMER);
+    m_gameStats->set(S_FREEZE_TIMER, getValStore(ID_FREEZE_TIMER));
     m_events.emplace_back(EVENT_FREEZE);
     playSound(SOUND_FREEZE_SHATTER);
 }
@@ -454,7 +446,7 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     else if (attr == ATTR_TRAP)
     {
         m_events.emplace_back(EVENT_TRAP);
-        addHealth(TRAP_DAMAGE);
+        addHealth(static_cast<int16_t>(getValStore(ID_TRAP_DAMAGE)));
         // C2: trap snap + smoke (sound supplied 2026-12-06; smoke fx stays
         // per-design)
         playSound(SOUND_TRAP_SNAP);
@@ -464,7 +456,7 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     {
         // poison trap (docs/plans/archive/poison-damage-plan.md): one-shot
         // like its neighbours; addPoison queues EVENT_POISON itself
-        addPoison(POISON_TRAP_DAMAGE);
+        addPoison(getValStore(ID_POISON_TRAP_DAMAGE));
     }
     else if (RANGE(attr, PASSAGE_ATTR_MIN, PASSAGE_ATTR_MAX))
     {
@@ -713,7 +705,8 @@ void CGame::decTimers()
     // F3: while time is stopped, a bell reverb rings on a fixed cadence
     // keyed to the freeze timer (deterministic: timer-derived, no RNG)
     const int timeFrozen = m_gameStats->get(S_TIME_FREEZE_TIMER);
-    if (timeFrozen && timeFrozen % TIME_STOP_REVERB == 0)
+    const int reverbCadence = static_cast<int16_t>(getValStore(ID_TIME_STOP_REVERB));
+    if (timeFrozen && reverbCadence > 0 && timeFrozen % reverbCadence == 0)
         playSound(SOUND_TIME_STOP);
 
     // poison drain (docs/plans/poison-damage-plan.md D1): the pool is
@@ -721,11 +714,11 @@ void CGame::decTimers()
     int &poison = m_gameStats->get(S_POISON);
     if (poison > 0 && !m_gameStats->dec(S_POISON_NEXT))
     {
-        const int drain = std::min<int>(POISON_DRAIN, poison);
+        const int drain = std::min<int>(static_cast<int16_t>(getValStore(ID_POISON_DRAIN)), poison);
         poison -= drain;
         addHealth(-drain, /*silent=*/true, /*hitRing=*/false, /*ignoreShield=*/true);
         if (poison)
-            m_gameStats->set(S_POISON_NEXT, POISON_INTERVAL);
+            m_gameStats->set(S_POISON_NEXT, getValStore(ID_POISON_INTERVAL));
     }
 }
 
@@ -1328,7 +1321,7 @@ void CGame::addPoison(const int amount)
         return;
     m_gameStats->get(S_POISON) += amount;
     if (!m_gameStats->get(S_POISON_NEXT))
-        m_gameStats->set(S_POISON_NEXT, POISON_INTERVAL);
+        m_gameStats->set(S_POISON_NEXT, getValStore(ID_POISON_INTERVAL));
     m_events.emplace_back(EVENT_POISON);
 }
 
@@ -1396,7 +1389,7 @@ void CGame::checkClosure()
         else
             playSound(SOUND_DEATH);
         m_gameStats->set(S_CLOSURE, 1);
-        m_gameStats->set(S_CLOSURE_TIMER, CLOSURE_TIMER);
+        m_gameStats->set(S_CLOSURE_TIMER, getValStore(ID_CLOSURE_TIMER));
     }
 }
 
@@ -2308,8 +2301,9 @@ void CGame::manageSecretShimmer(const uint32_t /*ticks*/, const fxView_t &viewTi
     const fxData_t *glow = fxDataAt(FX_KEY_GLOW);
     if (!glow || glow->ttl == 0)
         return;
-    constexpr int HINT_SILENCE_MIN = 120; // 5 s at 24 Hz
-    constexpr int HINT_SILENCE_MAX = 600; // 25 s at 24 Hz (range() is exclusive)
+    // silence window from the valstore (5 s .. 25 s at 24 Hz; range() exclusive)
+    const int silenceMin = std::max(1, static_cast<int>(getValStore(ID_HINT_SILENCE_MIN)));
+    const int silenceMax = std::max(silenceMin + 1, static_cast<int>(getValStore(ID_HINT_SILENCE_MAX)));
     const attrMap_t &attrs = m_map.attrs();
 
     // maintenance: decrement cooldowns; an entry whose attr has no cells
@@ -2370,7 +2364,7 @@ void CGame::manageSecretShimmer(const uint32_t /*ticks*/, const fxView_t &viewTi
         }
         m_secretHints.emplace_back(
             attr, static_cast<int16_t>(
-                      getRandom().range(HINT_SILENCE_MIN, HINT_SILENCE_MAX)));
+                      getRandom().range(silenceMin, silenceMax)));
     }
 }
 
