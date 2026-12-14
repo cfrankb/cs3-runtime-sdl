@@ -1285,6 +1285,50 @@ namespace
         return true;
     }
 
+    // Bug report 2026-12-13: after a boss has died, further damage (barrel
+    // blast, ice cube) must not retrigger the hurt/death animation. A hit on
+    // the corpse (Death, or Hidden after the death anim faded it) is a pure
+    // no-op: no justDied, no state change.
+    bool testDeadBossDamage()
+    {
+        const bossData_t *all = bossFixture();
+        if (!all)
+            return true;
+        resetWorld();
+        auto &bosses = g_game->getBosses();
+        bosses.emplace_back(12, 10, &all[0]);
+        CBoss &boss = bosses.back();
+        if (!boss.sustainDamage(boss.hp() + 1))
+        {
+            LOGE("dead boss damage: first lethal hit did not report justDied");
+            return false;
+        }
+        // zero-length death seqs park straight in Hidden (setState guard)
+        const CBoss::BossState deadState = boss.state();
+        if (deadState != CBoss::BossState::Death && deadState != CBoss::BossState::Hidden)
+        {
+            LOGE("dead boss damage: state %d after lethal hit, want Death/Hidden",
+                 (int)deadState);
+            return false;
+        }
+        if (boss.sustainDamage(10) || boss.state() != deadState || boss.hp() != 0)
+        {
+            LOGE("dead boss damage: corpse hit in state %d returned justDied or moved "
+                 "state %d (hp %d)",
+                 (int)deadState, (int)boss.state(), boss.hp());
+            return false;
+        }
+        // faded corpse is immune too
+        boss.setState(CBoss::BossState::Hidden);
+        if (boss.sustainDamage(10) || boss.state() != CBoss::BossState::Hidden || boss.hp() != 0)
+        {
+            LOGE("dead boss damage: corpse hit in Hidden state revived it to state %d (hp %d)",
+                 (int)boss.state(), boss.hp());
+            return false;
+        }
+        return true;
+    }
+
     // handleBossPath: a chasing boss (path algo or fallback) closes on the player
     bool testBossPath()
     {
@@ -2118,6 +2162,7 @@ bool test_game_ai()
         {testSpawnsPlayerBlocked, "spawns blocked by player"},
         {testBossStates, "boss states"},
         {testHiddenBossBlast, "hidden boss blast"},
+        {testDeadBossDamage, "dead boss damage"},
         {testBossPath, "boss path"},
         {testBossBullet, "boss bullet"},
         {testBossHitboxContact, "boss hitbox contact"},

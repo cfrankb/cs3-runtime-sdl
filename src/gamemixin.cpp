@@ -38,7 +38,6 @@
 #include "attr.h"
 #include "logger.h"
 #include "strhelper.h"
-#include "assetman.h"
 #include "valstore.h"
 #include "filemacros.h"
 #include "defaults.h"

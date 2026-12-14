@@ -469,6 +469,14 @@ int CBoss::maxHp() const
 
 bool CBoss::sustainDamage(const int lostHP)
 {
+    // Dead-boss gate (bug report 2026-12-13: post-death barrel blast must not
+    // retrigger the hurt/death animation): a boss already dying (Death) or
+    // faded out (Hidden with 0 hp) is immune — no state change, no pain or
+    // death voice, no justDied payout for the callers. Alive-Hidden bosses
+    // keep taking blast damage (maintainer ruling 2026-11-18, t_game_ai
+    // "hidden boss blast").
+    if (m_state == Death || (m_state == Hidden && m_hp == 0))
+        return false;
     bool justDied = false;
     m_hp = std::max(m_hp - std::max(lostHP, 0), 0); // a negative lostHP must not heal past maxHp (audit 332)
     // Track A pain/death voices (combat-cues plan A3.4), now per-boss
