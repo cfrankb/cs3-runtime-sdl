@@ -47,6 +47,10 @@ Static data only; nothing serialized.
 Exit: `ctest -R bossdata` green. Ships a parse-only feature (no behavior
 change yet), safe to land alone.
 
+**STATUS: SHIPPED 2026-12-14** — `phaseMask`/`phasePct` in `bossdata.h`,
+parsing in `BossAccum::build` + `Loader::load`, assertions extended in
+`test_bossdata_skill_ini`. Full suite 138/138 green.
+
 ## Milestone 2 — Phase state, cast gating, savegame upgrade
 
 One milestone owns **all** serialized-state changes so `ENGINE_VERSION`

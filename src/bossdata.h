@@ -214,6 +214,10 @@ struct bossSkill_t
     uint8_t skill = 0; // index into g_skillDefs (generic kind entry)
     uint8_t rate = 0;  // use frequency: rng gate 0..rate (1 = often)
     bulletSpec_t bullet; // SKILL_BULLET payload (plan §1)
+    // boss-phases plan M1: bit (phase-1) set = castable in that phase;
+    // ini `phase=2,3` fills it, absent key = all phases (all bits set).
+    // Static-loaded ini data, never serialized -> no ENGINE_VERSION bump.
+    uint32_t phaseMask = 0xFFFFFFFFu;
 };
 
 struct bossData_t
@@ -275,6 +279,11 @@ struct bossData_t
     int sheet;            // sprite sheet used
     bossSkill_t skills[4];  // declared skills (plan §2); 0 slots = legacy behavior
     uint8_t skillCount = 0; // used-slot counter; skills[0..skillCount)
+    // boss-phases plan M1: `phase switch at 75%, 50%, 25%` thresholds,
+    // sorted descending at load; phaseCount switches = phaseCount+1 phases
+    // (cap 3 switches). Default: single phase. Static ini data, unsaved.
+    uint8_t phasePct[3] = {};
+    uint8_t phaseCount = 0;
 };
 
 // --- runtime state (populated by loadBossData) ---

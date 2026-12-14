@@ -543,7 +543,14 @@ bool test_bossdata_skill_ini()
             << "[Inval]\ntype 5\nhp 5\nmoving 2\n"
             << "skill BULLET rate=12\n"                       // ruling: no tile=, skipped
             << "skill BULLET rate=5 tile=TILES_BLANK\n"       // ruling: blank tile, skipped
-            << "skill BULLET rate=0 tile=TILES_FIREBALL\n";   // ruling: rate=0, skipped
+            << "skill BULLET rate=0 tile=TILES_FIREBALL\n"    // ruling: rate=0, skipped
+            << "[Phase]\ntype 6\nhp 5\nmoving 2\n"
+            << "phase switch at 50%, 25%\n"
+            << "skill METEOR rate=9 phase=2,3\n"
+            << "skill SPECIAL1 rate=5\n"                      // absent phase= = all
+            << "skill LIGHTNING_STRIKE rate=4 phase=9\n"      // out of range: clamped to 3
+            << "[PhaseCap]\ntype 7\nhp 5\nmoving 2\n"
+            << "phase switch at 25%, 150%, 75%, 50%\n";       // 150 dropped, cap 3, sorted desc
     }
 
     freeBossData();
@@ -637,6 +644,37 @@ bool test_bossdata_skill_ini()
     {
         LOGE("skill-ini: [Inval] expected invalid BULLET lines skipped, got count %d",
              i ? i->skillCount : -1);
+        ok = false;
+    }
+
+    // boss-phases plan M1: `phase=` masks + `phase switch at` thresholds
+    if (m && m->skillCount == 4 && m->skills[1].phaseMask != 0xFFFFFFFFu)
+    {
+        LOGE("skill-ini: [Multi] absent phase= mask 0x%x want all phases",
+             m->skills[1].phaseMask);
+        ok = false;
+    }
+    const bossData_t *p = getBossData(6);
+    if (!p || p->phaseCount != 2 || p->phasePct[0] != 50 || p->phasePct[1] != 25 ||
+        p->skillCount != 3)
+    {
+        LOGE("skill-ini: [Phase] phaseCount %d skillCount %d want 2/3",
+             p ? p->phaseCount : -1, p ? p->skillCount : -1);
+        ok = false;
+    }
+    else if (p->skills[0].phaseMask != 0x6u || p->skills[1].phaseMask != 0xFFFFFFFFu ||
+             p->skills[2].phaseMask != 0x4u) // 2,3 / default / 9 clamped to 3
+    {
+        LOGE("skill-ini: [Phase] masks 0x%x 0x%x 0x%x want 0x6 0xFFFFFFFF 0x4",
+             p->skills[0].phaseMask, p->skills[1].phaseMask, p->skills[2].phaseMask);
+        ok = false;
+    }
+    const bossData_t *c = getBossData(7);
+    if (!c || c->phaseCount != 3 || c->phasePct[0] != 75 || c->phasePct[1] != 50 ||
+        c->phasePct[2] != 25) // 150% dropped, 4th capped, sorted descending
+    {
+        LOGE("skill-ini: [PhaseCap] thresholds %d/%d/%d want 75/50/25",
+             c ? c->phasePct[0] : -1, c ? c->phasePct[1] : -1, c ? c->phasePct[2] : -1);
         ok = false;
     }
 
