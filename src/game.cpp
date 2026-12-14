@@ -70,13 +70,16 @@ namespace GamePrivate
     // 0x02010005: FX_KEY_GLOW sheet entry shifts the FX_SFX_* ids by one more
     // 0x02010006: combat-cues Track V FX_TARGET_MARK sheet entry shifts the
     // FX_SFX_* ids by one more (marker row is renderer-only, never spawned)
-    constexpr uint32_t ENGINE_VERSION = 0x02010008;
+    // 0x02010009: boss-phases plan M2 — CBoss wire gains initialHp (before
+    // the path block); save gets pendingFx + boss lunge-due sections after
+    // the fx block; old saves are rejected
+    constexpr uint32_t ENGINE_VERSION = 0x02010009;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common
-    // section is 11 fields >= 1 byte each; CBoss is 13 fixed bytes).
+    // section is 11 fields >= 1 byte each; CBoss is 15 fixed bytes).
     constexpr uint32_t MIN_ACTOR_RECORD = 12;
-    constexpr uint32_t MIN_BOSS_RECORD = 13;
+    constexpr uint32_t MIN_BOSS_RECORD = 15;
     Random g_randomz(12345, 0);
 
     // tile size for the spawnFx tile->pixel conversion (spec S1);
@@ -606,8 +609,8 @@ bool CGame::loadLevel(const GameMode mode)
     m_health = getValStore(ID_DEFAULT_HEALTH);
     spawnMonsters();
     m_fx.clear();
-    m_pendingFx.clear();    // transient: dropped on level reset, like m_fx
-    m_bossLungeDue.clear(); // ditto: pending told lunges die with the level
+    m_pendingFx.clear();    // dropped on level reset, like m_fx (but saved)
+    m_bossLungeDue.clear(); // ditto
     resetStats();
     m_report = currentMapReport();
 
@@ -1738,6 +1741,47 @@ bool CGame::read(IFile &sfile)
         m_fx.emplace_back(std::move(fx));
     }
 
+    // pending strikes/tells (boss-phases plan M2): mid-cast telegraphs
+    // survive save/load; a dead or bogus entry is dropped, not fatal
+    m_pendingFx.clear();
+    uint16_t pendingCount = 0;
+    _R(&pendingCount, sizeof(pendingCount));
+    if (!countWithinBudget(pendingCount, sfile.getSize() - sfile.tell(), 11))
+    {
+        LOGE("save declares %u pending fx over %ld remaining bytes; rejected",
+             pendingCount, sfile.getSize() - sfile.tell());
+        return false;
+    }
+    for (uint16_t i = 0; i < pendingCount; ++i)
+    {
+        pendingFx_t p;
+        _R(&p.effectId, sizeof(p.effectId));
+        _R(&p.tileX, sizeof(p.tileX));
+        _R(&p.tileY, sizeof(p.tileY));
+        _R(&p.ticks, sizeof(p.ticks));
+        _R(&p.glowColor, sizeof(p.glowColor));
+        _R(&p.glowCaster, sizeof(p.glowCaster));
+        if (p.ticks <= 0)
+            continue; // tickFx counts down before testing; 0 never expires
+        if (p.glowCaster < -1 || p.glowCaster >= static_cast<int16_t>(m_bosses.size()))
+            p.glowCaster = -1; // caster must survive with the boss list above
+        m_pendingFx.push_back(p);
+    }
+
+    // told-lunge due ticks (boss-phases plan M2), indexed like m_bosses
+    m_bossLungeDue.clear();
+    uint16_t lungeCount = 0;
+    _R(&lungeCount, sizeof(lungeCount));
+    if (!countWithinBudget(lungeCount, sfile.getSize() - sfile.tell(), 4))
+    {
+        LOGE("save declares %u lunge slots over %ld remaining bytes; rejected",
+             lungeCount, sfile.getSize() - sfile.tell());
+        return false;
+    }
+    m_bossLungeDue.resize(lungeCount, 0);
+    for (uint16_t i = 0; i < lungeCount; ++i)
+        _R(&m_bossLungeDue[i], sizeof(uint32_t));
+
     // clear events
     clearEvents();
     // the exit-announce flag is not serialized; on restore the level state
@@ -1853,6 +1897,24 @@ bool CGame::write(IFile &tfile)
     _W(&fxCount, sizeof(fxCount));
     for (const auto &fx : m_fx)
         _W(&fx, sizeof(fx));
+
+    // pending strikes/tells + lunge due ticks (boss-phases plan M2):
+    // field-by-field (no struct padding on the wire)
+    const uint16_t pendingCount = static_cast<uint16_t>(m_pendingFx.size());
+    _W(&pendingCount, sizeof(pendingCount));
+    for (const auto &p : m_pendingFx)
+    {
+        _W(&p.effectId, sizeof(p.effectId));
+        _W(&p.tileX, sizeof(p.tileX));
+        _W(&p.tileY, sizeof(p.tileY));
+        _W(&p.ticks, sizeof(p.ticks));
+        _W(&p.glowColor, sizeof(p.glowColor));
+        _W(&p.glowCaster, sizeof(p.glowCaster));
+    }
+    const uint16_t lungeCount = static_cast<uint16_t>(m_bossLungeDue.size());
+    _W(&lungeCount, sizeof(lungeCount));
+    for (const uint32_t due : m_bossLungeDue)
+        _W(&due, sizeof(due));
 
     // save animation state
     if (!m_animator->write(tfile))

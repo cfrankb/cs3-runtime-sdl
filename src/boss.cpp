@@ -53,6 +53,7 @@ CBoss::CBoss(const int16_t x, const int16_t y, const bossData_t *data) : m_bossD
     m_state = Patrol;
     m_framePtr = 0;
     m_hp = maxHp(); // data->hp;
+    m_initialHp = m_hp;
     setSolidOperator();
 }
 
@@ -467,6 +468,24 @@ int CBoss::maxHp() const
     return m_bossData->hp * (2 + skill) / 2; // same values as hp*(skill*0.5+1), no fp (audit 323-327)
 }
 
+int CBoss::phase() const
+{
+    // boss-phases plan M2: pure function of the hp % — bosses never heal,
+    // so the phase needs no stored state. Thresholds are descending
+    // (loadBossData sorts); count the ones the hp % has fallen to/below.
+    const int total = m_initialHp > 0 ? m_initialHp : maxHp();
+    if (m_bossData == nullptr || m_bossData->phaseCount == 0 || total <= 0)
+        return 1;
+    const int pct = m_hp * 100 / total;
+    int ph = 1;
+    for (uint8_t i = 0; i < m_bossData->phaseCount; ++i)
+    {
+        if (pct <= m_bossData->phasePct[i])
+            ++ph;
+    }
+    return ph;
+}
+
 bool CBoss::sustainDamage(const int lostHP)
 {
     // Dead-boss gate (bug report 2026-12-13: post-death barrel blast must not
@@ -640,6 +659,14 @@ bool CBoss::read(IFile &sfile)
         return false;
     }
 
+    // 0x02010009 (boss-phases plan M2): spawn hp, after the classic fields
+    // and before the variable-length path
+    m_initialHp = 0;
+    _R(&u16, DATA_SIZE);
+    m_initialHp = u16;
+    if (!checkBound(m_initialHp, MAX_HP))
+        return false;
+
     // read path
     m_path.read(sfile);
 
@@ -667,6 +694,8 @@ bool CBoss::write(IFile &tfile)
     u16 = static_cast<uint16_t>(m_speed);
     _W(&u16, DATA_SIZE);
     _W(&m_aim, sizeof(m_aim)); // uint8_t
+    u16 = static_cast<uint16_t>(m_initialHp);
+    _W(&u16, DATA_SIZE); // 0x02010009 (boss-phases plan M2)
 
     // write path
     m_path.write(tfile);

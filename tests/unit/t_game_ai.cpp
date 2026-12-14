@@ -1571,6 +1571,32 @@ namespace
         }
         data.skills[0].rate = 1;
 
+        // --- boss-phases plan M2: the slot's phaseMask gates the cast on
+        // the boss's derived phase (50% switch: full hp = phase 1) ---
+        {
+            bossData_t pdata = data; // fx slot, rate=1
+            pdata.phaseCount = 1;
+            pdata.phasePct[0] = 50;
+            pdata.skills[0].phaseMask = 0x2; // phase 2 only
+            resetWorld();
+            bosses.emplace_back(8, 8, &pdata);
+            bosses.back().setSpeed(1);
+            bosses.back().setState(CBoss::BossState::Chase);
+            g_game->player().move(4, 7);
+            g_game->manageBosses(1);
+            const bool gatedAt1 = g_game->pendingFx().empty();
+            bosses.back().setHP(bosses.back().initialHp() / 2); // pct 50 -> phase 2
+            g_game->manageBosses(2);
+            const bool castAt2 = !g_game->pendingFx().empty();
+            for (int i = 0; i < 64 && !g_game->pendingFx().empty(); ++i)
+                g_game->tickFx(); // drain the pending strike
+            if (!gatedAt1 || !castAt2)
+            {
+                LOGE("skill cast: phase gate %d/%d want 1/1", gatedAt1, castAt2);
+                return false;
+            }
+        }
+
         // --- BULLET slot: casts through handleBossBullet. ---
         bossData_t bdata = *base;
         bdata.distance_attack = 1;

@@ -98,6 +98,20 @@ mirrored `EXPECTED_VERSION` in `tests/unit/t_game.cpp`.
 
 Exit: `ctest -R "boss|game|game_ai"` green.
 
+**STATUS: SHIPPED 2026-12-14** — `m_initialHp` rides the boss wire before
+the path block (`MIN_BOSS_RECORD` 15), `CBoss::phase()`, phase-mask gates
+in the `manageBosses` cast loop, the SPECIAL1 lunge `slotArmed` check and
+`handleBossHitboxContact`. `pendingFx` (six fields, field-by-field) and
+`m_bossLungeDue` (full table, index implicit by position) save after the
+fx block; read validates via `countWithinBudget`, drops dead countdowns
+and out-of-range `glowCaster`. Transition cue skipped (optional).
+Mid-cast round-trip test lives in `test_gamemixin_savegame` (the only
+full savegame round-trip harness), covering both pending entries +
+lunge ticks. The tick-hash golden `tests/in/refs/
+trace_levels1_L12_tickhash.txt` was regenerated with `TRACE_REGEN=1` for
+the new save bytes; the human-readable tile/actor trace is byte-identical
+(zero behavior drift). Full `ctest` 138/138 green.
+
 ## Milestone 3 — Multi-cast skills: METEOR_SHOWER, ICE_STORM
 
 Cheapest skills: no new fx, no new code path beyond multi-tile targeting.

@@ -1540,6 +1540,13 @@ bool test_gamemixin_savegame()
     if (!CGame::getMap().resize(20, 25, 0, true))
         return fail("map resize");
 
+    // boss-phases plan M2: mid-cast vfx state (pending strikes/tells and
+    // told-lunge ticks) must survive the round trip
+    CGame &game = *CGame::getGame();
+    game.scheduleFx(FX_EXPLOSION, 3, 4, 7, TELEGRAPH_RED, -1);
+    game.scheduleTell(5, 6, 9, TELEGRAPH_YELLOW, -1);
+    game.bossLungeDue().assign({0u, 42u});
+
     CFileMem mem;
     if (!mem.open("savegame-test", "rw+"))
         return fail("open memory file");
@@ -1560,6 +1567,24 @@ bool test_gamemixin_savegame()
     if (rt.ticks() != 123 || rt.playerFrameOffset_() != 7 ||
         rt.healthRef_() != 8 || rt.countdown_() != 9)
         return fail("savegame fields");
+    if (game.pendingFx().size() != 2)
+        return fail("pending fx not restored");
+    const CGame::pendingFx_t &p0 = game.pendingFx()[0];
+    if (p0.effectId != FX_EXPLOSION || p0.tileX != 3 || p0.tileY != 4 ||
+        p0.ticks != 7 || p0.glowColor != TELEGRAPH_RED || p0.glowCaster != -1)
+        return fail("pending fx fields");
+    const CGame::pendingFx_t &p1 = game.pendingFx()[1];
+    if (p1.effectId != -1 || p1.tileX != 5 || p1.tileY != 6 || p1.ticks != 9 ||
+        p1.glowColor != TELEGRAPH_YELLOW)
+        return fail("tell-only entry fields");
+    if (game.bossLungeDue().size() != 2 || game.bossLungeDue()[0] != 0 ||
+        game.bossLungeDue()[1] != 42)
+        return fail("lunge due ticks");
+    // leave no vfx state behind for later tests in this binary
+    for (int i = 0; i < 64 && !game.pendingFx().empty(); ++i)
+        game.tickFx();
+    game.bossLungeDue().clear();
+    game.getFx().clear();
     return true;
 }
 

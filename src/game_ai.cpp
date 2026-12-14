@@ -282,7 +282,9 @@ void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
         auto &rng = getRandom();
         rng.setTick(ticks);
         // rate 0 = declared but never lands (rng.range degenerates at 0)
-        special1Ok = special1Rate > 0 && rng.range(0, special1Rate) == 0;
+        // plan M2: outside the slot's phase mask the contact never lands
+        special1Ok = special1Rate > 0 && rng.range(0, special1Rate) == 0 &&
+                     (s1->phaseMask & (1u << (boss.phase() - 1))) != 0;
     }
 
     //  Attack hitbox: affect all tiles it overlaps that hold the player
@@ -406,6 +408,10 @@ void CGame::manageBosses(const uint32_t ticks)
                 const bossSkill_t &slot = bd->skills[i];
                 if (slot.rate == 0 || rng.range(0, slot.rate) != 0)
                     continue; // rate 0 = declared, never cast
+                // boss-phases plan M2: the slot's phase mask must cover the
+                // boss's current phase (default mask = all phases)
+                if (!(slot.phaseMask & (1u << (boss.phase() - 1))))
+                    continue;
                 const bossSkillDef_t &sk = g_skillDefs[slot.skill];
                 switch (sk.kind)
                 {
@@ -445,8 +451,10 @@ void CGame::manageBosses(const uint32_t ticks)
             // fires MONSTER_TELL_LEAD ticks later, so every attack is
             // preceded by a clue.
             const bossSkill_t *s1 = special1Slot(bd);
+            // plan M2: the SPECIAL1 lunge obeys the slot's phase mask too
             const bool slotArmed = s1 && s1->rate > 0 &&
-                                   boss.state() != CBoss::BossState::Attack;
+                                   boss.state() != CBoss::BossState::Attack &&
+                                   (s1->phaseMask & (1u << (boss.phase() - 1)));
             bool lunge = false;
             if (slotArmed && due != 0)
             {

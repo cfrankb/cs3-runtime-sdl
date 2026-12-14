@@ -186,8 +186,8 @@ public:
     // delayed fx strike (fx-boss-skills): warn the tile first (renderer
     // paints the red telegraph placeholder from pendingFx() for `ticks` =
     // the skill row's telegraphTtl), the fx spawns when the countdown
-    // expires in tickFx(). Transient: NOT serialized -- save/load drops
-    // pending strikes, the boss just recasts.
+    // expires in tickFx(). Saved since boss-phases plan M2: a save
+    // mid-cast restores the pending strikes/tells.
     struct pendingFx_t
     {
         int16_t effectId; // -1 = tell-only entry (telegraph/glow, no strike spawns)
@@ -203,6 +203,9 @@ public:
     void scheduleTell(const int tileX, const int tileY, const int ticks,
                       const uint8_t telegraphColor, const int glowCaster);
     const std::vector<pendingFx_t> &pendingFx() const { return m_pendingFx; }
+    // pending told-lunge due ticks; public so tests can inject/inspect
+    // (same convention as getBosses())
+    std::vector<uint32_t> &bossLungeDue() { return m_bossLungeDue; }
     void tickFx();
     // B2 secret hint cadence (docs/plans/secret-hint-cadence-plan.md,
     // ruling 2026-12-09): when any cell of a secret attr (0x40-4f) group
@@ -295,10 +298,10 @@ private:
     std::vector<CActor> m_monsters;
     std::vector<CBoss> m_bosses;
     std::vector<fx_t> m_fx;
-    std::vector<pendingFx_t> m_pendingFx; // telegraph countdowns; not saved
+    std::vector<pendingFx_t> m_pendingFx; // telegraph countdowns; saved (plan M2)
     // SPECIAL1 lunge telegraph (docs/plans/special1-lunge-telegraph-plan.md
     // S1): pending told lunges keyed by boss-list index; due tick, 0 =
-    // none. Transient: NOT saved, cleared on level reset like m_pendingFx.
+    // none. Cleared on level reset; saved since boss-phases plan M2.
     uint32_t &lungeDue(const size_t i)
     {
         if (m_bossLungeDue.size() <= i)

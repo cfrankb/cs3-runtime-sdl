@@ -89,6 +89,9 @@ bool test_boss()
         {"speed", clone.speed(), boss.speed()},
         {"state", clone.state(), boss.state()},
         {"aim", clone.getAim(), boss.getAim()},
+        // plan M2 (0x02010009): spawn hp rides the wire; setHP(1234) above
+        // must not have touched it
+        {"initialHp", clone.initialHp(), boss.initialHp()},
     };
     for (const auto &c : checks)
     {
