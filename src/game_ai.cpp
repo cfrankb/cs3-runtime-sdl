@@ -50,6 +50,7 @@ namespace GamePrivate
         MULTI_SPREAD = 3,  // tile radius around the player
         MULTI_STAGGER = 3, // extra lead ticks per extra target
         TELEPORT_LEAD = 30, // plan M4: teleport tell length (ticks)
+        FIREWALL_TILES = 7  // plan M5: fire-column line length (tiles)
         // RESPAWN_DELAY / MONSTER_TELL_LEAD / ICE_CUBE_DAMAGE live in the valstore now
     };
 }
@@ -539,6 +540,40 @@ void CGame::manageBosses(const uint32_t ticks)
                         m_pendingFx.push_back(pendingFx_t{TELEPORT_TELL, -1, -1,
                                                           TELEPORT_LEAD, TELEGRAPH_YELLOW,
                                                           static_cast<int16_t>(bi)});
+                    playSound(bd->attack_sound);
+                    break;
+                }
+                case SKILL_FIREWALL:
+                {
+                    // plan M5: a wall of staggered fire columns running from
+                    // the boss toward the player along the dominant cardinal
+                    // axis; each tile telegraphs red and strikes 3 ticks
+                    // after its predecessor (the player walks out of the
+                    // line, not off one tile). Landings resolve through the
+                    // base METEOR row; CGame::burnTile scans each tile
+                    const Pos from = boss.worldPos();
+                    const int dx = player.x() - from.x;
+                    const int dy = player.y() - from.y;
+                    const int aim = std::abs(dx) >= std::abs(dy)
+                                        ? (dx < 0 ? AIM_LEFT : AIM_RIGHT)
+                                        : (dy < 0 ? AIM_UP : AIM_DOWN);
+                    const int color = sk.telegraphColor ? sk.telegraphColor
+                                                        : telegraphColorFor(sk.damage);
+                    Pos t = from;
+                    for (int c = 0; c < FIREWALL_TILES; ++c)
+                    {
+                        t = translate(t, aim);
+                        if (!m_map.isValid(t.x, t.y))
+                            break;
+                        if (sk.telegraphTtl > 0)
+                            scheduleFx(sk.effectId, t.x, t.y,
+                                       sk.telegraphTtl + c * MULTI_STAGGER,
+                                       color, static_cast<int>(bi));
+                        else
+                            spawnFx(sk.effectId, t.x, t.y);
+                        if (sk.telegraphFx >= 0)
+                            spawnFx(sk.telegraphFx, t.x, t.y);
+                    }
                     playSound(bd->attack_sound);
                     break;
                 }
@@ -1046,6 +1081,63 @@ void CGame::handleIceCube(CActor &actor)
 
     // Move one tile
     shadowActorMove(actor, aim);
+}
+
+// boss-phases plan M5: one-shot burn when a fire-column strike lands on a
+// tile. Mirrors blastRadius' per-actor branches for the single tile:
+// barrels are lit, mob monsters die, icecubes melt, bosses take the base
+// fire-column row's damage unless BOSS_FLAG_FIRE_IMMUNE. The player is
+// left to the fx hitbox pass (addHealth's invincibility window throttles
+// repeats there). Hidden/Death bosses are not skipped: sustainDamage's
+// death guard already no-ops corpse hits (blastRadius ruling).
+void CGame::burnTile(const Pos &pos)
+{
+    const bossSkillDef_t *fire = skillForFx(FX_FIRE_COLUMN);
+    if (!fire)
+        return;
+    if (m_map.isValid(pos.x, pos.y))
+    {
+        const int id = findMonsterAt(pos.x, pos.y);
+        if (id != INVALID)
+        {
+            CActor &actor = m_monsters[id];
+            const bool mob = actor.type() == TYPE_MONSTER ||
+                             actor.type() == TYPE_DRONE ||
+                             actor.type() == TYPE_VAMPLANT ||
+                             actor.type() == TYPE_MONSTERV3 ||
+                             actor.type() == TYPE_GHOST ||
+                             actor.type() == TYPE_EGG;
+            if (actor.type() == TYPE_BARREL)
+                fuseBarrel(pos); // lit fuse (blastRadius branch)
+            else if (actor.type() == TYPE_ICECUBE)
+            {
+                spawnFx(FX_SFX_EXPLOSION6, pos.x, pos.y); // melt
+                m_monsters.erase(m_monsters.begin() + id);
+                rebuildMonsterGrid();
+            }
+            else if (mob)
+            {
+                playSound(monsterVoiceFor(actor.tileID()).die);
+                spawnFx(FX_SFX_EXPLOSION0, pos.x, pos.y);
+                m_monsters.erase(m_monsters.begin() + id);
+                rebuildMonsterGrid();
+            }
+        }
+    }
+    for (auto &boss : m_bosses)
+    {
+        if (boss.data()->flags & BOSS_FLAG_FIRE_IMMUNE)
+            continue;
+        int bossDamage = 0;
+        boss.testHitbox1(m_map, [&pos](const Pos &p, const auto type) {
+            return type != BossData::HitBoxType::SPECIAL1 && p == pos;
+        },
+                         [&fire, &bossDamage](const HitResult &) {
+                             bossDamage = fire->damage; //
+                         });
+        if (bossDamage)
+            boss.sustainDamage(bossDamage);
+    }
 }
 
 void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, std::set<int, std::greater<int>> &deletedMonsters)

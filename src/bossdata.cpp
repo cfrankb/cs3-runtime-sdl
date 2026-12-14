@@ -1395,6 +1395,19 @@ std::vector<bossSkillDef_t> g_skillDefs = {
      .frames = {},
      .firstHitFrame = -1,
      .lastHitFrame = -1},
+    // boss-phases plan M5: player damage rides the base METEOR row through
+    // skillForFx(FX_FIRE_COLUMN) (this row's damage only picks the
+    // telegraph color); the tile burn scan keys on the landing fx id
+    {.name = "FIREWALL",
+     .kind = SKILL_FIREWALL,
+     .effectId = FX_FIRE_COLUMN,
+     .telegraphFx = -1,
+     .telegraphTtl = 30,
+     .damage = 24,
+     .baseFrame = FX_FIRE_COLUMN_BASEID,
+     .frames = {},
+     .firstHitFrame = -1,
+     .lastHitFrame = -1},
 };
 
 const bossSkillDef_t *skillForFx(const int effectID)

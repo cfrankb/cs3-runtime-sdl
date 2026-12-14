@@ -1740,6 +1740,101 @@ namespace
             }
         }
 
+        // --- boss-phases plan M5: FIREWALL line cast + tile burn ---
+        {
+            int idxFw = -1;
+            for (size_t i = 0; i < g_skillDefs.size(); ++i)
+                if (g_skillDefs[i].kind == SKILL_FIREWALL)
+                    idxFw = static_cast<int>(i);
+            if (idxFw < 0)
+            {
+                LOGE("skill cast: no SKILL_FIREWALL registry row");
+                return false;
+            }
+            bossData_t fdata = *base;
+            fdata.skillCount = 1;
+            fdata.skills[0] = bossSkill_t{};
+            fdata.skills[0].skill = static_cast<uint8_t>(idxFw);
+            fdata.skills[0].rate = 1;
+
+            // line geometry: 7 tiles boss->player, staggered leads
+            resetWorld();
+            bosses.emplace_back(8, 8, &fdata); // world tile (4,4)
+            CBoss &fb = bosses.back();
+            fb.setSpeed(1);
+            fb.setState(CBoss::BossState::Chase);
+            g_game->player().move(10, 4); // same row: the line runs RIGHT
+            g_game->getFx().clear();
+            g_game->manageBosses(1);
+            const auto &fw = g_game->pendingFx();
+            if (fw.size() != 7)
+            {
+                LOGE("skill cast: firewall scheduled %zu, want 7", fw.size());
+                return false;
+            }
+            const int fwTtl = g_skillDefs[static_cast<size_t>(idxFw)].telegraphTtl;
+            for (size_t c = 0; c < fw.size(); ++c)
+                if (fw[c].effectId != FX_FIRE_COLUMN || fw[c].tileX != 5 + (int)c ||
+                    fw[c].tileY != 4 || fw[c].ticks != (int16_t)(fwTtl + 3 * (int)c))
+                {
+                    LOGE("skill cast: firewall strike %zu at %d,%d ticks %d",
+                         c, fw[c].tileX, fw[c].tileY, fw[c].ticks);
+                    return false;
+                }
+            for (int i = 0; i < 128 && !g_game->pendingFx().empty(); ++i)
+                g_game->tickFx(); // all staggered strikes land
+            g_game->getFx().clear();
+
+            // a landing fire column kills the mob monster on its tile
+            resetWorld();
+            bosses.emplace_back(8, 8, &fdata);
+            CBoss &fb2 = bosses.back();
+            fb2.setSpeed(1);
+            fb2.setState(CBoss::BossState::Chase);
+            g_game->player().move(10, 4);
+            spawn(TILES_GHOST, TYPE_GHOST, 7, 4, AIM_DOWN); // on the line
+            g_game->manageBosses(1);
+            for (int i = 0; i < 128 && !g_game->pendingFx().empty(); ++i)
+                g_game->tickFx();
+            g_game->getFx().clear();
+            if (!g_game->getMonsters().empty())
+            {
+                LOGE("skill cast: firewall left %zu monsters alive",
+                     g_game->getMonsters().size());
+                return false;
+            }
+
+            // a non-immune boss standing on the line burns; the fire-immune
+            // flag (BOSS_FLAG_FIRE_IMMUNE) spares it
+            for (int trial = 0; trial < 2; ++trial)
+            {
+                resetWorld();
+                bossData_t vdata = *base;
+                vdata.skillCount = 0;
+                if (trial)
+                    vdata.flags |= BOSS_FLAG_FIRE_IMMUNE;
+                bosses.emplace_back(8, 8, &fdata);  // caster (4,4)
+                bosses.emplace_back(14, 8, &vdata); // victim (7,4)
+                CBoss &victim = bosses.back();
+                victim.setSpeed(1000000); // stand still: never acts
+                victim.setState(CBoss::BossState::Chase);
+                bosses[0].setSpeed(1);
+                bosses[0].setState(CBoss::BossState::Chase);
+                g_game->player().move(10, 4);
+                g_game->manageBosses(1);
+                for (int i = 0; i < 128 && !g_game->pendingFx().empty(); ++i)
+                    g_game->tickFx();
+                g_game->getFx().clear();
+                const bool burned = victim.hp() < victim.maxHp();
+                if (burned == (trial != 0))
+                {
+                    LOGE("skill cast: firewall boss burn trial %d wrong (%d/%d hp)",
+                         trial, victim.hp(), victim.maxHp());
+                    return false;
+                }
+            }
+        }
+
         // --- BULLET slot: casts through handleBossBullet. ---
         bossData_t bdata = *base;
         bdata.distance_attack = 1;

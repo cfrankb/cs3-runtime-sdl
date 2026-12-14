@@ -371,6 +371,9 @@ private:
     bool pushChain(const int x, const int y, const JoyAim aim);
     bool fuseBarrel(const Pos &pos);
     void blastRadius(const Pos &pos, const size_t radius, const int damage, std::set<int, std::greater<int>> &deletedMonsters);
+    // boss-phases plan M5: single-tile burn at a fire-column strike landing
+    // (monsters/bosses only; player damage rides the fx hitbox pass)
+    void burnTile(const Pos &pos);
     bool queueRespawn(const CActor &actor);
     bool queueRespawn(const int actorIndex);
 

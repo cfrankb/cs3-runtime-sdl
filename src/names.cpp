@@ -312,6 +312,7 @@ const NameValue kTiles[] = {
 
 const NameValue kFlags[] = {
     _N(FLAG_FIREBALL),
+    _N(BOSS_FLAG_FIRE_IMMUNE),
     _N(BOSS_FLAG_PROXIMITY_ATTACK),
     _N(BOSS_FLAG_ICE_DAMAGE),
 };

@@ -189,6 +189,24 @@ adjacency, footprint legality, arrival smoke).
 
 Exit: `ctest -R "fx|game_ai"` green.
 
+**STATUS: SHIPPED 2026-12-14** — `SKILL_FIREWALL` kind + `FIREWALL` row
+(`FX_FIRE_COLUMN`, row `telegraphTtl = 30`, line literal
+`FIREWALL_TILES = 7`, stagger reuses `MULTI_STAGGER = 3`). The cast runs
+the line along the dominant cardinal axis from the boss toward the
+player, one red `scheduleFx` per tile, each lead +3 ticks; the line
+breaks at the map edge. Burn ruling: the tile scan keys on the LANDING
+FX id, not the caster — `CGame::burnTile` fires from `tickFx` on every
+`FX_FIRE_COLUMN` strike (a fire column burns what stands on it, whoever
+called it; METEOR/METEOR_SHOWER landings gain the scan too, and no
+shipped content emitted fire columns before this, so no golden drift).
+`burnTile` mirrors the blastRadius per-actor branches for the single
+tile (barrels lit, mob monsters killed, icecubes melted, bosses
+`sustainDamage` unless `BOSS_FLAG_FIRE_IMMUNE` 0x00000002 — a
+`bossData_t` ini flag, no serialized member, NO version bump). Player
+damage rides the base METEOR row's fx hitbox pass unchanged. Tests: line
+geometry (7 pendings, exact tiles, staggered leads), mob kill on a line
+tile, boss burn vs. fire-immune twin trials.
+
 ## Milestone 6 — Content + docs closeout
 
 - `data/bosses/bosses.ini`: give Mr.Demon / Beholder / Arachine phase
@@ -221,7 +239,7 @@ Exit: `ctest -R "fx|game_ai"` green.
 
 ## Skipped / deferred features (with re-entry criteria)
 
-Deliberate cuts taken while shipping M1–M4 (ponytail). Each lists what
+Deliberate cuts taken while shipping M1–M5 (ponytail). Each lists what
 was NOT built and the trigger that makes it worth building.
 
 1. **Phase-transition cue** (`CBoss::sustainDamage`, planned optional
@@ -275,3 +293,14 @@ was NOT built and the trigger that makes it worth building.
    fire time; no Hidden fade-out, and a boss that dies or hides before
    the tell expires simply loses the jump. Add a real state when:
    designers want the boss to visibly vanish/re-materialize.
+
+7. **Firewall line and burn simplifications** (M5): the line follows
+   only the dominant CARDINAL axis (a boss northeast of the player
+   still fires a straight wall), does not stop at solid tiles, and the
+   burn scan fires ONCE at each column's landing tick — an actor that
+   walks into a live flame column afterwards is unhurt, and repeated
+   hits on a standing boss need the per-fx throttle pattern. Also note
+   `BOSS_FLAG_FIRE_IMMUNE` spares only the fire-column burn
+   (`burnTile`); barrel `blastRadius` hits still land. Add per-tick
+   burning / true 8-direction lines / solid-blocking when: firewall
+   damage-per-stand-time is tuned, or walls must split a line.

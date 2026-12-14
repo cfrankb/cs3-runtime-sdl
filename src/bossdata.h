@@ -58,6 +58,8 @@ constexpr int MAX_HITBOX_PER_FRAME = 4;
 #define BOSS_COUNT 5
 
 #define FLAG_FIREBALL 0x00000001
+// boss-phases plan M5: skip the fire-column burn scan (CGame::burnTile)
+#define BOSS_FLAG_FIRE_IMMUNE 0x00000002
 #define BOSS_FLAG_PROXIMITY_ATTACK 0x40000000
 #define BOSS_FLAG_ICE_DAMAGE 0x80000000
 
@@ -160,7 +162,10 @@ enum SkillKind : uint8_t
     SKILL_FX_MULTI,
     // boss-phases plan M4: moves the boss itself (jump next to the player
     // after a caster-glow tell); no fx payload, no tile strike
-    SKILL_TELEPORT
+    SKILL_TELEPORT,
+    // boss-phases plan M5: like SKILL_FX but the target is a line of
+    // staggered tile strikes running from the boss toward the player
+    SKILL_FIREWALL
 };
 
 struct bossSkillDef_t

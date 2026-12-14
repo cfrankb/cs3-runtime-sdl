@@ -2275,7 +2275,16 @@ void CGame::tickFx()
             continue;
         }
         if (m_pendingFx[i].effectId >= 0)
-            spawnFx(m_pendingFx[i].effectId, m_pendingFx[i].tileX, m_pendingFx[i].tileY);
+        {
+            const int fid = m_pendingFx[i].effectId;
+            const int fx_tx = m_pendingFx[i].tileX;
+            const int fx_ty = m_pendingFx[i].tileY;
+            spawnFx(fid, fx_tx, fx_ty);
+            // plan M5: a landing fire column burns the monsters and bosses
+            // standing on its tile (player damage rides the fx hitbox pass)
+            if (fid == FX_FIRE_COLUMN)
+                burnTile(Pos{static_cast<int16_t>(fx_tx), static_cast<int16_t>(fx_ty)});
+        }
         m_pendingFx.erase(m_pendingFx.begin() + static_cast<ptrdiff_t>(i));
     }
     // Index-based iteration: addHealth (skill hitboxes below) and onEnd
