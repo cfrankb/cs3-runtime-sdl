@@ -415,13 +415,14 @@ void CGame::consume()
     manageTrigger(x, y, attr); // clears the cell attr
 }
 
-// The freeze trap mechanic: the player is locked out of the input/phase clocks
-// and greyed out for ID_FREEZE_TIMER ticks. Shared by the ATTR_FREEZE_TRAP
-// trigger and the ICE_SPIKE boss skill (docs/plans/archive/new_boss_skill_ice_spike.md)
+// The freeze mechanic: the player is locked out of the input/phase clocks and
+// greyed out for ID_FREEZE_TIMER ticks. Shared by the ATTR_FREEZE_TRAP
+// trigger and the ICE_SPIKE boss skill (docs/plans/archive/new_boss_skill_ice_spike.md).
+// The EVENT_FREEZE banner is the trap's own dialect (docs/bugs/resolved/bug_ice_spike.md):
+// the skill freezes silently, so the caller emits it.
 void CGame::freezePlayer()
 {
     m_gameStats->set(S_FREEZE_TIMER, getValStore(ID_FREEZE_TIMER));
-    m_events.emplace_back(EVENT_FREEZE);
     playSound(SOUND_FREEZE_SHATTER);
 }
 
@@ -431,8 +432,10 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
     if (attr == ATTR_FREEZE_TRAP)
     {
         // C2: freeze-shatter (sound rides freezePlayer) + spikes (fx stays
-        // the per-design ice-cube dialect)
+        // the per-design ice-cube dialect); the banner is the trap's own
+        // dialect (bug_ice_spike: the boss skill must not claim it)
         freezePlayer();
+        m_events.emplace_back(EVENT_FREEZE);
         spawnFx(FX_ICE_SPIKES, x, y);
     }
     else if (attr == ATTR_TRAP)

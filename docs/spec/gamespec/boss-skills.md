@@ -28,7 +28,7 @@ damage/boxes/freeze: a clone is volume, not weight).
 | `effectId` | damaging Fx id (index into `g_fxData`) for the `SKILL_FX`-family kinds; may be shared by several rows (§1 first-match rule) |
 | `telegraphFx` / `telegraphTtl` | warning Fx id, `-1` = none; warning lead (ticks) before the strike spawns, `0` = cast is instant |
 | `damage` | hp dealt to player per collision registration; `0` = status-only strike (never hurts) |
-| `freeze_on_hit` | `true`: a landing hit also runs the freeze trap mechanic (`CGame::freezePlayer`: `S_FREEZE_TIMER` + `EVENT_FREEZE` + `SOUND_FREEZE_SHATTER`); a dodged strike never freezes. `isFrozen()` throttles the repeat while the boxes keep overlapping |
+| `freeze_on_hit` | `true`: a landing hit also runs the freeze mechanic (`CGame::freezePlayer`: `S_FREEZE_TIMER` + `SOUND_FREEZE_SHATTER`), silently — no `EVENT_FREEZE` banner, that is the `ATTR_FREEZE_TRAP` trigger's own dialect (`docs/bugs/resolved/bug_ice_spike.md`); a dodged strike never freezes. `isFrozen()` throttles the repeat while the boxes keep overlapping |
 | `telegraphColor` | declared tell severity (`TelegraphColor`); `TELEGRAPH_NONE` = derive from `damage` via `telegraphColorFor()` — a damage-free strike must declare `TELEGRAPH_RED` to keep the tile marker |
 | `baseFrame` | fx-sheet frameID of the hitbox run's first frame |
 | `hitboxFile` | hitbox JSON filename under `<fxDir>/`; `nullptr` = no file-authored boxes |

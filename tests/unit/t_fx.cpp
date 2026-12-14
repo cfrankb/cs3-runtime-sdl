@@ -242,9 +242,17 @@ bool test_fx_skill_hit()
     tick(1); // timer 2 -> frame 2: first box tick registers the hit
     if (!checkEq(g_game->health(), hp0 - 10, "hit frame damage"))
         return false;
-    // ICE_SPIKE dialect: the connect runs the freeze trap mechanic
+    // ICE_SPIKE dialect: the connect runs the freeze mechanic silently
+    // (bug_ice_spike: no EVENT_FREEZE banner, that is the trap's own dialect)
     if (!checkEq(g_game->isFrozen(), true, "hit freezes the player"))
         return false;
+    {
+        bool banner = false;
+        for (int ev = g_game->getEvent(); ev != EVENT_NONE; ev = g_game->getEvent())
+            banner = banner || ev == EVENT_FREEZE;
+        if (!checkEq(banner, false, "skill strike triggers no FREEZE TRAP event"))
+            return false;
+    }
 
     // damage-free variant (the shipped ICE_SPIKE row): the connect freezes and
     // costs no HP; a frozen player is not re-frozen every overlapping frame
@@ -260,10 +268,12 @@ bool test_fx_skill_hit()
         return false;
     if (!checkEq(g_game->isFrozen(), true, "status-only strike freezes"))
         return false;
-    int freezes = 0;
-    for (int ev = g_game->getEvent(); ev != EVENT_NONE; ev = g_game->getEvent())
-        freezes += ev == EVENT_FREEZE;
-    if (!checkEq(freezes, 1, "strike freezes exactly once"))
+    // frame 3 overlaps again: seed a long freeze so a repeat freezePlayer()
+    // call would show up as the timer resetting to ID_FREEZE_TIMER
+    g_game->stats().set(S_FREEZE_TIMER, 1000);
+    tick(1);
+    if (!checkEq(g_game->stats().get(S_FREEZE_TIMER), 1000,
+                 "strike freezes exactly once"))
         return false;
     g_skillDefs[static_cast<size_t>(regIdx)].damage = 10;
 
