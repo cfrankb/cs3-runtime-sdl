@@ -13,6 +13,9 @@ lines. Three kinds:
 | `SKILL_BULLET` | boss projectile attack; slot is self-contained (`tile=` mandatory + optional `algo=`/`sound=`/`ttl=`) |
 | `SKILL_SPECIAL1` | rate-gating boss contact damage only |
 | `SKILL_FX` | new tile-targeted animated attack (this recipe) |
+| `SKILL_FX_MULTI` | the `SKILL_FX` cast scattered over N rng-offset tiles around the player (§6) |
+| `SKILL_FIREWALL` | a cardinal line of staggered strikes from boss toward player (§6) |
+| `SKILL_TELEPORT` | moves the boss itself (tell sentinel + jump), no tile strike (§6) |
 
 The registry is static loaded data, **not** serialized state: no
 `ENGINE_VERSION` bump needed (AGENTS.md rule applies to `CActor`/`CMap`/
@@ -115,8 +118,9 @@ Set on the registry row; consumed by `CGame::manageBosses` (Chase branch,
   cast time (use an existing fx like `FX_SMOKE_BOMB` as a stand-in marker).
 - `playSound(bd->attack_sound)` fires with the cast — give the boss a real
   `attack_sound` in the ini, not just `SOUND_NONE`.
-- Pending strikes are transient CGame state: save/load drops them, the boss
-  just recasts. Do not serialize them.
+- Pending strikes live in `m_pendingFx`, a serialized save section since
+  boss-phases M2: a strike in flight survives save/load (load-time
+  sanitize drops `ticks <= 0` and dead-caster teleport sentinels).
 - `freeze_on_hit`: a connecting hitbox also runs the freeze trap mechanic
   (`CGame::freezePlayer`, shared with `ATTR_FREEZE_TRAP`). Only a connect
   freezes; a dodged strike is free. `isFrozen()` throttles the repeat while the
@@ -155,6 +159,10 @@ Notes:
   `BOSS_FLAG_PROXIMITY_ATTACK` lunge is gated by the `SPECIAL1` slot rate,
   never by bullet data).
 - Bosses with no `skill` lines have no cast attacks.
+- Optional `phase=N[,N…]` on any skill line restricts it to those phases
+  (1-based); `phase switch at 50%, 25%` is one boss-level line of
+  hp-percentage thresholds (max 3, sorted descending at load). Phase is
+  derived from hp, never stored — see spec §2a.
 
 ## 5. Verify
 
@@ -168,6 +176,37 @@ Mechanism coverage exists (`test_bossdata_skill_ini`,
 data addition (new row + JSON + ini lines) needs no new test. Add/extend one
 only if you change loader or combat logic. Then run the game and watch: hint
 tile appears, sound fires, fx lands, damage only during the authored frames.
+
+## 6. Pattern kinds: multi-tile / line / self-move (boss-phases M3–M5)
+
+All three reuse the same `scheduleFx(effectId, tileX, tileY, ticks, color,
+glowCaster)` pending machinery — a pattern skill is just *several* pending
+entries with staggered leads; the cast-loop switch in `manageBosses` is the
+only per-kind code (`src/game_ai.cpp`, literals in `GamePrivate`):
+
+- **Scatter** (`SKILL_FX_MULTI`, `METEOR_SHOWER` / `ICE_STORM`): one
+  `scheduleFx` per rng-offset tile around the player, lead += `c *
+  MULTI_STAGGER`. Clone rows carry **no hitboxes and no unique fx id** —
+  landings resolve through `skillForFx(effectId)` to the base row, so the
+  clone is volume, not weight. Give clones a row `damage` only to steer the
+  telegraph color.
+- **Line** (`SKILL_FIREWALL`): step `CGame::translate(t, aim)` from the
+  boss's `worldPos()` toward the player along the dominant cardinal axis,
+  one staggered pending entry per tile, break when `!m_map.isValid`. The
+  landing side effect is keyed on the **fx id at landing**, not the caster:
+  every `FX_FIRE_COLUMN` strike runs `CGame::burnTile` (monsters/bosses on
+  the tile, `BOSS_FLAG_FIRE_IMMUNE` spares bosses, player rides the fx
+  hitbox pass). Any new consumer of a shared fx id inherits that behavior —
+  check `burnTile` before adding fire-column producers.
+- **Self-move** (`SKILL_TELEPORT`): pushes a `TELEPORT_TELL` (-2) sentinel
+  into `pendingFx` (tell data rides the M2 save section — no new wire
+  field); `tickFx` counts sentinels down but never consumes them, the
+  `manageBosses` boss-loop-head sweep fires the jump (rng needs the
+  tick-seeded path). Test drains must expect sentinel consumption there,
+  or `resetWorld()`'s pending drain spins.
+
+Casters in tests need `setSpeed(1)` (the `ticks % speed` gate skips the
+whole cast loop) and a target within `distance_pursuit`.
 
 ## Checklist
 

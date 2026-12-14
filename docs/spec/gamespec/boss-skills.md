@@ -4,22 +4,28 @@ Status: **Implemented** (2026-11-21, plan
 `docs/plans/archive/fx-boss-skills-plan.md`,
 steps 1-6; telegraph art deferred to
 [`docs/plans/telegraph-art-task.md`](../plans/telegraph-art-task.md)).
+Phases and the four pattern skills shipped 2026-12-14
+(`docs/plans/archive/boss-phases-implementation-plan.md`).
 
 Extract: a named skill is a registry row; a boss declares up to four
-`skill NAME rate=N` slots; the Chase-branch cast trigger rolls each slot
-against its rate; `SKILL_FX` strikes damage via authored hitboxes.
+`skill NAME rate=N [phase=…]` slots; the Chase-branch cast trigger rolls
+each slot against its rate inside the boss's hp-derived phase gate;
+`SKILL_FX` strikes damage via authored hitboxes.
 
 ## 1. Registry — `g_skillDefs` (`src/bossdata.h`)
 
 Hand-authored `std::vector<bossSkillDef_t>`; rows are looked up by ini token
-(`resolveSkill` scan by `name`) and by damaging effect (`skillForFx`, a
-1:1 fx<->skill scan by `effectId`, `nullptr` when no skill owns the fx).
+(`resolveSkill` scan by `name`) and by damaging effect (`skillForFx`, an
+fx->skill scan by `effectId`, `nullptr` when no skill owns the fx; **the
+first matching row wins** — pattern clones that share a base row's
+`effectId` carry no hitboxes, so every landing resolves to the base row's
+damage/boxes/freeze: a clone is volume, not weight).
 
 | field | meaning |
 |-------|---------|
-| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE` |
-| `kind` | `SKILL_BULLET` / `SKILL_SPECIAL1` / `SKILL_FX` |
-| `effectId` | `SKILL_FX`: damaging Fx id (index into `g_fxData`) |
+| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE`, `METEOR_SHOWER`, `ICE_STORM`, `TELEPORT`, `FIREWALL` |
+| `kind` | `SKILL_BULLET` / `SKILL_SPECIAL1` / `SKILL_FX` / `SKILL_FX_MULTI` / `SKILL_TELEPORT` / `SKILL_FIREWALL` |
+| `effectId` | damaging Fx id (index into `g_fxData`) for the `SKILL_FX`-family kinds; may be shared by several rows (§1 first-match rule) |
 | `telegraphFx` / `telegraphTtl` | warning Fx id, `-1` = none; warning lead (ticks) before the strike spawns, `0` = cast is instant |
 | `damage` | hp dealt to player per collision registration; `0` = status-only strike (never hurts) |
 | `freeze_on_hit` | `true`: a landing hit also runs the freeze trap mechanic (`CGame::freezePlayer`: `S_FREEZE_TIMER` + `EVENT_FREEZE` + `SOUND_FREEZE_SHATTER`); a dodged strike never freezes. `isFrozen()` throttles the repeat while the boxes keep overlapping |
@@ -39,7 +45,8 @@ table, **not** serialized state: no `ENGINE_VERSION` coupling.
 ## 2. Boss slots — `bossData_t::skills` (`src/bossdata.h`)
 
 `bossSkill_t { uint8_t skill /* g_skillDefs index */; uint8_t rate;
-bulletSpec_t bullet; }`, filled from repeated ini lines `skill NAME rate=N`
+bulletSpec_t bullet; uint32_t phaseMask; }`, filled from repeated ini lines
+`skill NAME rate=N [phase=P[,P…]]`
 (BULLET additionally `skill BULLET rate=N tile=T [algo=A] [sound=S]
 [ttl=T]`) into `skills[0..skillCount)` in file order. Cap 4: a 5th line
 `LOGW` + ignored. Unknown token: `LOGE` + entry skipped, counter not
@@ -50,18 +57,42 @@ declared, never fires — `rng.range` degenerates at 0; for BULLET, rate 0 is
 rejected at load instead). Bosses without `skill` lines keep
 `skillCount = 0` and cast nothing.
 
+### 2a. Phases (boss-phases plan M1/M2)
+
+`phase=N[,N…]` on a skill line sets `phaseMask` bit `N-1` (phases are
+1-based); the key is absent = castable in every phase (all bits). Boss-level
+thresholds come from one `phase switch at 75%, 50%, 25%` line: percentages
+>100 are dropped, at most 3 switches are kept, and the list is **sorted
+descending at load** into `bossData_t::phasePct/phaseCount`.
+
+The phase is *derived*, never latched: `CBoss::phase()` counts how many
+thresholds the current hp % (`m_hp * 100 / m_initialHp`, integer floor) has
+fallen to/below, +1. `m_initialHp` (hp at spawn/save-load, serialized before
+the path block) makes the percentage survive heals-of-the-soul and save
+round-trips; it was added with `ENGINE_VERSION` 0x02010009 together with the
+`pendingFx` and lunge-due save sections. A boss with no thresholds is always
+phase 1.
+
+The gate `phaseMask & (1 << (phase()-1))` is applied at exactly three
+places: the Chase-branch cast loop (§3), the `BOSS_FLAG_PROXIMITY_ATTACK`
+lunge arming (§3 SPECIAL1), and the SPECIAL1 contact-hit rate gate (§4).
+Bosses never heal, so a phase never regresses; no state machine, no extra
+serialized member beyond `m_initialHp`. `bossSkill_t`/`bossData_t` phase
+fields are static ini data — **not** serialized.
+
 ## 3. Cast trigger (`CGame::manageBosses`, Chase branch)
 
-Per slot: `rng.range(0, rate) != 0` skips (rng seeded `setTick(ticks)` per
+Per slot: slots failing the phase gate (§2a) are skipped, then
+`rng.range(0, rate) != 0` skips (rng seeded `setTick(ticks)` per
 tick; `distance_pursuit` already holds in Chase).
 
 - `SKILL_BULLET` -> `handleBossBullet(boss, slot.bullet)`: the slot's
   `tile/algo/sound/ttl` payload spawns edge-aimed from the boss hitbox.
 - `SKILL_SPECIAL1` -> no cast spawn; the slot instead rate-gates the
   contact hit-test (§4) and the `BOSS_FLAG_PROXIMITY_ATTACK` lunge: the
-  lunge fires only when a SPECIAL1 slot declares `rate > 0` (maintainer
-  ruling: the flag is about the SPECIAL1 attack sequence, never the
-  retired `bullet` line; slot-less flagged bosses never lunge).
+  lunge fires only when a phase-gated SPECIAL1 slot declares `rate > 0`
+  (maintainer ruling: the flag is about the SPECIAL1 attack sequence, never
+  the retired `bullet` line; slot-less flagged bosses never lunge).
 - `SKILL_FX` -> warn-first cast: with `telegraphTtl > 0`,
   `scheduleFx(effectId, player.x(), player.y(), telegraphTtl)` schedules the
   strike against the tile the player stands on; it spawns there
@@ -70,9 +101,28 @@ tick; `distance_pursuit` already holds in Chase).
   a placeholder for the missing marker art. `telegraphTtl == 0` = no
   warning, immediate `spawnFx` (legacy behavior). `telegraphFx >= 0`
   additionally spawns the marker fx immediately (same tile, same tick);
-  `playSound(attack_sound)` fires with the hint. Pending strikes are
-  transient CGame state: **not** serialized; save/load drops them and the
-  boss simply recasts.
+  `playSound(attack_sound)` fires with the hint.
+- `SKILL_FX_MULTI` -> same warn-first cast, scattered: 5 tiles at rng
+  offsets within +-3 tiles of the player, each lead staggered +3 ticks
+  (literals `MULTI_TARGETS/MULTI_SPREAD/MULTI_STAGGER`, `GamePrivate`).
+  A pattern the player walks out of, not one tile to flee.
+- `SKILL_FIREWALL` -> a line of `FIREWALL_TILES` (7) tiles stepping from
+  the boss toward the player along the dominant **cardinal** axis
+  (`CGame::translate`), one red tell + strike per tile, leads staggered
+  +3 ticks; the line stops at the map edge and does not stop at solids.
+- `SKILL_TELEPORT` -> no tile strike: the cast pushes a `TELEPORT_TELL`
+  (-2) sentinel entry into `pendingFx` (YELLOW caster glow, `tileX = -1`,
+  30-tick lead). `tickFx` counts sentinels down but never consumes them;
+  the `manageBosses` boss-loop-head sweep fires them (tick-seeded rng):
+  the boss jumps to a rng-picked legal player-adjacent tile — in-map,
+  `!boss.isSolid` footprint, not the player's tile — with `FX_SMOKE_BOMB`
+  at both ends; no candidate = the tell fizzles. One tell in flight per
+  boss.
+- Pending strikes (`m_pendingFx`) and armed lunges (`m_bossLungeDue`) are
+  serialized save sections (ENGINE_VERSION 0x02010009): a strike or lunge
+  in flight survives save/load. Load-time sanitize drops entries with
+  `ticks <= 0`, clamps `glowCaster` to a live boss, and drops teleport
+  sentinels whose caster died or hid.
 
 ## 4. Damage
 
@@ -89,13 +139,28 @@ tick; `distance_pursuit` already holds in Chase).
   `ICE_SPIKE` row of plan `docs/plans/archive/new_boss_skill_ice_spike.md`),
   shared with the trigger so the trap and the skill cannot drift apart. `ICE_SPIKE`
   declares `damage = 0`: the strike only immobilises, it never hurts. The
-  `effectId` link is 1:1 and fx-blind, so the trap's own `FX_ICE_SPIKES` cue
+  `effectId` link is fx-blind with first-match resolution (§1), so the
+  trap's own `FX_ICE_SPIKES` cue
   inherits the row's hitboxes — harmless here (`damage 0`, and the trap has
   already set `S_FREEZE_TIMER`, which the `isFrozen()` gate then respects).
 - **SPECIAL1 contact** (`CGame::handleBossHitboxContact(boss, ticks)`): while
-  the boss declares a `SKILL_SPECIAL1` slot, `SPECIAL1`-type contact hits land
+  the boss declares a phase-gated (§2a) `SKILL_SPECIAL1` slot, `SPECIAL1`-type
+  contact hits land
   only on ticks passing `rng.range(0, rate)` (rng re-seeded `setTick(ticks)`);
   `MAIN`/`ATTACK`/`SPECIAL2` hits and slot-less bosses are untouched.
+- **Fire-column burn** (`CGame::burnTile(pos)`, plan M5): fires from `tickFx`
+  at the landing tick of **every** `FX_FIRE_COLUMN` strike, keyed on the
+  landing fx id, not the caster — METEOR / METEOR_SHOWER / FIREWALL columns
+  all burn. It mirrors the `blastRadius` per-actor branches for the single
+  tile: barrels are lit (`fuseBarrel`), mob monsters/drones/vamplants/
+  monsterv3/ghosts/eggs die (voice + `FX_SFX_EXPLOSION0`, direct erase +
+  grid rebuild), icecubes melt, and any boss whose hitbox covers the tile
+  takes the base row's `sustainDamage` — unless it declares
+  `BOSS_FLAG_FIRE_IMMUNE` (0x00000002, ini `flags`; spares only this burn,
+  not `blastRadius`). The player is deliberately excluded: that damage
+  rides the fx hitbox pass above (`addHealth` invincibility throttles
+  repeats). The scan is one-shot at landing; standing in a live column
+  afterwards does nothing (deferred simplification).
 
 ## 5. Hitbox data — `data/fx/<NAME>.json`
 

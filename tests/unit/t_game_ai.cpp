@@ -1811,6 +1811,7 @@ namespace
                 resetWorld();
                 bossData_t vdata = *base;
                 vdata.skillCount = 0;
+                vdata.flags = 0; // the fixture boss may ship fire-immune
                 if (trial)
                     vdata.flags |= BOSS_FLAG_FIRE_IMMUNE;
                 bosses.emplace_back(8, 8, &fdata);  // caster (4,4)

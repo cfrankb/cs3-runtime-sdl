@@ -1,6 +1,6 @@
 # Brief: Boss-phase landscape (codebase map for boss phases + new boss skills)
 
-Audience: AI agents. Recall map for implementing `docs/plans/boss_phase.md`
+Audience: AI agents. Recall map for implementing `docs/plans/archive/boss_phase.md`
 (phases gated by hp %, `phase=` skill gating, teleport / meteor shower /
 ice storm / firewall). Line numbers are as of 2026-12-14; trust the
 identifiers, not the lines. Related recipe: `boss-skill-recipe.md`.
@@ -126,3 +126,25 @@ Authoritative spec: `docs/spec/gamespec/boss-skills.md`.
   `manageBosses(1)` / `tickFx()`, assert `pendingFx()` / `getFx()`;
   `test_boss` (`t_boss.cpp`) save round-trip via `CFileMem`.
 - Verify with `ctest -R "bossdata|fx|game_ai|boss"`.
+
+## Post-ship update (2026-12-14, plan M1–M6 shipped)
+
+The map above is the pre-ship survey; these lines are now superseded —
+`docs/spec/gamespec/boss-skills.md` (§1–§4, §2a) is authoritative.
+
+- Registry tokens: 9 (added `METEOR_SHOWER`, `ICE_STORM`, `TELEPORT`,
+  `FIREWALL`); kinds: `SKILL_FX_MULTI`, `SKILL_TELEPORT`, `SKILL_FIREWALL`.
+- `bossSkill_t` carries `phaseMask`; `bossData_t` carries
+  `phasePct[3]/phaseCount` (ini `phase=` / `phase switch at`).
+- The phase gate is live at three sites (cast loop, lunge arming,
+  SPECIAL1 contact), keyed `1u << (boss.phase() - 1)`.
+- `m_pendingFx` and `m_bossLungeDue` are **no longer transient** — both
+  are save sections since M2; wire record gained `initialHp u16` before
+  the path block, `MIN_BOSS_RECORD` 13 → 15, `ENGINE_VERSION`
+  0x02010009.
+- `BOSS_FLAG_FIRE_IMMUNE` (0x00000002) exists, consumed only by
+  `CGame::burnTile` (fires from `tickFx` on every `FX_FIRE_COLUMN`
+  landing — not firewall-cast-specific).
+- Teleport tells ride `pendingFx` as `TELEPORT_TELL` (-2) sentinels that
+  `tickFx` never consumes; the `manageBosses` boss-loop-head sweep fires
+  them. `resetWorld()`-style test drains spin on leaked sentinels.

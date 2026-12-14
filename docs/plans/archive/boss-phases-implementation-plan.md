@@ -1,6 +1,6 @@
 # Boss phases — implementation plan
 
-Requirements: `docs/plans/boss_phase.md`.
+Requirements: `docs/plans/archive/boss_phase.md`.
 Codebase map: `docs/briefs/boss-phase-landscape.md`.
 Spec to update at the end: `docs/spec/gamespec/boss-skills.md`
 (+ compliance hashes per AGENTS.md, only after green tests).
@@ -221,6 +221,21 @@ tile, boss burn vs. fire-immune twin trials.
   extend `docs/briefs/boss-skill-recipe.md` with a "line/multi-tile
   target" note if Milestone 5 invented one.
 - Move this plan to `docs/plans/archive` when done (AGENTS.md rule).
+
+**STATUS: SHIPPED 2026-12-14** — Mr.Demon (phase switch at 50%: METEOR
+gated to phase 1, FIREWALL + TELEPORT phase 2, `BOSS_FLAG_FIRE_IMMUNE`),
+Beholder (50%/25%: ICE_SPIKE phase 1, ICE_STORM phase 2,3, TELEPORT
+phase 3), Arachine (50%: FIREWALL phase 2); `define
+BOSS_FLAG_FIRE_IMMUNE` mirror line added (doc-only). Spec:
+`docs/spec/gamespec/boss-skills.md` gained §2a Phases, the pattern-kind
+cast bullets, the fire-column burn rule, and corrections to the two
+stale claims ("pending strikes not serialized", "1:1 fx<->skill").
+`extended-fx.md` untouched: the firewall added a consumer, not an fx
+contract change. Compliance hashes regenerated via
+`itools/gen_compliance.py` after 138/138 green; briefs updated
+(landscape post-ship section, recipe §6 + phase grammar). No trace
+golden drift from the content (no traced level crosses a threshold or
+casts a new skill).
 
 ## Sequencing / risk notes
 
