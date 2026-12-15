@@ -2,7 +2,7 @@
 
 How to test SDL-bound runtime code headlessly — no mocks, no src refactors.
 Reference implementation: `tests/unit/t_sdl_smoke.{h,cpp}` (Phase F of
-`docs/plans/coverage-round2-test-plan.md`, 2026-12-15). Empirically the
+`docs/plans/archive/coverage-round2-test-plan.md`, 2026-12-15). Empirically the
 vendored SDL3 supports the full render path under dummy drivers:
 `SDL_CreateRenderer(window, NULL)` and `SDL_RenderReadPixels` both succeed
 with `SDL_VIDEODRIVER=dummy`.

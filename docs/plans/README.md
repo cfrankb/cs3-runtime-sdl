@@ -155,25 +155,8 @@ COMPLETE; 2026-12-13 requirement addendum landed and test-pinned. Explicit
 
 ## 9. `coverage-round2-test-plan.md`
 - blob `7f88b15273ca` @ HEAD `9fcce13` (2026-12-15 Phase G gen_coverage completion)
-Phases A–E all landed with results (42.2% → 60.7% coverage).
-- Phase F executed 2026-12-15: `t_sdl_smoke` suite (5 ctest entries,
-  143/143 suite-wide green) covers parseConfig / window path / event
-  dispatch + arbitration / paint / takeScreenshot under dummy drivers;
-  `drawMenu` unreached (menu-dependent Engine paths). Delta measured by
-  the 2026-12-15 coverage run: total 66.4% → 70.4%; `runtime.cpp`
-  5.8% → 29.8%, `engine_hw.cpp` 0.0% → 5.1%. Four findings logged in the
-  plan (setWorkspace slash drop, AssetMan directory read, EngineHW font
-  throw without `data/`, GAMEPAD_REMOVED nullptr deref); authoring traps
-  live in `docs/briefs/sdl-smoke-tests.md`.
-- Phase G: all three items DONE — CI job (`.github/workflows/linux-tests.yml`,
-  ctest on every push + dispatch), checklist hygiene (deferred-file reasons
-  in `src-checklist.md`), and gen_coverage per-function output (top-40
-  "Worst uncovered functions" table via `gcov -j` JSON — gcc 16's `-f`
-  text carries no file attribution; traps in `docs/briefs/gcov-per-function.md`).
-- Exit criteria: **all met 2026-12-15** (≥55%: 70.4% total; CI job;
-  deferred-file reasons; module list; Phase F delta recorded).
-- **Action:** none — archive decision only (move to `docs/plans/archive/`
-  + in-place tombstone; pending maintainer sign-off).
+ARCHIVED 2026-12-15, now at archive/coverage-round2-test-plan.md — all exit
+criteria met (total 70.4%; CI job; Phase F delta recorded; gen_coverage landed).
 
 ## 10. `determinism_harness.md`
 - blob `5630ae9aaba1` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -346,17 +329,9 @@ pvfx `status/target-mark` as candidate replacement.
 - **Action:** asset creation + reuse decision.
 
 ## 26. `test-coverage-todo.md`
-- blob `ca5148ea9dfb` @ HEAD `9fcce13` (2026-12-15 Tier 7 completion)
-**Tiers 1–7 all complete (2026-12-15).** Tier 6: `t_sdl_smoke` (5 entries —
-dummy drivers, skip guards; findings in coverage plan §Phase F, recipe in
-`docs/briefs/sdl-smoke-tests.md`; delta measured in #9). Tier 7: CI job
-(`linux-tests.yml`) + gen_coverage per-function output (top-40 worst-
-functions table in `src-coverage.md`; traps in
-`docs/briefs/gcov-per-function.md`). State of play tracked in
-`../compliance/src-checklist.md` (86/124 verified).
-- Shares the same gate as #9 (same work seen from two docs).
-- **Action:** none — archive, or migrate to a live tracking doc in
-  compliance (maintainer's call).
+- blob `3b4cbb91cb05` @ HEAD `9fcce13` (2026-12-15 Tier 7 completion)
+ARCHIVED 2026-12-15, now at archive/test-coverage-todo.md — Tiers 1–7 all
+complete; live state tracking belongs to the compliance docs (#9 shares this move).
 
 ## 27. `traps-ini-plan.md`
 - blob `4cb5eebcd3ca` @ HEAD `1986a69` (2026-12-15 snapshot)

@@ -1,6 +1,6 @@
 # Bug reports: coverage round 2 findings
 
-Source: `docs/plans/coverage-round2-test-plan.md` phases A–E. All items below
+Source: `docs/plans/archive/coverage-round2-test-plan.md` phases A–E. All items below
 were located and reproduced by the `cs3-runtime-tests` suite; the tests pin
 the *current* behaviour and will need updating when each bug is fixed.
 Spec hash at time of writing: total coverage 60.7% (commit `7ca3301`).

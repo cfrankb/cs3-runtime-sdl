@@ -1,8 +1,8 @@
 # TODO — unit test coverage (low-hanging fruit first)
 
 Tracks adding unit tests to raise `cs3-tests` coverage of `src/`.
-State of play lives in [`../compliance/src-checklist.md`](../compliance/src-checklist.md)
-(86/124 verified) and [`../compliance/src-coverage.md`](../compliance/src-coverage.md)
+State of play lives in [`../../compliance/src-checklist.md`](../../compliance/src-checklist.md)
+(86/124 verified) and [`../../compliance/src-coverage.md`](../../compliance/src-coverage.md)
 (70.4% of 14854 gcov lines, regenerated 2026-12-15).
 Ordered by effort ascending; work top-down.
 

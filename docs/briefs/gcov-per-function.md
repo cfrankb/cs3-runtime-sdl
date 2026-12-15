@@ -2,7 +2,7 @@
 
 How to get per-function line coverage out of gcc 16's gcov for
 `docs/compliance/src-coverage.md`. Reference implementation:
-`itools/gen_coverage.py` (Phase G of `docs/plans/coverage-round2-test-plan.md`,
+`itools/gen_coverage.py` (Phase G of `docs/plans/archive/coverage-round2-test-plan.md`,
 2026-12-15).
 
 Traps hit while building it:
