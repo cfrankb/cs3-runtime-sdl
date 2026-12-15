@@ -1,11 +1,15 @@
 # SPECIAL1 Lunge Telegraph Plan — "Behold!" gets a warning
 
-Status: **M1 (S1+S2, tests §3.1/§3.3) SHIPPED 2026-12-10** — lunge is
-preceded by the severity tell (`scheduleTell` + `m_bossLungeDue` lead-in,
+Status: **IMPLEMENTATION COMPLETE — M1 (S1+S2, tests §3.1/§3.3) SHIPPED
+2026-12-10; M2 (S3 contact-damage guarantee + §3.2 Chase-contact whiff
+case) SHIPPED 2026-12-15**, full ctest 138/138 green. M1: lunge is
+preceded by the tell (`scheduleTell` + `m_bossLungeDue` lead-in,
 MONSTER_TELL_LEAD = 8 ticks); stale pendings drop outside Chase; cleared
-on level load. **S3 (contact-damage guarantee) and §3.2 (Chase-contact
-whiff case) remain open (M2).**
-Date: 2026-12-10.
+on level load. Remaining: §4 recorder/HW smoke (playtest-gated). The
+shipped code diverges from the original design text in three places —
+see the §6 addendum (2026-12-15 refresh); the text above is kept
+as-designed, not rewritten.
+Date: 2026-12-10 (refreshed 2026-12-15).
 Requirement: the Beholder's `skill SPECIAL1 rate=10` attack
 (`data/bosses/bosses.ini` L120, special1 damage 20) must always be
 **preceded by a hint/clue to the player**, using only the hint machinery
@@ -183,3 +187,29 @@ later per lunge; expected.
   + RED tint is the shipped hint vocabulary; supply audio only if
   playtests say the visual tell is missed.
 - F3 loader flag mirror (bullet-retire-followups-plan.md) — untouched.
+
+## 6. Addendum — 2026-12-15 refresh (M2 shipped; shipped-code divergences)
+
+M2 landed: the S3 guard in `handleBossHitboxContact` (`src/game_ai.cpp`)
+now restricts SPECIAL1 contact to the `Attack` state, and the §3.2
+Chase-whiff case was added to the contact-gate `cases[]`
+(`tests/unit/t_game_ai.cpp`). Full ctest 138/138 green.
+
+The shipped code diverges from the design text above in three places.
+The text is kept as-designed; these notes supersede it:
+
+- **Tell color is YELLOW, not RED** (shipped addendum 2026-12-13): the
+  lunge gate calls `scheduleTell(bw.x, bw.y, tellLead, TELEGRAPH_YELLOW,
+  bi)` — hardcoded yellow, not `telegraphColorFor(damage_special1)`.
+  Per the shipped comment, SPECIAL1 lunges read as the emphasized yellow
+  boss flash; only meteor/lightning `SKILL_FX` strikes get the red
+  marker. §0's "the tell is RED" and §3.1's `telegraphColor ==
+  TELEGRAPH_RED` expectation are stale; the shipped §3.1 test asserts
+  YELLOW (`t_game_ai.cpp:2039-2041`).
+- **`m_bossLungeDue` is serialized** (contradicts S1's "not saved"): the
+  save sections landed with boss-phases M2 (`e7e39ef`,
+  `ENGINE_VERSION 0x02010009`; current `0x0201000a`). S1's no-bump claim
+  was true at M1 time only.
+- **Phase masks gate both paths** (boss-phases plan, not this one): the
+  lunge gate (`slotArmed`) and the contact rate gate (`special1Ok`) both
+  check `s1->phaseMask` against `1u << (boss.phase() - 1)`.

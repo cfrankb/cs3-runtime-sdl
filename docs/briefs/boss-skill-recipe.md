@@ -88,7 +88,7 @@ Rules that matter (`tickFx` collision, spec §4):
 
 - **Box authoring is the damage window.** Frames absent from the JSON never
   damage → the lead-in frames before the first box are free telegraph time.
-- Max `MAX_HITBOX_PER_FRAME` (4) boxes per frame; extras `LOGW` + dropped.
+- Max `MAX_HITBOX_PER_FRAME` (8) boxes per frame; extras `LOGW` + dropped.
 - A missing/w unreadable JSON is a `LOGW`, boxes skipped: the skill animates
   but never damages.
 - Shortcut instead of a JSON: set `hitboxFile = nullptr` +

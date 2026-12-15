@@ -367,8 +367,13 @@ void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
                          (void)type;
                          // the player's identity is their position (P0)
                          return m_player.pos() == p; }, [&boss, this, &playerDamage, special1Ok](const HitResult &r) {
-        if (r.type == BossData::SPECIAL1 && !special1Ok)
-            return;                                                 // rate-gated: this tick whiffs
+        // lunge-telegraph plan S3 (M2): SPECIAL1 contact only lands from
+        // the telegraphed Attack window — outside it no tell preceded, so
+        // the damage would be unheralded. The rate gate keeps throttling
+        // hits inside the window exactly as before.
+        if (r.type == BossData::SPECIAL1 &&
+            (boss.state() != CBoss::BossState::Attack || !special1Ok))
+            return; // outside the told window or rate-gated: this tick whiffs
         playerDamage = std::max(boss.damage(r.type), playerDamage); // find player damage
     });
 

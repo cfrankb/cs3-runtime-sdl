@@ -88,17 +88,18 @@ in `src/`). Each task stated independently shippable; Task 4 needs the
 - **Action:** decide execute vs park.
 
 ## 4. `arachine-hurtbox-walkbox-plan.md`
-- blob `044bec88e5cb` @ HEAD `1986a69` (2026-12-15 snapshot)
-Partially implemented 2026-12-11: §1, §3, §4 in tree (walkbox machinery in
-`src/boss.h`). Blockers:
-- **§2** box-cap raise (`MAX_HITBOX_PER_FRAME` → 8): blocked on open decision
-  **D1** (§6) — must be ruled before the JSON rewrite.
+- blob `da7af80df1cb` @ HEAD `1986a69` (2026-12-15 snapshot, §2 refresh)
+Partially implemented: §1, §3, §4 in tree (2026-12-11); **§2 landed
+2026-12-15** — D1 ruled, `MAX_HITBOX_PER_FRAME` 4 → 8, 9-box clamp
+fixture, ctest 138/138 green. Remaining blockers:
 - **§5** the payoff: atomic Arachine data rewrite in external
   `cs3-data-private` (bosses.ini + ARACHINE JSON) — blocked on maintainer
-  confirmation.
-- Verification: HW smoke of legs-in-wall repro; spec/compliance hash refresh
-  unmarked.
-- **Action:** rule D1; confirm/schedule the external data change.
+  confirmation. D3 text conflict to reconcile first: plan header says D3
+  answered by the live ini (`walkbox 2, 2, 14, 10` → static mode), §6
+  still lists it open.
+- Verification: HW smoke of legs-in-wall repro; spec/compliance hash
+  refresh unmarked.
+- **Action:** confirm/schedule the external data change; reconcile D3.
 
 ## 5. `boss-hitbox-addendum.md`
 - blob `2ca10df3b45a` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -299,16 +300,16 @@ successor.
 - **Action:** **archive now** — safe, the successor carries the tail work.
 
 ## 23. `special1-lunge-telegraph-plan.md`
-- blob `076f70bacb4c` @ HEAD `1986a69` (2026-12-15 snapshot)
-M1 (S1+S2, tests §3.1/§3.3) SHIPPED 2026-12-10. M2 open:
-- **S3** contact-damage guarantee NOT done — verified
-  `handleBossHitboxContact` (`src/game_ai.cpp:370`) gates only on `!special1Ok`
-  (rate + phase mask); no `boss.state() != Attack` guard.
-- §3.2 Chase-contact whiff test absent from `tests/unit/t_game_ai.cpp`.
-- File stale: 2026-12-13 addendum made the lunge tell YELLOW regardless of
-  damage (plan still says RED) and `m_bossLungeDue` is now serialized
-  (`src/game.cpp:1805-1949`), contradicting S1's "not saved".
-- **Action:** refresh stale notes; do M2 (S3 + §3.2 test).
+- blob `a231434cf995` @ HEAD `1986a69` (2026-12-15 snapshot, M2 refresh)
+Implementation COMPLETE: M1 shipped 2026-12-10; **M2 shipped 2026-12-15** —
+S3 state guard in `handleBossHitboxContact` (SPECIAL1 contact lands only
+from `Attack`) + §3.2 Chase-whiff case in the contact-gate `cases[]`;
+ctest 138/138 green. Stale notes refreshed via a new plan §6 addendum
+(YELLOW tell per 2026-12-13 addendum, serialized `m_bossLungeDue` since
+boss-phases M2 `e7e39ef`, phase masks on both gates).
+- Remaining: §4 recorder/HW smoke (playtest-gated) — tell visible before
+  each lunge, ray sound on the strike, no damage without a tell.
+- **Action:** HW smoke, then **archive candidate**.
 
 ## 24. `steam_shim_followup.md`
 - blob `e174685f9e7a` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -357,7 +358,9 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 
 ## Decision queue (everything blocked on maintainer)
 
-1. Arachine **D1** (`MAX_HITBOX_PER_FRAME` raise) — gates #4 §2.
+1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). Residue: D3
+   text conflict in #4 (header: answered by live ini static mode; §6:
+   open) — reconcile before the §5 data rewrite.
 2. Arachine §5 atomic external data change confirmation — gates #4 payoff.
 3. Wounded-retreat trigger (derivable condition vs new touched-flag +
    version bump) and flee return-to-algo design (re-derive `def.path`

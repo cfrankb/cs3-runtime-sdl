@@ -192,14 +192,19 @@ bool test_bossdata_hostile()
         out << content;
     };
 
-    // five boxes in the same cell of one frame -> destination array holds 4
-    write_file("hb_five.json",
+    // nine boxes in the same cell of one frame -> destination array holds 8
+    // (cap raised 4 -> 8, maintainer ruling 2026-12-15, arachine plan D1)
+    write_file("hb_nine.json",
                R"({"frame":{"width":24,"height":32,"cols":4},"hitboxes":[)"
                R"({"x":0,"y":0,"w":8,"h":8,"type":1},)"
                R"({"x":1,"y":1,"w":8,"h":8,"type":2},)"
                R"({"x":2,"y":2,"w":8,"h":8,"type":3},)"
                R"({"x":3,"y":3,"w":8,"h":8,"type":1},)"
-               R"({"x":4,"y":4,"w":8,"h":8,"type":2}]})");
+               R"({"x":4,"y":4,"w":8,"h":8,"type":2},)"
+               R"({"x":5,"y":5,"w":8,"h":8,"type":3},)"
+               R"({"x":6,"y":6,"w":8,"h":8,"type":1},)"
+               R"({"x":7,"y":7,"w":8,"h":8,"type":2},)"
+               R"({"x":8,"y":8,"w":8,"h":8,"type":3}]})");
     // hitbox entry missing "x" (pre-fix: null deref)
     write_file("hb_missing.json",
                R"({"frame":{"width":24,"height":32,"cols":4},"hitboxes":[{"y":0,"w":8,"h":8,"type":1}]})");
@@ -219,13 +224,13 @@ bool test_bossdata_hostile()
                R"({"x":0,"y":0,"w":8,"h":8,"type":1},)"
                R"({"x":24,"y":96,"w":8,"h":8,"type":2}]})");
     write_file("bosses.ini",
-               "[ClampTest]\ntype 3\nhp 5\nmoving 2 hb_five.json\n"
+               "[ClampTest]\ntype 3\nhp 5\nmoving 2 hb_nine.json\n"
                "[MissingKey]\ntype 4\nhp 5\nmoving 2 hb_missing.json\n"
                "[ScalarEntry]\ntype 5\nhp 5\nmoving 2 hb_scalar.json\n"
                "[BareWords]\nhp\ntype 6\nmoving # consumed by comment\n"
                "aims\n"
                "[DeepNest]\ntype 7\nhp fast\nmoving 2 hb_deep.json\n"
-               "[RefTest]\ntype 8\nhp 5\nattack @nothere hb_five.json\nmoving 2\n"
+               "[RefTest]\ntype 8\nhp 5\nattack @nothere hb_nine.json\nmoving 2\n"
                "[MirrorOK]\ntype 9\nhp 5\naims 3\nmirror left\nmoving 4 hb_mirror4.json\n"
                "healthbar_offset 32, -8\n"
                "[MirrorMissing]\ntype 10\nhp 5\naims 3\nmoving 4\n"
@@ -256,7 +261,7 @@ bool test_bossdata_hostile()
     }
     if (!saw_clamped)
     {
-        LOGE("bossdata: 5-box frame did not clamp to %d", MAX_HITBOX_PER_FRAME);
+        LOGE("bossdata: 9-box frame did not clamp to %d", MAX_HITBOX_PER_FRAME);
         return false;
     }
     // malformed/deep-nested JSON files must have contributed nothing, and

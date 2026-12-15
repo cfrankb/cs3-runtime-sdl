@@ -1943,11 +1943,15 @@ namespace
         {
             uint8_t count;
             uint8_t rate;
+            CBoss::BossState state;
             bool hurt;
         } cases[] = {
-            {1, 1, true},   // rate=1: lands every tick
-            {1, 0, false},  // rate=0: declared, never lands
-            {0, 0, true},   // no slot: unthrottled legacy contact
+            {1, 1, CBoss::BossState::Attack, true},  // rate=1: lands every tick
+            {1, 0, CBoss::BossState::Attack, false}, // rate=0: declared, never lands
+            {0, 0, CBoss::BossState::Attack, true},  // no slot: unthrottled legacy contact
+            // S3 (lunge-telegraph M2): outside the Attack window the box
+            // whiffs even when the rate gate passes — no tell preceded it
+            {1, 1, CBoss::BossState::Chase, false},
         };
         for (const Case &c : cases)
         {
@@ -1964,7 +1968,7 @@ namespace
             resetWorld();
             bosses.emplace_back(12, 12, &sdata); // MAIN covers world tile (6,6)
             CBoss &sboss = bosses.back();
-            sboss.setState(CBoss::BossState::Attack); // nobody moves; frame key below must match this state
+            sboss.setState(c.state); // frame key below must match this state
             hbTable.spriteID = sdata.sheet * BossData::SHEET_SPACER + sboss.currentFrame();
             hbTable.count = 1;
             hbTable.hitboxes[0] = hitbox_t{sdata.hitbox.x, sdata.hitbox.y,
@@ -1979,15 +1983,16 @@ namespace
             const int after = g_game->health();
             if (c.hurt && after != before - s1Damage)
             {
-                LOGE("skill cast: SPECIAL1 rate=%d dealt %d, want %d",
-                     c.rate, before - after, s1Damage);
+                LOGE("skill cast: SPECIAL1 rate=%d state=%d dealt %d, want %d",
+                     c.rate, static_cast<int>(c.state), before - after, s1Damage);
                 g_hitboxes = savedHb;
                 g_hitboxCount = savedCount;
                 return false;
             }
             if (!c.hurt && after < before)
             {
-                LOGE("skill cast: SPECIAL1 rate=%d dealt damage anyway", c.rate);
+                LOGE("skill cast: SPECIAL1 rate=%d state=%d dealt damage anyway",
+                     c.rate, static_cast<int>(c.state));
                 g_hitboxes = savedHb;
                 g_hitboxCount = savedCount;
                 return false;

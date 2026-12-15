@@ -13,7 +13,8 @@ docs/briefs/boss-hitboxes.md and
 docs/bugs/resolved/arachine-walkbox-anchor-2026-12-11.md)
 (type-0 MAIN legal + LOGE on missing `hitbox`; WALK box type, `walkbox`
 ini modes normal/combined/static/custom, load-time margin quads, mode-
-aware `canMove`, new/ flipped tests). §2 blocked on decision D1; §5
+aware `canMove`, new/ flipped tests). §2 landed 2026-12-15 (D1 ruled:
+cap raised 4 → 8, ctest 138/138 green); §5
 blocked on maintainer confirmation of the atomic Arachine data change
 (D3 answered by the live ini: `walkbox 2, 2, 14, 10` → static mode).
 
@@ -126,12 +127,15 @@ walkbox         custom      # per-frame from JSON hitbox boxes of the new WALK t
   the JSON; type 0 now means live MAIN damage. Old habit (the deleted
   beholder file) becomes a footgun otherwise.
 
-### 2. `src/bossdata.{h,cpp}` — box cap (decision D1, §6)
+### 2. `src/bossdata.{h,cpp}` — box cap (decision D1, §6) — **DONE 2026-12-15**
 
 - Raise `MAX_HITBOX_PER_FRAME` so 8-legged art never has to cluster
   legs into a 4-box budget. Both MAIN (combined) and WALK (custom)
   boxes count toward the cap. Touch points: `sprite_hitbox_t` array,
   clamp/LOGW tests. (`parse.py` frozen — not touched.)
+- Landed: cap 4 → 8 in `src/bossdata.h` (both clamp sites use the
+  constant, no code change); hostile fixture `hb_five.json` →
+  `hb_nine.json` (9 boxes) in `t_bossdata`; full ctest 138/138 green.
 
 ### 3. Tests — per-frame MAIN + walkbox modes end-to-end
 
@@ -260,9 +264,13 @@ only), bullet spawn / AI aim (`game_ai.cpp:178-192`), `distance()`,
 
 ### 6. Open decisions
 
-- **D1 — `MAX_HITBOX_PER_FRAME`:** raise to 8 (recommended: one row of
-  leg boxes + body, cost is a fixed array + test bump) or keep 4 and
-  force author-time clustering. Must rule before the JSON rewrite.
+- ~~**D1 — `MAX_HITBOX_PER_FRAME`~~ **ruled 2026-12-15:** raise to 8
+  (landed, §2). Rejected: keep 4 + author-time leg clustering — it
+  re-admits the gap hits this plan exists to remove, and MAIN+WALK
+  boxes share the budget. Open sub-question noted at ruling time: if
+  the §5 rewrite authors one box **per leg** + body (9 boxes), the cap
+  clamps again — row/pair box authoring fits 8; revisit the number
+  only if the JSON actually needs more.
 - ~~D2 — walkbox encoding~~ **superseded 2026-11-24** by the explicit
   `walkbox` ini option (this supersedes the "no ini data, always
   derived" draft; margins remain the internal mechanism for

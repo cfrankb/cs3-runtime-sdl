@@ -21,7 +21,8 @@ Box types (`src/bossdata.h`):
 - `BossData::HitBoxType {MAIN, ATTACK, SPECIAL1, SPECIAL2, WALK}` (:85) —
   the addendum slots plus `WALK` (walkbox-only box, never scores a hit).
 - `sprite_hitbox_t {spriteID, count, hitboxes[MAX_HITBOX_PER_FRAME]}` (:139),
-  cap `MAX_HITBOX_PER_FRAME = 4` (:51); overflow is clamped with a LOGW.
+  cap `MAX_HITBOX_PER_FRAME = 8` (:51; raised 4 → 8, maintainer ruling
+  2026-12-15, arachine plan D1); overflow is clamped with a LOGW.
 - `bossData_t::hitbox` (:251) — **the primary hitbox**. It is
   quadruple-duty: draw anchor (`Engine::planBossDraw`, `src/engine.cpp`,
   pinned by `t_engine.cpp::test_engine_boss_draw_plan`), always-on MAIN
