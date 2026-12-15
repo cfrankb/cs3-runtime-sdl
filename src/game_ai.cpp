@@ -579,10 +579,12 @@ void CGame::manageBosses(const uint32_t ticks)
                         armed = armed || (p.effectId == TELEPORT_TELL &&
                                           p.glowCaster == static_cast<int16_t>(bi));
                     if (!armed)
+                    {
                         m_pendingFx.push_back(pendingFx_t{TELEPORT_TELL, -1, -1,
                                                           TELEPORT_LEAD, TELEGRAPH_YELLOW,
                                                           static_cast<int16_t>(bi)});
-                    playSound(bd->attack_sound);
+                        playSound(SOUND_BOSS_TELEPORT);
+                    }
                     break;
                 }
                 case SKILL_FIREWALL:
