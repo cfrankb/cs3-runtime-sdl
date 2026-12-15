@@ -154,27 +154,26 @@ COMPLETE; 2026-12-13 requirement addendum landed and test-pinned. Explicit
   is archive-eligible."
 
 ## 9. `coverage-round2-test-plan.md`
-- blob `5f1249348eec` @ HEAD `013292b` (2026-12-15 Phase F + G-CI refresh)
+- blob `7f88b15273ca` @ HEAD `9fcce13` (2026-12-15 Phase G gen_coverage completion)
 Phases A–E all landed with results (42.2% → 60.7% coverage).
 - Phase F executed 2026-12-15: `t_sdl_smoke` suite (5 ctest entries,
   143/143 suite-wide green) covers parseConfig / window path / event
   dispatch + arbitration / paint / takeScreenshot under dummy drivers;
-  `drawMenu` unreached (menu-dependent Engine paths); coverage delta
-  unmeasured (gen_coverage pending). Four findings logged in the plan
-  (setWorkspace slash drop, AssetMan directory read, EngineHW font throw
-  without `data/`, GAMEPAD_REMOVED nullptr deref); authoring traps live in
-  `docs/briefs/sdl-smoke-tests.md`.
-- Phase G: CI item DONE (`.github/workflows/linux-tests.yml` — ctest on
-  every push + dispatch, including the `bin/refresh.py` bootstrap the
-  gitignored CMakeLists require); checklist hygiene DONE (deferred-file
-  reasons written into `src-checklist.md`). gen_coverage per-function
-  output still outstanding.
-- Exit criteria: ≥55% met; "one Linux CI job runs ctest on every push" met
-  2026-12-15; deferred-file reasons met. Archive candidate once
-  gen_coverage lands (or is explicitly dropped) and the Phase F delta is
-  recorded.
-- **Action:** gen_coverage per-function mode + local coverage run for the
-  Phase F delta; then archive.
+  `drawMenu` unreached (menu-dependent Engine paths). Delta measured by
+  the 2026-12-15 coverage run: total 66.4% → 70.4%; `runtime.cpp`
+  5.8% → 29.8%, `engine_hw.cpp` 0.0% → 5.1%. Four findings logged in the
+  plan (setWorkspace slash drop, AssetMan directory read, EngineHW font
+  throw without `data/`, GAMEPAD_REMOVED nullptr deref); authoring traps
+  live in `docs/briefs/sdl-smoke-tests.md`.
+- Phase G: all three items DONE — CI job (`.github/workflows/linux-tests.yml`,
+  ctest on every push + dispatch), checklist hygiene (deferred-file reasons
+  in `src-checklist.md`), and gen_coverage per-function output (top-40
+  "Worst uncovered functions" table via `gcov -j` JSON — gcc 16's `-f`
+  text carries no file attribution; traps in `docs/briefs/gcov-per-function.md`).
+- Exit criteria: **all met 2026-12-15** (≥55%: 70.4% total; CI job;
+  deferred-file reasons; module list; Phase F delta recorded).
+- **Action:** none — archive decision only (move to `docs/plans/archive/`
+  + in-place tombstone; pending maintainer sign-off).
 
 ## 10. `determinism_harness.md`
 - blob `5630ae9aaba1` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -347,19 +346,17 @@ pvfx `status/target-mark` as candidate replacement.
 - **Action:** asset creation + reuse decision.
 
 ## 26. `test-coverage-todo.md`
-- blob `c708df58cf06` @ HEAD `013292b` (2026-12-15 Tier 6/7-CI refresh)
-Tiers 1–5 all `[x]`; Tier 6 ✅ done 2026-12-15 (`t_sdl_smoke`, 5 entries —
+- blob `ca5148ea9dfb` @ HEAD `9fcce13` (2026-12-15 Tier 7 completion)
+**Tiers 1–7 all complete (2026-12-15).** Tier 6: `t_sdl_smoke` (5 entries —
 dummy drivers, skip guards; findings in coverage plan §Phase F, recipe in
-`docs/briefs/sdl-smoke-tests.md`). Out-of-scope checklist notes written
-("deferred, SDL/audio/SDK glue"). State of play tracked in
-`../compliance/src-checklist.md`.
-- Tier 7: CI item done (`linux-tests.yml`, ctest on every push);
-  `itools/gen_coverage.py` still per-file only (no `gcov -f`) — the last
-  open box.
-- Shares the same gates as #9; overlaps (they're the same work seen from
-  two docs).
-- **Action:** gen_coverage per-function output; then this becomes a live
-  tracking doc in compliance, not a plan.
+`docs/briefs/sdl-smoke-tests.md`; delta measured in #9). Tier 7: CI job
+(`linux-tests.yml`) + gen_coverage per-function output (top-40 worst-
+functions table in `src-coverage.md`; traps in
+`docs/briefs/gcov-per-function.md`). State of play tracked in
+`../compliance/src-checklist.md` (86/124 verified).
+- Shares the same gate as #9 (same work seen from two docs).
+- **Action:** none — archive, or migrate to a live tracking doc in
+  compliance (maintainer's call).
 
 ## 27. `traps-ini-plan.md`
 - blob `4cb5eebcd3ca` @ HEAD `1986a69` (2026-12-15 snapshot)

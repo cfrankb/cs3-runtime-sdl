@@ -375,8 +375,9 @@ present), and `takeScreenshot()` (F8 via the protected
 unreached: every Engine path into it dereferences menus the bare runtime
 never registers — documented, not worked around. Skip guards per spec
 (SDL_Init/createSDLWindow failure → LOGW + true); the paint test
-additionally skips when `data/bitfont.bin` is absent. Coverage delta not
-measured — the `gen_coverage` run is the pending Phase G tooling item.
+additionally skips when `data/bitfont.bin` is absent. Coverage delta
+measured by the 2026-12-15 `gen_coverage` run: `runtime.cpp` 5.8% → 29.8%,
+`engine_hw.cpp` 0.0% → 5.1% (see Expected effect).
 
 Empirical: `SDL_CreateRenderer(window, NULL)` and `SDL_RenderReadPixels`
 both succeed under `SDL_VIDEODRIVER=dummy` (vendored SDL3) — the full
@@ -414,9 +415,18 @@ live in `docs/briefs/sdl-smoke-tests.md`.
   Linux workflows), then `cmake -B build && cmake --build build && ctest
   --test-dir build --output-on-failure`. No coverage, no packaging, no
   private data repo (asset-dependent suites skip-guard).
-- **`itools/gen_coverage.py`:** also emit the worst uncovered functions per
-  file (`gcov -f -n`), filtering `_ZSt`/`std::`/`operator new` noise. Per-file
-  percentages are how the "UI is SDL-bound" mistake survived a whole round.
+- **`itools/gen_coverage.py`:** **DONE 2026-12-15** — also emits a "Worst
+  uncovered functions" section (top 40 by uncovered executable lines),
+  filtering `_ZSt`/`std::`/`operator new` noise. Per-file percentages are
+  how the "UI is SDL-bound" mistake survived a whole round. Implementation
+  note: gcc 16's `gcov -f` text lists all function summaries without
+  per-file attribution (and vendored SDL3/zlib trees also carry `/src/`
+  path components), so the section reads `gcov -j` JSON intermediates —
+  every executable line carries its `function_name`, file entries carry
+  pre-demangled names, and the JSON line denominator matches gcov's own
+  text summary exactly (verified: `runtime.cpp` 29.00% of 1624 both ways).
+  Noise filtering matches name *prefixes*, not substrings — functions whose
+  signatures mention `std::` are legitimate targets.
 - **Checklist hygiene:** **DONE 2026-12-15** — the deferred files above now
   carry their reason in `src-checklist.md` ("deferred, SDL/audio/SDK glue" /
   "header-only table, deferred"), plus coverage notes on `runtime.cpp` and
@@ -433,8 +443,11 @@ live in `docs/briefs/sdl-smoke-tests.md`.
 | E gamemixin | ≈+640 | ≈56% |
 | F SDL dummy | +400…600 | ≈60–65% |
 
-Phase F shipped 2026-12-15 as 5 smoke tests; the line delta is unmeasured
-pending the local `gen_coverage` run.
+Phase F shipped 2026-12-15 as 5 smoke tests; measured by the same-day
+`gen_coverage` run (143/143 green under instrumentation): total 66.4% →
+**70.4%** of 14854 lines vs the persisted 2026-12-10 run (66.4% of 14060;
+the line base grew with code added since). Phase F's share is visible in
+`runtime.cpp` 5.8% → 29.8% and `engine_hw.cpp` 0.0% → 5.1%.
 
 ## Exit criteria
 
@@ -445,11 +458,12 @@ Plan is done when `src-coverage.md` ≥ 55% (excluding Phase F),
 `animator.*`, `gamemixin.*`, every deferred file carries a written reason, and
 one Linux CI job runs `ctest` on every push.
 
-Status 2026-12-15: ≥55% met (60.7% after Phase E); module list verified in
-Phases A–E; deferred-file reasons written (`src-checklist.md` notes);
-`linux-tests.yml` runs ctest on every push. Phase F itself shipped
-(`t_sdl_smoke`, 5 entries). Archive candidate once the gen_coverage item
-lands or is explicitly dropped, and the Phase F delta is recorded.
+Status 2026-12-15: ≥55% met (70.4% after the Phase F + gen_coverage run);
+module list verified in Phases A–E; deferred-file reasons written
+(`src-checklist.md` notes); `linux-tests.yml` runs ctest on every push.
+Phase F itself shipped (`t_sdl_smoke`, 5 entries) with the delta recorded
+above; the gen_coverage item landed. **All exit criteria met** — archive
+candidate (move pending maintainer sign-off).
 
 ## Known risks
 
@@ -464,6 +478,8 @@ lands or is explicitly dropped, and the Phase F delta is recorded.
    behaviour only after the product fix.
 4. gcov function attribution is polluted by inlined `std::` templates — the
    Phase G gen_coverage change must filter them or the report is useless.
+   **Resolved 2026-12-15:** noise filtered by name prefix in the JSON pass;
+   the top-40 table contains zero std/runtime entries (verified).
 5. `tests/out` is shared by all suites; namespace new scratch files
    (`frame_`, `helper_`, `gm_` prefixes) to keep `compareFiles` checks isolated.
 </content>

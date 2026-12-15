@@ -14,6 +14,9 @@ Consult this directory's entries before re-deriving a process.
 - [sdl-smoke-tests.md](sdl-smoke-tests.md) — headless SDL testing via dummy
   drivers: the t_sdl_smoke pattern, skip guards, and the traps (icon-key
   directory read, workspace slash drop, GAMEPAD_REMOVED nullptr).
+- [gcov-per-function.md](gcov-per-function.md) — per-function coverage from
+  gcc 16 gcov: why `-f` text is unusable, the `-j` JSON pattern, prefix-only
+  noise filtering, vendored `/src/` path pollution.
 
 More briefs to be added as recurring tasks show up.
 

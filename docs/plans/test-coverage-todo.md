@@ -2,9 +2,12 @@
 
 Tracks adding unit tests to raise `cs3-tests` coverage of `src/`.
 State of play lives in [`../compliance/src-checklist.md`](../compliance/src-checklist.md)
-(80/119 verified) and [`../compliance/src-coverage.md`](../compliance/src-coverage.md)
-(60.9% of 12087 gcov lines, regenerated 2026-11-18 at HEAD `512d2b7`).
+(86/124 verified) and [`../compliance/src-coverage.md`](../compliance/src-coverage.md)
+(70.4% of 14854 gcov lines, regenerated 2026-12-15).
 Ordered by effort ascending; work top-down.
+
+**Status 2026-12-15: Tiers 1–7 all complete.** Archive, or migrate the
+live tracking into compliance (maintainer's call; plans README §26).
 
 Acceptance for every item: new `tests/t_*.cpp` following existing harness
 style, registered in `tmain.cpp` + `tests/CMakeLists.txt`,
@@ -228,7 +231,7 @@ by lines-of-coverage per unit of effort; `N` = gcov executable lines at `%`.
       `drawViewPortDynamic` `at()`-OOB with odd camera at map edge;
       `resetStats` leaves `S_PLAYER_HURT`/`S_BOAT`.
 
-## Tier 6 — SDL-bound: one dummy-driver test, no mocks (~570 lines, → ~66%) ✅ done 2026-12-15 (coverage delta unmeasured — gen_coverage pending)
+## Tier 6 — SDL-bound: one dummy-driver test, no mocks (~570 lines, → ~66%) ✅ done 2026-12-15 (delta measured 2026-12-15: `runtime.cpp` 5.8% → 29.8%, `engine_hw.cpp` 0.0% → 5.1%; total 70.4%)
 
 - [x] `runtime.cpp` (1570 @ 2.3%) + `engine_hw.cpp` (701 @ 0%) + `paint()` /
       `takeScreenshot()` — set `SDL_VIDEODRIVER=dummy` (and
@@ -270,7 +273,17 @@ by lines-of-coverage per unit of effort; `N` = gcov executable lines at `%`.
       same bootstrap as android/emscripten/mingw32/steam-linux), then
       `cmake -B build && cmake --build build && ctest --test-dir build
       --output-on-failure`. No coverage, no packaging, no private data repo.
-- [ ] `itools/gen_coverage.py` reports per-file only, which is how the Tier 4
+- [x] `itools/gen_coverage.py` reports per-file only, which is how the Tier 4
       mislabelling survived. Have it also list the worst uncovered functions
       per file (`gcov -f -n`, filter `_ZSt`/`std::`/`operator` noise) so the
       next round of targets comes from the report.
+      **DONE 2026-12-15**: src-coverage.md gained a "Worst uncovered
+      functions" section (top 40 by uncovered executable lines). gcc 16's
+      `gcov -f` text turned out to carry no per-file attribution, so the
+      section reads `gcov -j` JSON intermediates instead (every line carries
+      its `function_name`; demangled names included; denominator verified
+      identical to gcov's text summary). Noise filtered by name *prefix*,
+      not substring — functions with `std::` in their signature are targets.
+      First report's top entries: `CRuntime::inputArbitration` (124
+      uncovered), `CRuntime::manageMenu` (117 @ 0%), the `EngineHW::draw*`
+      family.

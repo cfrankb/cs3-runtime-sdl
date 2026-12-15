@@ -13,8 +13,11 @@ suite. Entry point for compliance material.
   `src/**/*.cpp`, generated (never hand-edited). Regenerate with
   `python3 itools/gen_coverage.py`: it configures/builds a disposable
   instrumented `build-cov/` (out-of-source, git-ignored), runs `ctest`
-  (aborts without recording if tests fail), and parses `gcov` output.
-  Lines are gcov executable lines; branch coverage is not measured.
+  (aborts without recording if tests fail), and parses `gcov` output; it
+  also emits a "Worst uncovered functions" section (top 40 by uncovered
+  executable lines, noise filtered, demangled — from `gcov -j` JSON
+  intermediates). Lines are gcov executable lines; branch coverage is not
+  measured.
 
 ## Semantics
 
