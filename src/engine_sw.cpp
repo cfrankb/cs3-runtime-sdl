@@ -1301,12 +1301,11 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
             drawRect(bitmap, rectFullHp, BLACK, true);             // black background
             drawRect(bitmap, rectHp, boss.data()->color_hp, true); // orange hp bar
             drawRect(bitmap, rectFullHp, WHITE, false);            // white outline
-        }
 
-        // draw Boss Name
-        const int x = draw.hRect.x - draw.sRect.x;
-        const int y = draw.hRect.y - draw.sRect.y - FONT_SIZE;
-        drawFont6x6(bitmap, x, y, boss.name(), boss.data()->color_name, CLEAR);
+            // draw Boss Name
+            drawFont6x6(bitmap, x, y - FONT_SIZE, boss.name(),
+                        boss.data()->color_name, CLEAR);
+        }
     }
 }
 

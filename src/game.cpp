@@ -1298,6 +1298,14 @@ bool CGame::addHealth(const int hp, const bool silent, const bool hitRing, const
                                        static_cast<int>(getValStore(ID_MAX_SHIELDS)) + 1);
         const int hpToken = hp * (maxFactor - shields) * (1 + skill) / maxFactor;
         m_health = std::max(m_health + hpToken, 0);
+        // A frozen player's i-frame latch is parked too: advancePlayerPhase
+        // skips its hurt-stage bookkeeping while isFrozen(), so without this
+        // the stage stays HurtNone and every overlapping hit (boss hitbox,
+        // monster contact, ICE_SPIKE follow-ups) lands unchecked until thaw.
+        // Latch here: stage advance resumes at thaw, so one freeze instance
+        // costs exactly one landed hit.
+        if (isFrozen())
+            m_gameStats->set(S_PLAYER_HURT, HurtStart);
         if (!silent)
         {
             playSound(SOUND_OUCHFAST);

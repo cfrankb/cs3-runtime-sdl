@@ -142,7 +142,11 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
     const int hFloor = plan.sRect.y + Y_STATUS + 2 * FONT_SIZE;
     plan.hRect.y = std::max(plan.hRect.y, hFloor);
     plan.visible = betweenRect(plan.bRect, plan.sRect);
-    plan.hpVisible = boss.data()->show_details && betweenRect(plan.hRect, plan.sRect);
+    // the details block (bar + name) rides the sprite: an off-screen boss
+    // keeps its gauge hidden (the top-pin above used to leave a floating
+    // bar for bosses that walked out of the camera window)
+    plan.hpVisible = boss.data()->show_details && plan.visible &&
+                     betweenRect(plan.hRect, plan.sRect);
     // draw_walkbox debug overlay (bosses.ini): the CBoss::canMove probe box
     // in the same 8px boss-grid space as bRect; mirrors canMove's mode
     // switch, keep the two in sync. The anchor box spans [boss, boss+w);

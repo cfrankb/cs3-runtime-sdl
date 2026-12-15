@@ -169,6 +169,23 @@ namespace
             return false;
         }
         game->stats().set(S_GOD_MODE_TIMER, 0);
+        // frozen latch: the mixin parks its stage machine while frozen, so
+        // addHealth must latch S_PLAYER_HURT itself — exactly one hit lands
+        // per freeze instance (ICE_SPIKE/freeze-trap instakill fix)
+        game->player().freeze(50);
+        game->stats().set(S_PLAYER_HURT, CGame::HurtNone);
+        if (!game->addHealth(-1, /*silent=*/true))
+        {
+            LOGE("addHealth landed: first frozen hit returned false");
+            return false;
+        }
+        if (game->addHealth(-1, /*silent=*/true))
+        {
+            LOGE("addHealth landed: second frozen hit should be i-framed");
+            return false;
+        }
+        game->player().freeze(0);
+        game->stats().set(S_PLAYER_HURT, CGame::HurtNone);
         // positive hp is not damage
         if (game->addHealth(5, /*silent=*/true))
         {

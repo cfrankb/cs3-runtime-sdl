@@ -1009,6 +1009,24 @@ bool test_engine_boss_draw_plan()
         LOGE("boss plan failed to cull off-screen bRect x %d", culled.bRect.x);
         return false;
     }
+    // details follow the sprite: an off-screen boss shows no gauge
+    if (culled.hpVisible)
+    {
+        LOGE("boss plan hpVisible for off-screen boss");
+        return false;
+    }
+
+    // boss a full frame above the window top: the top-pin used to pull the
+    // gauge into the window; the details block must now cull with the sprite
+    CBoss above(10, 7, &d);
+    above.setAim(AIM_UP);
+    const auto abovePlan = TestEngine::planBossDraw(above, 16, 32, 5, 10, 40, 30);
+    if (abovePlan.visible || abovePlan.hpVisible)
+    {
+        LOGE("boss plan off-top details not culled: sprite %d hp %d hRect y %d",
+             abovePlan.visible, abovePlan.hpVisible, abovePlan.hRect.y);
+        return false;
+    }
 
     // show_details=false gates hpVisible
     d.show_details = false;

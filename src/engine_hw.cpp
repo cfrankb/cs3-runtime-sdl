@@ -1430,12 +1430,11 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
             drawRect(m_renderer, rect, SColor::BLACK, true);
             drawRect(m_renderer, rectH, SColor::toSColor(boss.data()->color_hp), true);
             drawRect(m_renderer, rect, SColor::WHITE, false);
-        }
 
-        // draw Boss Name
-        const int x = draw.hRect.x - draw.sRect.x;
-        const int y = draw.hRect.y - draw.sRect.y - FONT_SIZE;
-        m_font.drawText(m_renderer, boss.name(), SColor::toSColor(boss.data()->color_name), nullptr, x * SCALE, y * SCALE, 1, 1);
+            // draw Boss Name
+            m_font.drawText(m_renderer, boss.name(), SColor::toSColor(boss.data()->color_name),
+                            nullptr, x * SCALE, (y - static_cast<float>(FONT_SIZE)) * SCALE, 1, 1);
+        }
     }
 }
 

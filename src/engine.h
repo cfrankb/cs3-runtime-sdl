@@ -504,7 +504,7 @@ protected:
     {
         bool mirrored;  // aims-3 twin: renderer flips horizontally
         bool visible;   // bRect overlaps sRect
-        bool hpVisible; // hRect overlaps sRect
+        bool hpVisible; // show_details, sprite visible and hRect overlaps sRect
         rect_t bRect;   // sprite rect in the 8px boss-grid space
         rect_t sRect;   // camera window in the same space
         rect_t hRect;   // healthbar/name block (bosses.ini offsets)

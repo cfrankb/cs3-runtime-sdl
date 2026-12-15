@@ -140,6 +140,10 @@ tick; `distance_pursuit` already holds in Chase).
   player's 16px tile rect; overlap deals `addHealth(-damage)`. Repeat
   registrations throttle on the `addHealth` invincibility window (like boss
   contact); no per-instance hit bookkeeping, no `fx_t` growth, no wire change.
+  A landed hit on a **frozen** player latches `S_PLAYER_HURT = HurtStart`
+  inside `addHealth` itself (the mixin's stage machine is parked while
+  `isFrozen()`, so the freeze would otherwise leave the gate open and every
+  overlapping hit would land); one freeze instance costs exactly one hit
   **Box authoring is the damage window** (absent lead-in frames = telegraph
   time). Rows with `freeze_on_hit` additionally call `CGame::freezePlayer()`
   on the registering collision — the `ATTR_FREEZE_TRAP` mechanic (`game.cpp`,
