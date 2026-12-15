@@ -1019,14 +1019,20 @@ bool test_engine_boss_draw_plan()
     }
     d.show_details = true;
 
-    // healthbar block culled on its own (boss low, gauge above window top)
+    // top-edge pin (boss-healthbar-top-pin plan): boss at the window top
+    // used to cull the gauge; now the block floors under the score line
+    // at sRect.y + Y_STATUS + 2 * FONT_SIZE, x untouched
     CBoss low(10, 11, &d);
     low.setAim(AIM_UP);
-    const auto hpOut = TestEngine::planBossDraw(low, 16, 32, 5, 12, 40, 30);
-    if (!hpOut.visible || hpOut.hpVisible)
+    const auto hpPinned = TestEngine::planBossDraw(low, 16, 32, 5, 12, 40, 30);
+    if (!hpPinned.visible || !hpPinned.hpVisible ||
+        hpPinned.hRect.y != hpPinned.sRect.y + 2 + 2 * 8 ||
+        hpPinned.hRect.x != 51)
     {
-        LOGE("boss plan hp-cull case: sprite %d hp %d; expecting visible 1 hp 0",
-             hpOut.visible, hpOut.hpVisible);
+        LOGE("boss plan hp-pin case: sprite %d hp %d hRect (%d, %d); expecting "
+             "1 1 (51, %d)",
+             hpPinned.visible, hpPinned.hpVisible,
+             hpPinned.hRect.x, hpPinned.hRect.y, hpPinned.sRect.y + 18);
         return false;
     }
 
