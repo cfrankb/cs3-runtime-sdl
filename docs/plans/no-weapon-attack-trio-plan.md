@@ -372,7 +372,39 @@ occupancy lookup and confirm nothing collides with pressure point.
    `sustainDamage` gate + valstore constants (per
    [../briefs/valstore-settings.md](../briefs/valstore-settings.md)).
    Assign it to a boss as the **reflect** verb exam per the verb curve.
-   One small test suite; sprite sheet task for the asset pipeline.
+   One small test suite.
+   **Art finding (2026-12-15):** no mirror art exists in the 165-tile
+   set (`enum Tiles`, `src/tilesdata.h`) or the private data repo
+   (montage of closest in-repo candidates reviewed: `TILES_ICECUBE`
+   0x75 / `TILES_BOULDER` 0x41 silhouettes; `TILES_SHARD1-5` 0x7c-0x80
+   free stand-ins for the shatter remains). Maintainer ruling
+   2026-12-15: no in-house mirror art; online acquisition is the path.
+   **Online hunt results** (assets downloaded to
+   `/tmp/opencode/mirrorhunt/`, verified by eye + license page):
+   - **OGA `magic-mirrorportal-pixel-sprite` — CC0.** `MagicMirror.png`
+     256x256, 8-frame arced-oval mirror/portal animation, dark rim +
+     glowing face. Frames are ~32x32; halve to 16x16 and recolor.
+     Closest read of "mirror" + CC0 + remix-free. Top candidate.
+   - **OGA `496-pixel-art-icons-for-medievalfantasy-rpg` — CC0.**
+     contains `I_Mirror.png` (34x34 padded, ~16x16 hand mirror).
+     Reads as a *held* mirror, not a floor block — usable as the
+     carried-item icon when the jar/trap phases want an inventory glyph.
+   - **OGA `loyalty-lies-items-town-props` — CC-BY** (Heather Harvey /
+     cind_rella). Beautiful arched gold-frame mirror, but it is a
+     multi-cell prop (~2x2.5 tiles), needs a true 16x16 rework.
+   - **OGA `wall-with-mirror` — CC-BY.** Wall décor, ~35px tiles; wrong
+     size/role. Pass.
+   - itch.io furniture packs with mirrors (ertylerex `16px Furniture
+     Set` CC-BY-SA — SA contaminates the GPL asset tree, avoid;
+     `kepx Interior Assets RPG`, `antarcticbees`, `michelclauwaert
+     Cozy Interiors`, Biruk Okami — all forbid redistributing raw
+     assets, which a repo/installer data tree does, avoid; michel-
+     clauwaert is also AI-generated).
+   Ritual per the `UnlockDoor.ogg` precedent: record URL, license,
+   hash and (for CC-BY) attribution in `docs/ASSET_LICENSES.md` at
+   ingest; ship into BOTH asset trees (setup/data + private data repo),
+   per `boss-skill-recipe.md` §2. Placeholder fallback if the hunt
+   stalls: boulder/icecube frame + `ponytail:` marker.
 2. **Phase B — drop verb** (medium, reusable): minimal carry/drop on
    `CActor` (1 held slot, draw = piggyback sprite), `ENGINE_VERSION` +
    `t_game.cpp` bump. This lands the doctrine's promised verb even if the

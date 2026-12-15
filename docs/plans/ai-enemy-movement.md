@@ -30,8 +30,11 @@ action-tick, gated by per-edge `ISprite::canMove` (`CActor::canMove`,
   `BossData::Path` enum to the singletons in `PathData`. 14 selectors
   ship today: `NONE ASTAR BFS LOS ASTAR_SMOOTH DIJKSTRA FLOWFIELD
   THETASTAR RAYCAST RAYCAST_BULLET ASTAR_BUDGET GBFS FLEE ASTAR_SAFE`
-  (ini: `path=` on tile defs, `algo=` on boss paths / skill lines;
-  state of the world: [docs/spec/ipath-implementations.md](../spec/ipath-implementations.md)).
+  (ini: `path=` in `bosses.ini` on boss paths, `algo=` on skill lines —
+  there is **no** tile-def ini: tile `path` values live only in the
+  `tileDefs` table, which is owned by the external **mcxz** content tool
+  (maintainer ruling 2026-12-15); state of the world:
+  [docs/spec/ipath-implementations.md](../spec/ipath-implementations.md)).
 
 So the algorithm family is *done* for movement purposes. The remaining
 enemy-movement work is (a) wiring behavior tiers onto knobs, (b) one
@@ -42,8 +45,12 @@ surface. No new search structures.
 ## 1. Task 1 — Behavior tiers as content (no new code)
 
 Pick per-monster personality from existing selectors; encode the tier
-table in `docs/spec/` alongside `ipath-implementations.md`, apply via
-`TileDef.path` / bosses.ini, not C++:
+table in `docs/spec/` alongside `ipath-implementations.md`. Maintainer
+ruling 2026-12-15: `tileDefs` is owned by the external **mcxz** content
+tool — `TileDef.path` tier assignments are made there, not by in-repo
+table edits or new ini plumbing; bosses wire via `bosses.ini path=`.
+Engine-side consumption already exists (`def.path` in
+`handleMonsterV3`), so this task is docs + external content, no C++:
 
 | Tier | Motion | Selector | Why (per spec summary) |
 |---|---|---|---|
@@ -52,27 +59,47 @@ table in `docs/spec/` alongside `ipath-implementations.md`, apply via
 | Smart chaser | optimal pursuit | `ASTAR_BUDGET` | bounded 256-node expansions + partial path; strictly safer than plain `ASTAR` for long corridors (use `ASTAR` only where optimality must be proven) |
 | Straight-line shooter mob | ray + detonate at first wall | keep `algo=RAYCAST_BULLET` on the bullet, `path=LOS` on the body | matches the bullet plan's contract |
 | Pack swarm | many bodies, one goal | `FLOWFIELD` | optimal, gradient descent; **caveat:** the field is computed per-actor through each actor's `CPath` cache, not shared. Fine at current monster counts; share one field per (level, goal) only if profiling shows the cost — that is the upgrade path, don't prebuild it. |
-| Coward / retreater | maximize distance | `FLEE` | already implemented (`flees() == true`); needs content wiring + a trigger, Task 2 |
+| Coward / retreater | maximize distance | `FLEE` | already implemented (`flees() == true`); runtime-assigned only (Task 2 ruling), never a static tile choice |
 | Boss | half-tile pursuit | boss `path=` + greedy fallback | untouched by this plan |
 
-## 2. Task 2 — Wounded retreat wiring (small hook, no serialization)
+## 2. Task 2 — Wounded retreat wiring (dynamic assign, no serialization for the switch)
 
-`Path::FLEE` exists but nothing selects it at runtime. Minimal hook in
-`handleMonsterV3`, before the chase branch: a TileDef-driven retreat
-condition. Monsters have **no per-instance HP** (`CActor` carries
-health only via `TileDef` as player damage) — so the honest trigger is
-not "HP < X". Cheapest real trigger: `AI_COWER`-style behavior gated
-on `def.range` proximity *after* the monster has been touched, which
-needs a touched-flag... which is new state. **Decision point for the
-maintainer before implementation**:
-- Option A (zero state): `path=FLEE` is a static content choice —
-  cowards always flee until cornered; cornered `followPath` returns
-  `Blocked` → they fall into the wander tail and bite. No code at all.
-- Option B (per-instance flag): a `uint8_t` flag on `CActor` = actor
-  wire-record change = `ENGINE_VERSION` bump + `tests/t_game.cpp`
-  `EXPECTED_VERSION` mirror (AGENTS.md). Only pick B if Option A plays
-  badly in a real level.
-Lazy default: ship A, reopen only with playtest evidence.
+`Path::FLEE` exists but nothing selects it at runtime. Maintainer
+ruling 2026-12-15: **`FLEE` is only ever assigned dynamically — it has
+to be created at runtime to be used.** The static Option A (`path=FLEE`
+as a content choice) is rejected; it was unreachable for monsters anyway
+since `tileDefs` is mcxz-owned external content (Task 1).
+
+Task 2 is therefore a runtime hook in `handleMonsterV3`, before the
+chase branch, that re-issues `startPath(..., Path::FLEE, -1)` while the
+retreat condition holds. The switch itself is zero new state and no
+wire change: the per-actor algo already lives in the serialized
+`CActor::m_algo` (`src/actor.cpp:524/616`, set by `startPath`).
+Monsters have **no per-instance HP** (`CActor` carries health only via
+`TileDef` as player damage), so "HP < X" is not an honest trigger.
+Still open: the trigger itself. A condition derivable from existing
+state (proximity, LOS, cornering) is free; an `AI_COWER`-style
+"touched" flag is new per-instance `CActor` state = actor wire-record
+change = `ENGINE_VERSION` bump + `tests/t_game.cpp` `EXPECTED_VERSION`
+mirror (AGENTS.md). Prefer a derivable trigger; take the flag only with
+playtest evidence that it is needed.
+
+Mechanism note (2026-12-15, undecided — no action taken): fleeing is
+implemented by rewriting the serialized `m_algo` dynamically. The
+"return-to" algo then has two candidate designs:
+- Re-derive from content: the hook lives in `handleMonsterV3` which
+  already holds `def`, so each tick passes
+  `startPath(target, retreating ? FLEE : def.path, -1)`. No new state,
+  no bump. Precedent shipped: the patrol leg already overrides per tick
+  with `startPath(post, Path::LOS, -1)` (`game_ai.cpp:914`) for
+  `def.path=ASTAR` tiles, and `m_algo` is seeded from content at spawn
+  (`setAlgo(td.path)`, `game_ai.cpp:1373`) — `m_algo` is an effective
+  output, not an owned choice.
+- Track previous algo on `CActor` (a `m_prevAlgo` member): stores a
+  value always recomputable from `tileDefs[tileID].path`; wire-record
+  change = `ENGINE_VERSION` bump + `t_game.cpp` mirror.
+Save/load is safe either way: a mid-flee save stores `m_algo=FLEE` and
+the tick hook re-derives the algo on resume.
 
 ## 3. Task 3 — Orbiter motion: reuse `Path::ORBIT`
 
