@@ -157,15 +157,17 @@ ARCHIVED 2026-12-15, now at archive/coverage-round2-test-plan.md — all exit
 criteria met (total 70.4%; CI job; Phase F delta recorded; gen_coverage landed).
 
 ## 10. `determinism_harness.md`
-- blob `5630ae9aaba1` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `ef4550d0a3e8` @ HEAD `977e2c3` (2026-12-15 snapshot)
 H1 LANDED 2026-12-03: `stepGamePlay(const uint8_t *joyState)` seam, `t_trace`
 driver, golden committed (`tests/in/refs/trace_levels1_L12_tickhash.txt`
 verified), test-the-test passed.
-- **H2** open: one-time cross-revision audit — cherry-pick harness onto
-  pre-epoch `1b2c829`, regenerate and diff tile-traces. No result recorded.
+- **H2** CLOSED 2026-12-15: cross-revision audit executed — `1b2c829`
+  (hand-backported seam) vs `97d5a39` (native harness); both built green
+  on the current toolchain. Tile-traces **byte-identical** (28,560 lines /
+  840 ticks, sha256 `1062a3b5…` both sides) → P0–P5 exit bars held, no
+  findings. Method + baseline refinements in plan §4.1.
 - **H3** open: `.rec`-driven scripted input ("later, small").
-- **Action:** run the H2 audit — it was the plan's own check that the P0–P5
-  exit bars held.
+- **Action:** none in-repo for H2 (done); H3 stays "later, small".
 
 ## 11. `dynamic-viewport-improvements-plan.md`
 - blob `9fcd66b2e18a` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -185,15 +187,21 @@ shipped. Decision log A1–G3 all closed; "Open questions: None outstanding."
 - **Action:** blocked on the shared playtest lap, not on this plan.
 
 ## 13. `exploration_plan.md`
-- blob `ca290589f00b` @ HEAD `1986a69` (2026-12-15 snapshot)
-P-1 through P5 all landed (git `014d83e` → `c168cbf`). Kept live deliberately
-as the canonical rulings ledger ("the ledger above stays the canonical ruling
-index").
-- Residual open items: **Q1** FX clock retire-or-keep (gated P4, never marked
-  ruled), **Q6** "Record home" — merged config schema vs per-kind configs;
-  D10 turn sequencer deferred to a later plan; player state enumeration doc
-  lists four open rulings.
-- **Action:** rule/close Q1 + Q6, then freeze or archive as record.
+- blob `aadde54099da` @ HEAD `977e2c3` (2026-12-15 snapshot)
+**DEPRECATED 2026-12-15 (maintainer ruling)** — banner at file top.
+Rationale (maintainer): findings F1–F8 remain valid; some explored goals
+were implemented in other plans (renderer split, player-state enumeration),
+others are not a priority at the moment.
+P-1 through P5 all landed (git `014d83e` → `c168cbf`); kept in-repo as the
+historical record (findings F1–F8, rulings ledger, phase design record),
+superseding the prior "kept live deliberately as the canonical rulings
+ledger" status.
+- Residual **Q1** (FX clock; gated P4 — landed) and **Q6** (record home;
+  gated P5 — landed) die with the deprecation; re-raise as a fresh finding
+  if residue ever matters. The player-state enumeration's four open rulings
+  live in `identity_reconciliation_p5_player_states.md` and are unaffected.
+- **Action:** none — deprecated. File staged into git (resolves the
+  untracked-yet-blob-tracked mismatch).
 
 ## 14. `feedback-cues-asset-notes.md`
 - blob `d47b264dd6cd` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -352,7 +360,9 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
    install for the valgrind pass — gates #12/#14/#15 cluster.
 10. traps-ini go/no-go — gates #27.
 11. FX_TARGET_MARK reuse vs new telegraph art — gates #25.
-12. exploration_plan Q1 (FX clock) + Q6 (config schema) — gates #13 freeze.
+12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by
+    the plan's DEPRECATED ruling 2026-12-15 (both gated P4/P5, which
+    landed); re-raise as a fresh finding if residue ever matters.
 13. bullet-retire F1–F4 formal reject/keep — the file's own "archive when
     all resolved or rejected" rule gates #6.
 

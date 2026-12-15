@@ -17,7 +17,8 @@ Date: 2026-12-03. Companion gate to [`exploration_plan.md`](exploration_plan.md)
 > gate phase-shifted by one tick (`game_ai.cpp:444`) → FAIL at tick 3,
 > revert → PASS. Env knobs: `TRACE_REGEN=1` (rewrite golden +
 > tile-trace under `tests/out/`), `TRACE_SCAN=1` (per-level activity
-> report, writes nothing), `TRACE_LEVEL=n`. H2/H3 below still open.
+> report, writes nothing), `TRACE_LEVEL=n`. H2 closed 2026-12-15 (§4.1);
+> H3 still open.
 
 ## 1. Why
 
@@ -158,6 +159,41 @@ tile-traces (levels1, 840 ticks, zero input):
 
 Blob-hash comparison across the epoch is meaningless (record layout
 changed twice); the tile-trace is the only cross-revision currency.
+
+### 4.1 Result — CLOSED 2026-12-15: tile-trace bit-identical
+
+Executed in two throwaway worktrees: `h2-pre` @ `1b2c829` with the seam
+backported by hand (same split point before `manageCurrentEvent()`;
+diffstat identical to `97d5a39`: cpp `12 +-`, h `1 +`), and `h2-post` @
+`97d5a39` with the harness native. Both built green on the current
+toolchain (submodule pins identical to HEAD's; the vendored SDL3
+cmake-compat patch reapplied in both trees). The `97d5a39` driver
+compiled against the pre-epoch API with zero adaptation.
+
+Two baseline refinements made the run well-defined:
+
+- **Currency is the tile-trace, not the tickhash.** The golden is FNV
+  over `CGame::write` blobs and the wire layout changed twice across
+  the epoch (P1 `0x02010000`, P3 `0x02010002`): pre-final
+  `2bbbe4d0466564de` vs post-final `747b35492dd0a46a` — the hashes
+  differ exactly as this section predicts, and are not compared.
+- **Post baseline is `97d5a39`, not HEAD.** Eight feature commits since
+  (`0720458` feedback-cues through `255f274` actor freeze) regen'd
+  HEAD's golden with feature-driven changes, each recorded with its own
+  `ENGINE_VERSION` bump. Those sit outside H2's epoch question.
+
+Validation gates: `levels1.mapz` bit-identical across the epoch (blob
+`4654d9c3`, zero commits touching it in between), so the diff is pure
+behavior; the pre-side gate re-run was clean (harness self-consistent
+at `1b2c829`); the post-side gate run reproduced the committed golden
+(`747b35492dd0a46a`), validating the build environment.
+
+**Result: T_pre == T_post byte-identical** — 28,560 lines / 840 ticks,
+sha256 `1062a3b56fb07edd888f5084f8cc0997640443027300b72ec1518178f60b084a`
+on both sides. Zero divergence: the P0–P5 exit bars (tile rhythm
+bit-identical, behavior-neutral) held at tile-trace granularity. No
+findings filed. Scope stayed at levels1 L12 per §4; `TRACE_SCAN=1`
+remains available for wider sweeps.
 
 ## 5. H3 — scripted input (later, small)
 
