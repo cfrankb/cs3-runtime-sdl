@@ -1,0 +1,47 @@
+name: Linux Tests
+
+# Phase G of docs/plans/coverage-round2-test-plan.md: one Linux CI job runs
+# ctest on every push. No coverage, no packaging, no private data repo —
+# asset-dependent suites carry skip-not-fail guards.
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  ctest:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive # vendored SDL3 / SDL3_mixer / zlib
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            zlib1g-dev \
+            pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxi-dev libxinerama-dev libxcursor-dev \
+            mesa-common-dev libgl1-mesa-dev libglu1-mesa-dev \
+            libasound2-dev \
+            libpulse-dev
+
+      # src/CMakeLists.txt and tests/CMakeLists.txt are generated and
+      # gitignored (src/.gitignore, root .gitignore:21) — regenerate them
+      # in CI exactly like android/emscripten/mingw32/steam-linux do.
+      # src/build.h is tracked, so bin/setbuild.sh is not needed here.
+      - name: Refresh generated CMakeLists
+        run: python3 bin/refresh.py
+
+      - name: Configure
+        run: cmake -B build
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure

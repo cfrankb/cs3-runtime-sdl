@@ -228,9 +228,9 @@ by lines-of-coverage per unit of effort; `N` = gcov executable lines at `%`.
       `drawViewPortDynamic` `at()`-OOB with odd camera at map edge;
       `resetStats` leaves `S_PLAYER_HURT`/`S_BOAT`.
 
-## Tier 6 — SDL-bound: one dummy-driver test, no mocks (~570 lines, → ~66%)
+## Tier 6 — SDL-bound: one dummy-driver test, no mocks (~570 lines, → ~66%) ✅ done 2026-12-15 (coverage delta unmeasured — gen_coverage pending)
 
-- [ ] `runtime.cpp` (1570 @ 2.3%) + `engine_hw.cpp` (701 @ 0%) + `paint()` /
+- [x] `runtime.cpp` (1570 @ 2.3%) + `engine_hw.cpp` (701 @ 0%) + `paint()` /
       `takeScreenshot()` — set `SDL_VIDEODRIVER=dummy` (and
       `SDL_AUDIODRIVER=dummy`) in the test, `SDL_Init(SDL_INIT_VIDEO)`, create
       the window through the existing `CRuntime` path, then call `paint`,
@@ -240,17 +240,36 @@ by lines-of-coverage per unit of effort; `N` = gcov executable lines at `%`.
       Put it in a separate `cs3-tests-sdl` binary registered with its own
       `add_test` if it destabilises the main suite; do not mock SDL, and do
       not refactor for testability.
-- [ ] Out of scope, keep `[ ]` in the checklist with a note:
+      **DONE 2026-12-15** as `t_sdl_smoke` (per-suite binary via
+      `bin/refresh.py`; 5 ctest entries, 143/143 suite-wide green):
+      `test_sdl_parse_config`, `test_sdl_window_init`,
+      `test_sdl_input_dispatch` (hand-built events through `doInput` +
+      `inputArbitration(3)`, asserted via `m_joyState`), `test_sdl_paint`,
+      `test_sdl_screenshot` (F8 → PNG in `tests/out/`). `drawMenu` stays
+      unreached (menu-dependent Engine paths). Skip guards: window failure →
+      LOGW + true; paint skips without `data/bitfont.bin`. Recipe + traps:
+      `docs/briefs/sdl-smoke-tests.md`; findings: coverage plan §Phase F.
+- [x] Out of scope, keep `[ ]` in the checklist with a note:
       `main.cpp`, `steam_helper.cpp`, `mu_sdl.cpp`, `sn_sdl.cpp`,
       `tileset_tex.cpp`, `tilesdebug.cpp`, header-only tables
       (`animzdata.h`, `colormasks.h`, `font8x8.h`, `tilesdefs.h`, ...).
+      **DONE 2026-12-15**: reasons written into `src-checklist.md`
+      ("deferred, SDL/audio/SDK glue" / "header-only table, deferred"),
+      plus coverage notes on `runtime.cpp` and `engine_hw.cpp`.
 
 ## Tier 7 — process gaps found while re-tiering
 
-- [ ] No workflow runs `ctest` (`grep -l ctest .github/workflows/*` → empty).
+- [x] No workflow runs `ctest` (`grep -l ctest .github/workflows/*` → empty).
       `docs/spec/README.md` requires tests wired to CI. Add one small
       `linux-tests.yml`: configure + build `src_lib` and `cs3-tests`, run
       `ctest`. Coverage generation stays local/manual.
+      **DONE 2026-12-15**: `.github/workflows/linux-tests.yml` — every push
+      (+ `workflow_dispatch`), ubuntu-latest, checkout@v6 recursive
+      submodules, deb-package dependency set minus packaging tools,
+      `python3 bin/refresh.py` (both CMakeLists are generated + gitignored,
+      same bootstrap as android/emscripten/mingw32/steam-linux), then
+      `cmake -B build && cmake --build build && ctest --test-dir build
+      --output-on-failure`. No coverage, no packaging, no private data repo.
 - [ ] `itools/gen_coverage.py` reports per-file only, which is how the Tier 4
       mislabelling survived. Have it also list the worst uncovered functions
       per file (`gcov -f -n`, filter `_ZSt`/`std::`/`operator` noise) so the

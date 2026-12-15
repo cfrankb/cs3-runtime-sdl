@@ -20,7 +20,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/ai_path.h` `cea50ecaea62c5da` — covered by t_ai_path, t_actor
 - [x] `src/animator.cpp` `cef6076b5983dce4` — covered by t_animator
 - [x] `src/animator.h` `f54e7cab488027bb` — covered by t_animator
-- [ ] `src/animzdata.h` `69dd22ca3d973aad`
+- [ ] `src/animzdata.h` `69dd22ca3d973aad` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [x] `src/assetman.cpp` `fd156396d2a83648` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
@@ -33,18 +33,18 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/color.h` `b24ca2504f97fa00`
 - [x] `src/colormap.cpp` `bf1e9f782fb3eb9c` — covered by t_tables
 - [x] `src/colormap.h` `9d8bb72364fbb2da` — covered by t_tables
-- [ ] `src/colormasks.h` `bce3ac38ef1e42d3`
+- [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `3af69616a3d86e14` — covered by t_engine
 - [x] `src/engine.h` `bedd2429562decee` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `5cb0873b973c996e`
+- [ ] `src/engine_hw.cpp` `5cb0873b973c996e` — partially exercised by the t_sdl_smoke paint test (skips without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `45e261e93f376366`
 - [x] `src/engine_sw.cpp` `da83277db24cc70a` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `2c9b667ab407a857` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
-- [ ] `src/font8x8.h` `85dacccc36d3a7af`
+- [ ] `src/font8x8.h` `85dacccc36d3a7af` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` throws without `data/bitfont.bin` — see coverage plan Phase F findings)
 - [x] `src/game.cpp` `726ef6927634a200` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `1c409d644d50eb29` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `1bff3399f58036bd` — covered by t_game_ai
@@ -68,7 +68,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/level.h` `874516f8070fd532` — covered by t_level
 - [x] `src/logger.cpp` `8a953cf4a6759361` — covered by t_logger
 - [ ] `src/logger.h` `675db989f5a0c1a1` — covered by t_logger
-- [ ] `src/main.cpp` `4a76f1393ea433a5`
+- [ ] `src/main.cpp` `4a76f1393ea433a5` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [x] `src/map.cpp` `48f1a503646865d5` — covered by t_map*, t_runtime
 - [x] `src/map.h` `00cfce416c900982` — covered by t_map*, t_runtime
 - [x] `src/maparch.cpp` `98605da56ae8827d` — covered by t_maparch_*
@@ -88,7 +88,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
 - [x] `src/recorder.h` `16513a70886eb992` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `08e95b6737b10897` — covered by t_runtime
+- [x] `src/runtime.cpp` `08e95b6737b10897` — covered by t_runtime; SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F)
 - [x] `src/runtime.h` `2a16b2a58ff0093d` — covered by t_runtime
 - [ ] `src/scopeguard.h` `e63e098021991a44`
 - [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
@@ -100,19 +100,19 @@ See [README](README.md) for the verification procedure.
 - [x] `src/statedata.h` `489a6aa4d1ab8bea` — covered by t_statedata
 - [x] `src/states.cpp` `e224af3f495c6aa0` — covered by t_states, t_stateparser
 - [x] `src/states.h` `62a6fd1786ae028c` — covered by t_states, t_stateparser
-- [ ] `src/steam_helper.cpp` `10e44ceb6ff5d571`
-- [ ] `src/steam_helper.h` `342510a577baecdd`
+- [ ] `src/steam_helper.cpp` `10e44ceb6ff5d571` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/steam_helper.h` `342510a577baecdd` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [x] `src/strhelper.cpp` `742d1a46a9649a36` — covered by t_strhelper
 - [x] `src/strhelper.h` `0d78453b625ad414` — covered by t_strhelper
 - [ ] `src/summary.h` `1ffe8d997dfe07f3`
 - [ ] `src/theme.h` `cac18f341241b32f`
 - [x] `src/tilesdata.cpp` `6da61cc63267b22b` — covered by t_tables
 - [x] `src/tilesdata.h` `8028d705bf4df5bb` — covered by t_tables
-- [ ] `src/tilesdebug.cpp` `cd78b74d91a780b1`
-- [ ] `src/tilesdebug.h` `3c82e45296d77958`
-- [ ] `src/tilesdefs.h` `56cf1fccc1e5663e`
-- [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400`
-- [ ] `src/tileset_tex.h` `0073af0fa470993b`
+- [ ] `src/tilesdebug.cpp` `cd78b74d91a780b1` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/tilesdebug.h` `3c82e45296d77958` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
+- [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/tileset_tex.h` `0073af0fa470993b` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/valstore.cpp` `85f5a71a4d422e14`
 - [ ] `src/valstore.h` `b2665552bc6a99df`
 
@@ -138,10 +138,10 @@ See [README](README.md) for the verification procedure.
 
 ## src/shared/implementers/
 
-- [ ] `src/shared/implementers/mu_sdl.cpp` `c49cfe569423c182`
-- [ ] `src/shared/implementers/mu_sdl.h` `059c4e8f63ae26b8`
-- [ ] `src/shared/implementers/sn_sdl.cpp` `aa395c3d7cbf6234`
-- [ ] `src/shared/implementers/sn_sdl.h` `f68297326ebe1b8e`
+- [ ] `src/shared/implementers/mu_sdl.cpp` `c49cfe569423c182` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/shared/implementers/mu_sdl.h` `059c4e8f63ae26b8` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/shared/implementers/sn_sdl.cpp` `aa395c3d7cbf6234` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/shared/implementers/sn_sdl.h` `f68297326ebe1b8e` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 
 ## src/shared/interfaces/
 

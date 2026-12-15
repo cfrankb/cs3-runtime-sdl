@@ -11,6 +11,9 @@ Consult this directory's entries before re-deriving a process.
 - [automators.md](automators.md) — automator chains: forward/reverse
   `next`/`back` stepping, trigger model, and the `automator_t`
   serialized-field version-bump ritual.
+- [sdl-smoke-tests.md](sdl-smoke-tests.md) — headless SDL testing via dummy
+  drivers: the t_sdl_smoke pattern, skip guards, and the traps (icon-key
+  directory read, workspace slash drop, GAMEPAD_REMOVED nullptr).
 
 More briefs to be added as recurring tasks show up.
 

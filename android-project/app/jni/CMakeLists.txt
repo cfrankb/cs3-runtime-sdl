@@ -15,6 +15,7 @@ add_library(main SHARED
         ../../../src/colormap.cpp
         ../../../src/engine.cpp
         ../../../src/engine_hw.cpp
+        ../../../src/engine_sw.cpp
         ../../../src/game.cpp
         ../../../src/game_ai.cpp
         ../../../src/game_auto.cpp
@@ -51,6 +52,7 @@ add_library(main SHARED
         ../../../src/strhelper.cpp
         ../../../src/tilesdata.cpp
         ../../../src/tileset_tex.cpp
+        ../../../src/valstore.cpp
 )
 target_link_libraries(main
     PRIVATE SDL3::SDL3 SDL3_mixer::SDL3_mixer

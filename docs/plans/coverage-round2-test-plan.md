@@ -358,18 +358,69 @@ Expected: +400…600 lines. Out of scope regardless: `main.cpp`,
 `tilesdebug.cpp` — keep `[ ]` in the checklist with a "deferred, SDL/audio/SDK
 glue" note.
 
+### Phase F result — 2026-12-15
+
+Shipped as `tests/unit/t_sdl_smoke.{h,cpp}`. The harness now gives every
+suite its own binary, so the isolation clause resolved itself:
+`bin/refresh.py` registered `t_sdl_smoke` with its own `add_test` entries
+(5 tests; ctest 143/143 green) — no `cs3-tests-sdl` special-casing. All
+planned cases run except `drawMenu`: `parseConfig` from byte buffers (valid
++ the LOGE error paths, observable via `preRun` → MODE_TEST), the window
+path (`initSDL` + `createSDLWindow`), event dispatch (hand-built
+`SDL_Events` through `SDL_PushEvent` → `doInput` → `keyReflector` /
+`onMouseEvent` / `onGamePadEvent`, plus `inputArbitration(3)` axis
+dominance, asserted via `m_joyState`), `paint()` (MODE_TEST `drawTest` +
+present), and `takeScreenshot()` (F8 via the protected
+`handleFunctionKeys_Game`, PNG asserted in `tests/out/`). `drawMenu` stays
+unreached: every Engine path into it dereferences menus the bare runtime
+never registers — documented, not worked around. Skip guards per spec
+(SDL_Init/createSDLWindow failure → LOGW + true); the paint test
+additionally skips when `data/bitfont.bin` is absent. Coverage delta not
+measured — the `gen_coverage` run is the pending Phase G tooling item.
+
+Empirical: `SDL_CreateRenderer(window, NULL)` and `SDL_RenderReadPixels`
+both succeed under `SDL_VIDEODRIVER=dummy` (vendored SDL3) — the full
+render path is testable headless, no practical skip.
+
+Findings (reported, not fixed — maintainer rulings needed):
+
+1. `CRuntime::setWorkspace` drops `AssetMan::addTrailSlash`'s return value
+   (runtime.cpp:1692; the call site even carries a TODO), so a workspace
+   passed without a trailing slash concatenates paths (`tests/` +
+   `outscreenshot…`, hit during testing; production hit path
+   `main.cpp:358`). The test passes the slash itself.
+2. `AssetMan::read` on a *directory*: `fopen` succeeds on directories,
+   `getSize()` returns -1 → `resize(SIZE_MAX)` → `bad_alloc`. Reachable
+   when the icon config key is empty (`loadAppIcon` reads prefix + "").
+   The test points the icon at a missing file instead.
+3. `EngineHW::preloadAssets` → `BitmapFont8x8::loadRawFont` →
+   `std::filesystem::file_size` **throws** when `data/bitfont.bin` is
+   absent (CI without the private data repo) — hence the paint test's
+   asset guard.
+4. `GAMEPAD_REMOVED` with no menus registered dereferences
+   `MenuManager::get(MENUID_OPTIONMENU) == nullptr` (runtime.cpp:1101) —
+   the dispatch test deliberately does not push that event.
+
+Test-authoring traps (SDL3 event fields, `EngineConst::` qualification)
+live in `docs/briefs/sdl-smoke-tests.md`.
+
 ## Phase G — process gaps (do alongside, not after)
 
-- **CI:** `grep -l ctest .github/workflows/*` is empty — `docs/spec/README.md`
-  requires tests wired to CI, and no workflow runs them. Add `linux-tests.yml`:
-  configure + build `src_lib`/`cs3-tests` and run `ctest` (no coverage, no
-  packaging). Reuse the dependency steps from `deb-package.yml`/
-  `appImage-build.yml`.
+- **CI:** ~~`grep -l ctest .github/workflows/*` is empty~~ **DONE
+  2026-12-15**: `.github/workflows/linux-tests.yml` — every push (+
+  `workflow_dispatch`), ubuntu-latest, checkout@v6 recursive submodules,
+  deb-package dependency set minus packaging tools, `python3 bin/refresh.py`
+  (both CMakeLists are generated + gitignored, same bootstrap as the other
+  Linux workflows), then `cmake -B build && cmake --build build && ctest
+  --test-dir build --output-on-failure`. No coverage, no packaging, no
+  private data repo (asset-dependent suites skip-guard).
 - **`itools/gen_coverage.py`:** also emit the worst uncovered functions per
   file (`gcov -f -n`), filtering `_ZSt`/`std::`/`operator new` noise. Per-file
   percentages are how the "UI is SDL-bound" mistake survived a whole round.
-- **Checklist hygiene:** for the deferred files above, write the reason into
-  the notes column so nobody re-litigates them.
+- **Checklist hygiene:** **DONE 2026-12-15** — the deferred files above now
+  carry their reason in `src-checklist.md` ("deferred, SDL/audio/SDK glue" /
+  "header-only table, deferred"), plus coverage notes on `runtime.cpp` and
+  `engine_hw.cpp`.
 
 ## Expected effect
 
@@ -382,6 +433,9 @@ glue" note.
 | E gamemixin | ≈+640 | ≈56% |
 | F SDL dummy | +400…600 | ≈60–65% |
 
+Phase F shipped 2026-12-15 as 5 smoke tests; the line delta is unmeasured
+pending the local `gen_coverage` run.
+
 ## Exit criteria
 
 Plan is done when `src-coverage.md` ≥ 55% (excluding Phase F),
@@ -390,6 +444,12 @@ Plan is done when `src-coverage.md` ≥ 55% (excluding Phase F),
 `shared/Frame.*`, `shared/FrameSet.*`, `shared/PngMagic.*`, `shared/CRC.h`,
 `animator.*`, `gamemixin.*`, every deferred file carries a written reason, and
 one Linux CI job runs `ctest` on every push.
+
+Status 2026-12-15: ≥55% met (60.7% after Phase E); module list verified in
+Phases A–E; deferred-file reasons written (`src-checklist.md` notes);
+`linux-tests.yml` runs ctest on every push. Phase F itself shipped
+(`t_sdl_smoke`, 5 entries). Archive candidate once the gen_coverage item
+lands or is explicitly dropped, and the Phase F delta is recorded.
 
 ## Known risks
 
