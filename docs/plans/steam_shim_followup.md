@@ -21,10 +21,11 @@ no Windows Steam client in the prefix. All work uncommitted.
 
 ## P1 — commit and identity
 
-- [ ] Commit the change set (stage by concern; leave unrelated repo dirt out):
+- [x] Commit the change set (stage by concern; leave unrelated repo dirt out):
       `external/steam_shim/` (currently untracked — must be added),
       `CMakeLists.txt`, `src/steam_helper.cpp`, `src/main.cpp`,
       `bin/build.sh`, `packages/bin/makesetup.sh`, docs.
+      Done 2026-12-15: landed in `7c63e4a`; every listed path verified tracked.
 - [ ] When the official AppID exists: set `-DSTEAM_APP_ID=<id>` in the
       `steam_shim_*` runners (or a toolchain default) and replace
       `packages/steam/steam_appid.txt` (currently `480`). Legacy code's 1172620

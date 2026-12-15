@@ -168,7 +168,7 @@ sequence references the existing `ARACHINE_DAMAGED.json`.
 
 ## 6. Proposed changes status
 
-`docs/plans/boss-hitbox-addendum.md` +
+`docs/plans/archive/boss-hitbox-addendum.md` +
 `docs/plans/arachine-hurtbox-walkbox-plan.md`: plan §1 (type-0 MAIN legal),
 §3 (test flips) and §4 (`walkbox` ini option + modes) implemented
 2026-12-11. §2 (raise box cap to 8) awaits decision D1; §5 (atomic

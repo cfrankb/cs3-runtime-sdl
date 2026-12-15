@@ -1,9 +1,9 @@
 # Screen transition effects plan (shutter + cover/reveal dissolve)
 
 Date: 2026-12-05. Status: **superseded** by
-[level-transition-fx-plan.md](level-transition-fx-plan.md)
+[level-transition-fx-plan.md](../level-transition-fx-plan.md)
 (maintainer ruling: reveal/hide two-window flow around play, HW-only).
-Spec: [docs/spec/external/retro_screen_effects.md](../spec/external/retro_screen_effects.md)
+Spec: [docs/spec/external/retro_screen_effects.md](../../spec/external/retro_screen_effects.md)
 §1 (Maniac Mansion viewport shutter) and §2 (Boulder Dash cave
 cover/reveal dissolve). Compliance open items 1, 2 and 4 of that spec's
 checklist are turned on by this plan; item 3 (scroll step knob) is out of

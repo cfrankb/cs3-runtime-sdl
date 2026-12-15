@@ -28,7 +28,7 @@ Recipe:
    game ticks unless stated; note any applied formula, e.g.
    `value * 1.5 * sugarLevel`).
 3. Keep the table in
-   [../plans/round_up_scattered_settings.md](../plans/round_up_scattered_settings.md)
+   [../plans/archive/round_up_scattered_settings.md](../plans/archive/round_up_scattered_settings.md)
    in sync, or drop the table and let the JSON be canonical.
 4. Watch mirrored copies in tests (`tests/unit/t_game.cpp` duplicates
    `CLOSURE_TIMER`, `EXPECTED_VERSION`) — a value change there means the

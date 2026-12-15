@@ -103,11 +103,9 @@ fixture, ctest 138/138 green. Remaining blockers:
 
 ## 5. `boss-hitbox-addendum.md`
 - blob `2ca10df3b45a` @ HEAD `1986a69` (2026-12-15 snapshot)
-Raw maintainer brief, no status tracking. Its demands (walkbox-only Arachine
-with `hitbox 0,0,0,0`, anchor-box mirror flips, anchored `canMove`) were
-realized via plan #4 and the maintainer ruling recorded there. Stale input
-doc, not open work.
-- **Action:** archive (substance folded into #4 / resolved bug docs).
+ARCHIVED 2026-12-15, now at archive/boss-hitbox-addendum.md — raw maintainer
+brief; substance folded into #4 + the resolved walkbox-anchor bug doc before
+the move.
 
 ## 6. `bullet-retire-followups-plan.md`
 - blob `f5005d8d9152` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -171,12 +169,10 @@ verified), test-the-test passed.
 
 ## 11. `dynamic-viewport-improvements-plan.md`
 - blob `9fcd66b2e18a` @ HEAD `1986a69` (2026-12-15 snapshot)
-Steps 1–4 all landed 2026-11-29; optional Step 5 deferred by maintainer
-request (ponytail: no measured perf problem).
-- Only residue is administrative: confirm compliance-hash refresh for
-  `gamemixin.cpp`/`engine_sw.cpp`/`engine_hw.cpp`/`runtime.cpp`, then the
-  file's own "move to archive when landed" step.
-- **Action:** **archive candidate** after the hash check.
+ARCHIVED 2026-12-15, now at archive/dynamic-viewport-improvements-plan.md —
+Steps 1–4 landed 2026-11-29 (Step 5 deferred by maintainer); the hash check
+passed first (checklist hashes for gamemixin/engine_sw/engine_hw/runtime all
+match current src).
 
 ## 12. `environmental-feedback-cues-plan.md`
 - blob `c7d10ffca9ef` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -277,20 +273,15 @@ Active, largely landed: Steps 1–5, 7, 8 landed 2026-11-28/29, 112/112 ctest.
 
 ## 21. `round_up_scattered_settings.md`
 - blob `896b080deecd` @ HEAD `1986a69` (2026-12-15 snapshot)
-No formal status header; work done in substance — settings table populated
-(24 IDs), "VERDICT 2026-12-13: all 12 transferred to the valstore, build
-clean, ctest green."
-- No checklist, no blockers; table doubles as a living valstore-ID registry.
-- **Action:** **archive candidate** (or keep as living registry doc by
-  ruling).
+ARCHIVED 2026-12-15, now at archive/round_up_scattered_settings.md — verdict
+2026-12-13 logged, nothing open; the "living registry" keep-option never got
+its ruling — `git mv` back if the registry role is re-ruled.
 
 ## 22. `screen-transition-effects-plan.md`
-- blob `e6cb8a296121` @ HEAD `1986a69` (2026-12-15 snapshot)
-SUPERSEDED by `level-transition-fx-plan.md` (maintainer ruling). All steps
-still "proposed"; none executed under this plan — landing moved to the
-successor.
-- Zero active work owned here.
-- **Action:** **archive now** — safe, the successor carries the tail work.
+- blob `1331c9832e9a` @ HEAD `1986a69` (2026-12-15 snapshot, link fixes)
+ARCHIVED 2026-12-15, now at archive/screen-transition-effects-plan.md —
+superseded stub (maintainer ruling); successor #16 carries the tail work
+(HW overlay smoke, engine_sw deferral).
 
 ## 23. `special1-lunge-telegraph-plan.md`
 - blob `a231434cf995` @ HEAD `1986a69` (2026-12-15 snapshot, M2 refresh)
@@ -305,17 +296,18 @@ boss-phases M2 `e7e39ef`, phase masks on both gates).
 - **Action:** HW smoke, then **archive candidate**.
 
 ## 24. `steam_shim_followup.md`
-- blob `e174685f9e7a` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `39ba91756395` @ HEAD `1986a69` (2026-12-15 snapshot, P1.1 check-off)
 Post-bridge followup; Linux path verified live, Wine expected-fail.
 - P0: needs a physical Windows box with Steam (cannot be done in-repo).
 - P1: official AppID + Steamworks backend config, blocked externally.
-  Stale checkbox: "commit the change set" is done — `external/steam_shim/`
-  tracked in `7c63e4a`.
+  P1.1 checked off 2026-12-15 — `7c63e4a` verified file-by-file (shim +
+  build glue + docs all tracked).
 - P2: engine consumers (achievements/cloud/rich presence/`run_callbacks`)
   deliberately deferred — verified zero references in `src/`.
 - P3: CI job not added — `steam-linux.yml` has no `steam_shim` job. P4
   speculative.
-- **Action:** check off P1.1; the rest is hardware/account-blocked.
+- **Action:** none in-repo — P1.2/P1.3 need the official AppID; P0 needs
+  hardware.
 
 ## 25. `telegraph-art-task.md`
 - blob `d87f9eed1f9b` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -361,15 +353,11 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 10. traps-ini go/no-go — gates #27.
 11. FX_TARGET_MARK reuse vs new telegraph art — gates #25.
 12. exploration_plan Q1 (FX clock) + Q6 (config schema) — gates #13 freeze.
+13. bullet-retire F1–F4 formal reject/keep — the file's own "archive when
+    all resolved or rejected" rule gates #6.
 
 ## Immediate archive candidates (no pending mandatory work)
 
-- `boss-hitbox-addendum.md` — superseded input doc (#5).
-- `screen-transition-effects-plan.md` — superseded stub (#22).
-- `dynamic-viewport-improvements-plan.md` — all mandatory steps landed (#11);
-  confirm compliance hashes first.
-- `round_up_scattered_settings.md` — verdict logged, nothing open (#21);
-  keep only if ruled a living registry doc.
 - `level-transition-fx-plan.md` (#16) — after the manual HW smoke.
 - `feedback-cues-*` + `environmental-feedback-cues-plan.md` (#12/#14/#15) —
   as a cluster, after the shared §6 playtest lap.
