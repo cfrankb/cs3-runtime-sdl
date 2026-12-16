@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-15 |
-| Git HEAD | 6a1b433 |
+| Git HEAD | df52881 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -21,13 +21,13 @@ See [README](README.md) for the verification procedure.
 - [x] `src/animator.cpp` `cef6076b5983dce4` — covered by t_animator
 - [x] `src/animator.h` `f54e7cab488027bb` — covered by t_animator
 - [ ] `src/animzdata.h` `69dd22ca3d973aad` — header-only table, deferred (Tier 6 note 2026-12-15)
-- [x] `src/assetman.cpp` `fd156396d2a83648` — covered by t_assetman
+- [x] `src/assetman.cpp` `a60420c955498fe9` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
 - [x] `src/boss.cpp` `438cf65507a58ed8` — covered by t_boss
 - [x] `src/boss.h` `6c208585e79f8646` — covered by t_boss
 - [x] `src/bossdata.cpp` `44bc7164ce742475` — covered by t_bossdata
-- [x] `src/bossdata.h` `f0f1600c4c03ed28` — covered by t_bossdata
+- [x] `src/bossdata.h` `b56e2c68943ff80f` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
 - [ ] `src/color.h` `b24ca2504f97fa00`
@@ -38,16 +38,16 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `3af69616a3d86e14` — covered by t_engine
 - [x] `src/engine.h` `bedd2429562decee` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `5cb0873b973c996e` — partially exercised by the t_sdl_smoke paint test (skips without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.cpp` `5cb0873b973c996e` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `45e261e93f376366`
 - [x] `src/engine_sw.cpp` `da83277db24cc70a` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `2c9b667ab407a857` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
-- [ ] `src/font8x8.h` `85dacccc36d3a7af` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` throws without `data/bitfont.bin` — see coverage plan Phase F findings)
+- [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `726ef6927634a200` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `1c409d644d50eb29` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `1bff3399f58036bd` — covered by t_game_ai
+- [x] `src/game_ai.cpp` `212a8ca582059092` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `25ed90ffaa469ff6` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
@@ -79,7 +79,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/menuitem.h` `4d3f07a93300a57b` — covered by t_menu
 - [x] `src/menumanager.cpp` `ee098d968c967064` — covered by t_menu
 - [x] `src/menumanager.h` `2dc722c339a62c28` — covered by t_menu
-- [x] `src/names.cpp` `dbd737cebbd74983` — covered by t_tables
+- [x] `src/names.cpp` `d7720406af77ef21` — covered by t_tables
 - [x] `src/names.h` `2fb985996841e507` — covered by t_tables
 - [x] `src/parseargs.cpp` `d4fa1a4d9aa0f9cf` — covered by t_parseargs
 - [x] `src/parseargs.h` `3f41edcb703df911` — covered by t_parseargs
@@ -88,13 +88,13 @@ See [README](README.md) for the verification procedure.
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
 - [x] `src/recorder.h` `16513a70886eb992` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `08e95b6737b10897` — covered by t_runtime; SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F)
+- [x] `src/runtime.cpp` `30747b1e89a3d6ff` — covered by t_runtime; SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F)
 - [x] `src/runtime.h` `2a16b2a58ff0093d` — covered by t_runtime
 - [ ] `src/scopeguard.h` `e63e098021991a44`
 - [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
 - [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
-- [x] `src/sounds.h` `f008c829d50fa64c` — covered by t_combatcues
+- [x] `src/sounds.h` `3b151ba6edd5bca1` — covered by t_combatcues
 - [ ] `src/sprtypes.h` `3bc9923633583b30`
 - [x] `src/statedata.cpp` `406688e893ab4afa` — covered by t_statedata
 - [x] `src/statedata.h` `489a6aa4d1ab8bea` — covered by t_statedata

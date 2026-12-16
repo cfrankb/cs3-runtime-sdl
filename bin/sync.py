@@ -51,7 +51,7 @@ def is_excluded(f: str):
         "main.cpp",
         #"menuitem.*",
         "assetman*",
-        "recorder.*",
+        #"recorder.*",
         #"menu.*",
         "parseargs.*",
         "runtime.*",

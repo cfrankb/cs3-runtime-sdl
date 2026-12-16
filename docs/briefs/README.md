@@ -12,8 +12,8 @@ Consult this directory's entries before re-deriving a process.
   `next`/`back` stepping, trigger model, and the `automator_t`
   serialized-field version-bump ritual.
 - [sdl-smoke-tests.md](sdl-smoke-tests.md) — headless SDL testing via dummy
-  drivers: the t_sdl_smoke pattern, skip guards, and the traps (icon-key
-  directory read, workspace slash drop, GAMEPAD_REMOVED nullptr).
+  drivers: the t_sdl_smoke pattern, skip guards, and the traps (all four
+  coverage-plan findings fixed 2026-12-15; kept as history).
 - [gcov-per-function.md](gcov-per-function.md) — per-function coverage from
   gcc 16 gcov: why `-f` text is unusable, the `-j` JSON pattern, prefix-only
   noise filtering, vendored `/src/` path pollution.

@@ -1063,10 +1063,13 @@ void CRuntime::onGamePadEvent(const SDL_Event &event)
                 LOGE("Failed to open new controller! SDL_Error: %s", SDL_GetError());
             }
         }
-        if (m_gameControllers.size() != 0 &&
-            !m_menus->get(MENUID_OPTIONMENU)->containsRole(MENU_ITEM_X_AXIS_SENTIVITY))
+        // MENUID_OPTIONMENU exists only once menus are registered; a gamepad
+        // event can arrive before that (coverage-plan finding 4).
+        CMenu *optionMenu = m_menus->get(MENUID_OPTIONMENU);
+        if (m_gameControllers.size() != 0 && optionMenu &&
+            !optionMenu->containsRole(MENU_ITEM_X_AXIS_SENTIVITY))
         {
-            CMenu &menu = *m_menus->get(MENUID_OPTIONMENU);
+            CMenu &menu = *optionMenu;
             addGamePadOptions(menu);
             if (menu.containsRole(MENU_ITEM_RETURN_MAIN))
             {
@@ -1098,7 +1101,10 @@ void CRuntime::onGamePadEvent(const SDL_Event &event)
         }
         if (m_gameControllers.size() == 0)
         {
-            m_menus->get(MENUID_OPTIONMENU)->removeRole(MENU_ITEM_X_AXIS_SENTIVITY).removeRole(MENU_ITEM_Y_AXIS_SENTIVITY);
+            if (CMenu *optionMenu = m_menus->get(MENUID_OPTIONMENU))
+            {
+                optionMenu->removeRole(MENU_ITEM_X_AXIS_SENTIVITY).removeRole(MENU_ITEM_Y_AXIS_SENTIVITY);
+            }
         }
     }
     else if (RANGE(event.type, SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_EVENT_GAMEPAD_BUTTON_UP))
@@ -1691,9 +1697,7 @@ void CRuntime::setConfig(const char *key, const char *val)
  */
 void CRuntime::setWorkspace(const char *workspace)
 {
-    m_workspace = workspace;
-    // TODO: check this later
-    AssetMan::addTrailSlash(m_workspace);
+    m_workspace = AssetMan::addTrailSlash(workspace);
 }
 
 /**

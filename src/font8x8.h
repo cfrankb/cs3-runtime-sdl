@@ -29,10 +29,23 @@ public:
     BitmapFont8x8() = default;
     ~BitmapFont8x8() { destroy(); }
 
-    // Load raw 2048-byte file: 256 glyphs × 8 bytes each (8x8 bits)
+    // Load raw font file: up to CHARS × FONT_SIZE bytes (128 glyphs × 8
+    // bytes, 8x8 bits). Missing or oversized files degrade to false — the
+    // engine logs and keeps going with a blank atlas (finding 3, fixed).
     bool loadRawFont(const char *filename)
     {
-        auto size = std::filesystem::file_size(filename);
+        std::error_code ec;
+        const auto size = std::filesystem::file_size(filename, ec);
+        if (ec)
+        {
+            std::cerr << "Could not stat font: " << filename << " (" << ec.message() << ")\n";
+            return false;
+        }
+        if (size > sizeof(m_rawData))
+        {
+            std::cerr << "Font file too large: " << filename << " (" << size << " bytes)\n";
+            return false;
+        }
         std::ifstream f(filename, std::ios::binary);
         if (!f)
         {
@@ -40,7 +53,7 @@ public:
             return false;
         }
         // f.read(reinterpret_cast<char *>(raw), sizeof(raw));
-        f.read(reinterpret_cast<char *>(m_rawData), size);
+        f.read(reinterpret_cast<char *>(m_rawData), static_cast<std::streamsize>(size));
         return f.good();
     }
 

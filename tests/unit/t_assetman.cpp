@@ -74,6 +74,14 @@ bool test_assetman()
         LOGE("missing file returned data");
         return false;
     }
+    // directory read: fopen succeeds on directories and ftell there returns
+    // LLONG_MAX garbage — read must reject non-regular files instead of
+    // resizing to a huge size (coverage-plan finding 2)
+    if (!AssetMan::read("tests/in").empty())
+    {
+        LOGE("directory read returned data");
+        return false;
+    }
 
     AssetMan::setPrefix(AssetMan::defaultPrefix()); // restore
     return true;

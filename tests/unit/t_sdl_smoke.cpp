@@ -42,18 +42,16 @@ namespace
     }
 
     // Headless window path: initSDL -> createSDLWindow. The engine is
-    // deliberately NOT initialized here: only the paint test needs it, and
-    // EngineHW's preloadAssets throws without the private data/ checkout.
+    // deliberately NOT initialized here: only the paint test needs it.
     // false = environment cannot render; callers skip (plan Phase F rule).
     bool headlessWindow(CRuntime &rt)
     {
         armDummyDrivers();
         rt.setQuiet(true);
-        // An empty icon key would make loadAppIcon read the bare asset prefix
-        // ("data/"), and fopen succeeds on a directory there -> getSize() ==
-        // -1 -> resize(SIZE_MAX). Point at a missing file instead: open fails,
-        // AssetMan::read returns {}, loadAppIcon LOGEs and continues.
-        rt.setConfig("icon", "smoke-no-such-icon.png");
+        // Empty icon key on purpose: loadAppIcon reads the bare asset prefix
+        // ("data/"), a directory where fopen succeeds — AssetMan::read now
+        // rejects non-regular files (finding 2 fixed), returns {} and
+        // loadAppIcon LOGEs and continues.
         if (!rt.initSDL())
         {
             LOGW("SDL_Init failed; skipping SDL smoke: %s", SDL_GetError());
@@ -65,18 +63,6 @@ namespace
             return false;
         }
         return true;
-    }
-
-    // EngineHW::preloadAssets() calls BitmapFont8x8::loadRawFont, whose
-    // std::filesystem::file_size throws when data/bitfont.bin is absent (CI
-    // without the cs3-data-private checkout). Same skip-not-fail guard as
-    // the other asset-dependent suites.
-    bool assetsPresent()
-    {
-        if (std::filesystem::exists("data/bitfont.bin"))
-            return true;
-        LOGW("data/bitfont.bin absent; skipping hardware-engine smoke");
-        return false;
     }
 
     struct SmokeRuntime : CRuntime
@@ -186,8 +172,6 @@ bool test_sdl_input_dispatch()
     SDL_PushEvent(&ev);
     // mouse in the default MODE_TITLE with an empty MenuManager: menuItemAt
     // returns -1 and the setActive/toggle branches are map writes (safe).
-    // GAMEPAD_REMOVED is deliberately NOT pushed: with no menus registered,
-    // its handler dereferences MenuManager::get(MENUID_OPTIONMENU) == nullptr.
     ev.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
     ev.button.button = SDL_BUTTON_LEFT;
     ev.button.x = 10;
@@ -222,6 +206,11 @@ bool test_sdl_input_dispatch()
     SDL_PushEvent(&ev);
     ev.type = SDL_EVENT_GAMEPAD_BUTTON_UP;
     SDL_PushEvent(&ev);
+    // GAMEPAD_REMOVED with no menus registered: the handler must null-guard
+    // MenuManager::get(MENUID_OPTIONMENU) (coverage-plan finding 4, fixed).
+    ev.type = SDL_EVENT_GAMEPAD_REMOVED;
+    ev.gdevice.which = 99;
+    SDL_PushEvent(&ev);
 
     // dispatch everything: doInput -> keyReflector / onMouseEvent /
     // onGamePadEvent, then inputArbitration(3) (axis dominance)
@@ -253,9 +242,6 @@ bool test_sdl_paint()
     SmokeRuntime rt;
     if (!headlessWindow(rt))
         return true;
-    if (!assetsPresent())
-        return true;
-
     // MODE_TEST paints via Engine::drawTest (font text only — no menu or
     // tileset dependencies), unlike the default MODE_TITLE which draws menus
     // the bare runtime never registered.
@@ -278,10 +264,9 @@ bool test_sdl_screenshot()
     if (!headlessWindow(rt))
         return true;
 
-    // Trailing slash is deliberate: CRuntime::setWorkspace drops the return
-    // value of AssetMan::addTrailSlash, so the workspace string is used
-    // verbatim (latent bug logged in the coverage plan findings).
-    rt.setWorkspace("tests/out/");
+    // No trailing slash on purpose: setWorkspace must normalize via
+    // AssetMan::addTrailSlash (coverage-plan finding 1, fixed 2026-12-15).
+    rt.setWorkspace("tests/out");
     // stale screenshots would make the existence assert meaningless
     for (const auto &entry : std::filesystem::directory_iterator("tests/out"))
     {

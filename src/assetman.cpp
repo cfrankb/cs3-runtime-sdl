@@ -18,6 +18,8 @@
 #include "assetman.h"
 #include "shared/FileWrap.h"
 #include "logger.h"
+#include <filesystem>
+#include <system_error>
 
 #define DEFAULT_PREFIX "data/"
 
@@ -134,8 +136,23 @@ namespace AssetMan
             LOGE("can't open for reading: %s", filepath.c_str());
             return {};
         }
-        size_t size = file.getSize();
-        data.resize(terminator ? size + 1 : size);
+        // fopen succeeds on directories and ftell there returns filesystem
+        // garbage (LLONG_MAX on Linux, not the -1 the finding guessed) —
+        // reject anything that is not a regular file before resizing
+        // (coverage-plan finding 2)
+        std::error_code ec;
+        if (!std::filesystem::is_regular_file(filepath, ec))
+        {
+            LOGE("not a regular file: %s", filepath.c_str());
+            return {};
+        }
+        long size = file.getSize();
+        if (size < 0)
+        {
+            LOGE("can't determine size of asset: %s", filepath.c_str());
+            return {};
+        }
+        data.resize(terminator ? static_cast<size_t>(size) + 1 : static_cast<size_t>(size));
         if (file.read(data.data(), size) != IFILE_OK)
         {
             LOGE("Failed to read data from %s", filepath.c_str());

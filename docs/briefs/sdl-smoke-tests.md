@@ -19,9 +19,10 @@ Recipe:
 3. Build the window through the existing `CRuntime` path (`initSDL` +
    `createSDLWindow`); never a hand-rolled SDL window.
 4. Skip, don't fail: SDL_Init/createSDLWindow failure → LOGW + `return
-   true`, so headless CI without a GPU stays green. Anything touching
-   `data/` needs its own presence guard — `EngineHW::preloadAssets` →
-   `BitmapFont8x8::loadRawFont` throws when `data/bitfont.bin` is absent.
+   true`, so headless CI without a GPU stays green. Asset loading degrades
+   gracefully (since 2026-12-15): `loadRawFont` no longer throws when
+   `data/bitfont.bin` is absent, so the paint smoke runs without the
+   private data checkout.
 5. Reach protected members through a test-only subclass of `CRuntime` (the
    suite exposes `handleFunctionKeys_Game` and `m_joyState` that way).
 6. Feed events as hand-built `SDL_Event`s via `SDL_PushEvent`, then call
@@ -31,18 +32,29 @@ Recipe:
 7. `KEY_PRESSED`/`KEY_RELEASED` are protected `CGameMixin` members; free
    functions must qualify `EngineConst::KEY_PRESSED`.
 
-Traps hit while writing the suite (all logged as findings in the coverage
-plan; none fixed in src):
+Traps hit while writing the suite (logged as findings in the coverage plan;
+all four fixed in src 2026-12-15 by maintainer ruling — kept here so nobody
+re-"discovers" them):
 
-- An empty `icon` config key makes `loadAppIcon` read the bare asset prefix
+- ~~An empty `icon` config key makes `loadAppIcon` read the bare asset prefix
   (`"data/"`); `fopen` succeeds on a directory → `getSize()` -1 →
-  `resize(SIZE_MAX)` → `bad_alloc`. Point the icon at a missing file.
-- `CRuntime::setWorkspace` drops `AssetMan::addTrailSlash`'s return value —
-  pass `"tests/out/"` with the trailing slash yourself, or files land
-  concatenated (`tests/outscreenshot….png`).
-- `GAMEPAD_REMOVED` with no menus registered dereferences a nullptr
-  (`MenuManager::get(MENUID_OPTIONMENU)`, runtime.cpp:1101) — don't push it
-  unless menus exist.
+  `resize(SIZE_MAX)` → `bad_alloc`.~~ **fixed 2026-12-15**:
+  `AssetMan::read` rejects non-regular files (directory `ftell` is LLONG_MAX
+  garbage on Linux, not the -1 the finding guessed); `t_assetman` reads the
+  `tests/in` directory to pin it, and the smoke suite no longer dodges the
+  empty icon key.
+- ~~`CRuntime::setWorkspace` drops `AssetMan::addTrailSlash`'s return value~~
+  **fixed 2026-12-15**: it assigns the normalized path now;
+  `t_sdl_screenshot` passes `"tests/out"` without the slash to pin the fix
+  (regression → files land concatenated, `tests/outscreenshot….png`, test red).
+- ~~`BitmapFont8x8::loadRawFont` threw from `std::filesystem::file_size` when
+  `data/bitfont.bin` was absent~~ **fixed 2026-12-15**: the `ec` overload +
+  size guard degrade to `false`; the engine keeps going with a blank font
+  atlas, so `test_sdl_paint` no longer needs a presence guard.
+- ~~`GAMEPAD_REMOVED` with no menus registered dereferenced a nullptr
+  (`MenuManager::get(MENUID_OPTIONMENU)`).~~ **fixed 2026-12-15**: the
+  gamepad handlers null-guard the lookup; `test_sdl_input_dispatch` pushes
+  the event with an empty MenuManager to pin it.
 - ctest `WORKING_DIRECTORY` is the repo root; `tests/out/` is gitignored
   scratch. Screenshot names are timestamped — delete stale `screenshot*`
   matches before asserting a new one appeared.
