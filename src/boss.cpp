@@ -105,6 +105,10 @@ std::vector<HitResult> CBoss::testHitbox1(const CMap &map,
     // - width (plan boss-aims3-mirror §2, centre-axis ruling 2026-12-11).
     const bool mirrored = isMirrored();
     const hitbox_t &anchor = m_bossData->anchorBox();
+    // per-aim anchor shift (plan arachine-pivot-anchor-plan.md §3): the
+    // authored boxes hug the art and ride the same body shift as the
+    // sprite cell; zero without ANCHOR data
+    const hitbox_t d = aimAnchorShift(m_aim);
     const sprite_hitbox_t *hbData = getHitboxes(m_bossData->sheet, currentFrame());
     for (int i = 0; hbData != nullptr && i < hbData->count; ++i)
     {
@@ -115,9 +119,9 @@ std::vector<HitResult> CBoss::testHitbox1(const CMap &map,
                       // damages (plans arachine-hurtbox-walkbox-plan.md §4,
                       // arachine-pivot-anchor-plan.md)
         const hitbox_t hb{
-            mirrored ? m_x + anchor.x + anchor.width - c.x - c.width
-                     : m_x + c.x - anchor.x,
-            m_y + c.y - anchor.y,
+            mirrored ? m_x + anchor.x + anchor.width - c.x - c.width + d.x
+                     : m_x + c.x - anchor.x + d.x,
+            m_y + c.y - anchor.y + d.y,
             c.width,
             c.height,
             c.type};
@@ -244,6 +248,12 @@ bool CBoss::canMove(const JoyAim aim) const
         w = fwb.width;
         h = fwb.height;
     }
+
+    // per-aim anchor shift (plan arachine-pivot-anchor-plan.md §3): the
+    // footprint rides the drawn body; zero without ANCHOR data
+    const hitbox_t d = aimAnchorShift(aim);
+    offX += d.x;
+    offY += d.y;
 
     int next_x = m_x;
     int next_y = m_y;
@@ -502,6 +512,22 @@ bool CBoss::frameAnchorBox(const JoyAim aim, hitbox_t &out) const
         return true;
     }
     return false;
+}
+
+hitbox_t CBoss::aimAnchorShift(const JoyAim aim) const
+{
+    // frameAnchorBox outputs are anchor-relative, so the anchor cancels in
+    // the difference: up - cur is exactly the cell-space pivot delta that
+    // keeps the body pivot at one world point across aims (plan
+    // arachine-pivot-anchor-plan.md §3). frameAnchorBox itself stays pure
+    // -- the delta computation feeds off its raw outputs.
+    if (aim == AIM_UP)
+        return {};
+    hitbox_t up{};
+    hitbox_t cur{};
+    if (!frameAnchorBox(AIM_UP, up) || !frameAnchorBox(aim, cur))
+        return {};
+    return {up.x - cur.x, up.y - cur.y, 0, 0, 0};
 }
 
 void CBoss::warnAsymAnchor(const int frameWidthPx, const int grid) const

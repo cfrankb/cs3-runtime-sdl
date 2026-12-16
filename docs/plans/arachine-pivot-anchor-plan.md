@@ -1,6 +1,8 @@
 # Arachine pivot anchor — findings & per-aim anchor strategy
 
-Status: **ANALYSIS + DATA LANDED; placement wiring NOT implemented** (2026-12-16).
+Status: **WIRED + DATA LIVE** (2026-12-16): per-aim placement shift implemented
+(`CBoss::aimAnchorShift`, §3); anchors promoted into the masters by the sheet
+re-export and live in `data/bosses/data/` (§5). Awaiting in-game validation.
 Maintainer reports the pivot anchor is placed wrong for Arachine: the body
 anchor is fixed across frames, but the body parts (abdomen/cephalothorax mass)
 do not align frame-to-frame / aim-to-aim. Walkbox feature
@@ -74,7 +76,7 @@ art ~2 tiles high. With the anchor fixed at (2,2) for all aims, a UP→RIGHT
 turn swings the body ~2 tiles horizontally, ~1 tile vertically — the visible
 jump on turns.
 
-## 3. Strategy — per-aim placement anchor (ESTIMATE, not implemented)
+## 3. Strategy — per-aim placement anchor (WIRED 2026-12-16)
 
 Keep `m` (grid position, collision origin) untouched; make the placement
 anchor aim-dependent so the body pivot lands at one fixed world point across
@@ -99,18 +101,42 @@ Uncertainty: ±1 half-tile (hand-drawn art, mask thresholds; body-centroid vs
 abdomen-only pivot differ by ≤1 ht except DOWN-y). Half-tile quantisation
 leaves ≤4 px residual pivot drift. LEFT is always derived by mirroring.
 
-Consequences to sign off before wiring:
+### Implementation (2026-12-16)
 
-- `anchorBox()` becomes aim-dependent → silhouette/telegraph placement (its
-  other consumers) rides the body per aim — presumably wanted, confirm.
+Wired as an additive placement shift rather than an aim-dependent
+`anchorBox()`: `CBoss::aimAnchorShift(aim)` returns
+`d = frameAnchorBox(UP) − frameAnchorBox(aim)` (the anchor cancels; both
+accessors stay pure data reads). Placement sites add `d` to the anchor
+formula — sprite cell at `m − a + d` (`planBossDraw` `bRect`; the mirror
+axis moves with the cell via the `2·d.x` term), authored boxes
+(`testHitbox1`), movement footprint (`canMove`, after mode/fwb
+resolution), walkbox overlay (`planBossDraw` `wbRect`), teleport
+silhouette (both backends). Equivalent to the `a_aim` rewrite above.
+`d = (0,0)` for UP and for any frame pair lacking an ANCHOR box:
+anchor-less bosses are a bit-identical no-op. Pins:
+`t_boss.cpp::test_boss_anchor_shift` (per-aim deltas incl. mirrored LEFT,
+accessor purity, zero fallback, `testHitbox1` boxes riding the shift) +
+the anchor-shift case in `t_engine.cpp::test_engine_boss_draw_plan` (cell +
+probe box ride `d`; UP/RIGHT unshifted).
+
+Consequences (all honoured by the wiring):
+
+- Silhouette/telegraph placement rides the body per aim — implemented (both
+  backends apply the same `d` as the sprite cell). `anchorBox()` itself
+  stays pure; each placement site applies the shift instead.
 - Footprint position becomes aim-dependent at the same `m` (the body swings
   on turns — that is the point); turn legality still uses the target aim's
-  box (§1).
+  box (§1). Implemented in `canMove`.
 - The mirror reflection formula keeps working (reflection centre is
-  anchor-independent), but its anchor terms pick up per-aim values.
+  anchor-independent); the mirror axis moves with the cell (`2·d.x`).
 - Walk vs attack pivots differ per animation (attack poses differ); a
   walk→attack state change still moves the body. Cross-state pivot stability
   would be a separate ruling.
+- `facingTo()` keeps the logical (unshifted) anchor centre — lunge/attack
+  aim decisions stay `m`-based; revisit if the ≤1-tile visual offset ever
+  misaligns facing near tile boundaries.
+- Bullets spawn from `m` (no shift) — ≤1 tile off the drawn body; fine for
+  the trial.
 
 ## 4. ANCHOR hitbox type (landed 2026-12-16)
 
@@ -130,14 +156,12 @@ Consequences to sign off before wiring:
   first-wins, type separation from `frameWalkBox`, fallbacks) and
   `test_boss_hitbox_types` (ANCHOR never produces hits).
 
-## 5. `*_modified.json` data (landed 2026-12-16)
+## 5. Anchor data — promoted into the masters (2026-12-16)
 
-Masters (untouched):
-`/home/cfrankb/toolkit/gcc/private_tools/sheet/out/arachine/ARACHINE_{WALK,ATTACK}.json`.
-Modified copies **alongside the masters**: `ARACHINE_WALK_modified.json`,
-`ARACHINE_ATTACK_modified.json`. One ANCHOR box per frame (type 5,
-16×16 px = 2×2 ht, centre on the block-mean pivot rounded to the ht grid;
-constant across a block so the pivot does not jitter with the walk cycle):
+Masters: `/home/cfrankb/toolkit/gcc/private_tools/sheet/out/arachine/ARACHINE_{WALK,ATTACK}.json`.
+One ANCHOR box per frame (type 5, 16×16 px = 2×2 ht, centre on the
+block-mean pivot rounded to the ht grid; constant across a block so the
+pivot does not jitter with the walk cycle):
 
 | anim | block | pivot ht (centre) | anchor box ht | anchor box px offset |
 |---|---|---|---|---|
@@ -152,29 +176,43 @@ Derivation: block-mean centroid px → /8 → round → centre ht → box ht =
 (centre − 1) → px = ht × 8 → sheet-absolute `x = col·144 + offX` (the
 `readHitboxJson` grid math). LEFT never authored — mirrored at runtime.
 
-**Exception — attack f13:** the master `ARACHINE_ATTACK.json` already carries
-**9 boxes on frame 13** (> `MAX_HITBOX_PER_FRAME = 8`), so `loadBossData`
-already truncates one box there at load time (LOGW) — pre-existing, unrelated
-to the anchors. The f13 anchor was **skipped** rather than appended as the
-box that would get dropped. Trim the f13 data or raise the cap (maintainer
-ruling) before promoting the attack `_modified` file.
+**f13 overflow — resolved by the re-export:** the pre-promotion master
+carried 9 boxes on attack frame 13 (> `MAX_HITBOX_PER_FRAME = 8`,
+load-time truncation); the original `_modified` generation therefore
+skipped the f13 anchor. The 2026-12-16 sheet re-export trimmed the frame
+data: current masters carry exactly 8 boxes on f12/f13 (at cap, no
+truncation) **including** the anchors — no trim-vs-cap ruling needed.
 
-Deployment note: the runtime reads `data/bosses/data/*.json` (symlink to
-`cs3-data-private`); the `_modified` files sit on the authoring side next to
-the masters. Promote (copy/rename over the runtime copies) only after the
-placement wiring is ruled and implemented — until then the game ignores
-type-5 entries except as inert frame-table data.
+Promotion (2026-12-16): the sheet re-export (11:49) merged the appended
+anchors into the masters themselves — type-5 ×15 per animation, values
+verified identical to the derivation table above (0 mismatches) — and
+deployed to the runtime (`data/bosses/data/` == masters; old runtime JSONs
+backed up under `cs3-data-private/bosses/data/.backup/`). The "masters
+untouched / `_modified` copies" ruling is superseded by that re-export.
+The `_modified` files no longer exist; **do not re-run the anchor generator
+against the anchored masters** — it appends on top and would duplicate
+every anchor (first-wins makes duplicates behaviour-neutral, but they waste
+cap slots and confuse audits).
 
 ## 6. Open items
 
-1. Ruling on the pivot definition (body centroid vs abdomen-only vs waist
-   joint) — tables shift ≤1 ht either way.
-2. Ruling on the §3 per-aim anchor table; then wire: per-aim `anchorBox()`
-   (or a placement offset), generalise the static-rect transform, keep
-   `frameWalkBox`/`frameAnchorBox` in sync.
-3. Cross-animation (walk↔attack) pivot stability — separate ruling.
-4. Re-measure after any art re-export; the sheet tool regenerates the
-   masters and would drop the appended ANCHOR entries.
-5. `ARACHINE_ATTACK.json` frame 13 overflows `MAX_HITBOX_PER_FRAME` (9
-   boxes) — pre-existing load-time truncation; trim the data or raise the
-   cap, then backfill the f13 anchor.
+Resolved:
+
+1. Pivot definition — "lets try the current anchor": data-derived
+   body-centroid pivots as-is; refine later if the trial wants it.
+2. Wiring — done (§3 implementation); anchors live in masters + runtime
+   (§5); awaiting in-game validation.
+3. Attack f13 overflow — resolved by the re-export (§5).
+
+Open:
+
+4. Cross-animation (walk↔attack) pivot stability — separate ruling; each
+   state's seq carries its own ANCHOR boxes, so within-state consistency
+   holds and cross-state pivots differ by design for now.
+5. `facingTo()` / bullet-spawn shift — deliberately left at the logical
+   `m`-based geometry (§3 consequences); revisit if the trial shows facing
+   or projectile misalignment.
+6. Re-export behaviour — the 2026-12-16 re-export merged (not dropped) the
+   appended anchors into the masters. If a future re-export ever drops
+   them, update the anchor generator first: it would duplicate anchors
+   against an already-anchored master.

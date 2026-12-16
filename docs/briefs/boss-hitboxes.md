@@ -23,7 +23,12 @@ Box types (`src/bossdata.h`):
   hit) and `ANCHOR` (type 5, append-only: placement marker whose centre is
   the body pivot for the per-aim anchor strategy, read via
   `CBoss::frameAnchorBox`; never scores a hit, never walks — plan
-  docs/plans/arachine-pivot-anchor-plan.md).
+  docs/plans/arachine-pivot-anchor-plan.md). `CBoss::aimAnchorShift(aim)`
+  derives the per-aim placement shift `frameAnchorBox(UP) −
+  frameAnchorBox(aim)`; placement sites (sprite cell, authored boxes,
+  `canMove` footprint, walkbox overlay, teleport silhouette) add it to the
+  anchor formula, so the body pivot holds one world point across aims.
+  Zero without ANCHOR data (bit-identical no-op).
 - `sprite_hitbox_t {spriteID, count, hitboxes[MAX_HITBOX_PER_FRAME]}` (:139),
   cap `MAX_HITBOX_PER_FRAME = 8` (:51; raised 4 → 8, maintainer ruling
   2026-12-15, arachine plan D1); overflow is clamped with a LOGW.
@@ -48,8 +53,9 @@ Box types (`src/bossdata.h`):
    *additive* to the injected primary box, not duplicates of it. `type 4`
    `WALK` entries are also carried into the frame table for walkbox
    derivation, and `type 5` `ANCHOR` entries for pivot placement (plan
-   arachine-pivot-anchor-plan §4-5; arachine data ships them in
-   `ARACHINE_{WALK,ATTACK}_modified.json` on the authoring side).
+   arachine-pivot-anchor-plan §4-5; arachine masters ship them — the
+   2026-12-16 sheet re-export merged the `_modified` generation into
+   `ARACHINE_{WALK,ATTACK}.json` and the runtime copies).
    `readHitboxFile` keys entries into `g_hitboxes` by
    `sheet * SHEET_SPACER(1000) + frameID`; lookup via
    `getHitboxes(sheet, frameID)` (`src/bossdata.h`).
@@ -77,8 +83,9 @@ then appends `getHitboxes()` for the current frame, offset relative to the
 main box anchor (`c.x - hbMain.x`) — WALK- and ANCHOR-type authored boxes
 are skipped and never score a hit; authored MAIN boxes co-exist with the injected
 anchor box; on aims-3 mirrored aims each authored box is reflected
-`x -> -x - width`. Result: per-frame boxes are **additive
-to** (not replacements for) the MAIN box. Consumers:
+`x -> -x - width`; mirrored and unmirrored placements alike ride the
+per-aim anchor shift (`aimAnchorShift`, zero without ANCHOR data). Result:
+per-frame boxes are **additive to** (not replacements for) the MAIN box. Consumers:
 
 - Boss→player contact damage: `CGame::handleBossHitboxContact`
   (`src/game_ai.cpp:268`); SPECIAL1 contact rate-gated by a declared

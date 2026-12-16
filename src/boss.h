@@ -176,6 +176,17 @@ public:
     // frameWalkBox. False when the frame carries no ANCHOR box. Never
     // damages, never walks (plan docs/plans/arachine-pivot-anchor-plan.md).
     bool frameAnchorBox(const JoyAim aim, hitbox_t &out) const;
+    // Per-aim placement shift of the per-aim anchor strategy (plan
+    // docs/plans/arachine-pivot-anchor-plan.md §3): the cell-space delta
+    // pivot_UP - pivot_aim between the aim's ANCHOR-box centre and the
+    // AIM_UP block's, in anchor-relative half-tiles. Placement sites add
+    // it to the anchor formula -- sprite cell at m - anchor + shift,
+    // authored/WALK boxes, movement footprint, teleport silhouette -- so
+    // the body pivot holds one world point across aims. Zero when the aim
+    // is UP or either frame carries no ANCHOR box: anchor-less data is a
+    // bit-identical no-op. Mirrored aims reflect consistently about the
+    // anchor centre (centred art, plan §7 warn condition).
+    hitbox_t aimAnchorShift(const JoyAim aim) const;
 
 private:
     const boss_seq_t *getCurrentSeq() const;

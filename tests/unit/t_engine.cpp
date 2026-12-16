@@ -1147,6 +1147,38 @@ bool test_engine_boss_draw_plan()
         g_hitboxCount = savedCount;
         return false;
     }
+
+    // per-aim anchor shift (plan arachine-pivot-anchor-plan.md §3): an
+    // ANCHOR box on the shared frame 0 shifts the mirrored LEFT aim only
+    // (anchor {0,2,2,2}: out_UP=(4,2) vs out_LEFT=(-4,2) -> d=(8,0) ht =
+    // 64px); the cell AND the probe box ride it. UP/RIGHT draw the frame
+    // unmirrored -> d=(0,0), no shift
+    wbStub.count = 2;
+    wbStub.hitboxes[1] = hitbox_t{4, 4, 2, 2, static_cast<int>(BossData::HitBoxType::ANCHOR)};
+    boss.setAim(AIM_UP);
+    const auto shiftUp = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (shiftUp.bRect.x != 80 || shiftUp.bRect.y != 144 ||
+        shiftUp.wbRect.x != 96 || shiftUp.wbRect.y != 160)
+    {
+        LOGE("boss plan anchor-shift UP cell (%d, %d) wb (%d, %d); expecting (80, 144) wb (96, 160)",
+             shiftUp.bRect.x, shiftUp.bRect.y, shiftUp.wbRect.x, shiftUp.wbRect.y);
+        g_hitboxes = savedHb;
+        g_hitboxCount = savedCount;
+        return false;
+    }
+    boss.setAim(AIM_LEFT);
+    const auto shiftMir = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    // centred anchor: the mirror flip lands in place, so the cell moves by
+    // exactly d; wb (48 + 64, 160)
+    if (!shiftMir.mirrored || shiftMir.bRect.x != 144 || shiftMir.bRect.y != 144 ||
+        shiftMir.wbRect.x != 112 || shiftMir.wbRect.y != 160)
+    {
+        LOGE("boss plan anchor-shift LEFT cell (%d, %d) wb (%d, %d); expecting (144, 144) wb (112, 160)",
+             shiftMir.bRect.x, shiftMir.bRect.y, shiftMir.wbRect.x, shiftMir.wbRect.y);
+        g_hitboxes = savedHb;
+        g_hitboxCount = savedCount;
+        return false;
+    }
     d.showWalkbox = false;
     g_hitboxes = savedHb;
     g_hitboxCount = savedCount;

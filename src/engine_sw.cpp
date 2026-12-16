@@ -1245,14 +1245,17 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
                 silhouetteForBoss(m_game->pendingFx(), static_cast<int>(bi)))
         {
             const hitbox_t &hb = boss.data()->anchorBox();
+            // the preview rides the body like the sprite cell (plan
+            // arachine-pivot-anchor-plan.md §3)
+            const hitbox_t d = boss.aimAnchorShift(boss.getAim());
             const int gran = boss.getGranularFactor();
             const int bx = sil->tileX * gran;
             const int by = sil->tileY * gran;
-            const int bLeft = GRID_SIZE * (bx - hb.x);
-            const int silX = (draw.mirrored ? GRID_SIZE * (2 * bx + hb.width) - bLeft
+            const int bLeft = GRID_SIZE * (bx - hb.x + d.x);
+            const int silX = (draw.mirrored ? GRID_SIZE * (2 * bx + hb.width + 2 * d.x) - bLeft
                                             : bLeft) -
                              static_cast<int>(draw.sRect.x) + m_viewShakeX;
-            const int silY = GRID_SIZE * (by - hb.y) - static_cast<int>(draw.sRect.y) +
+            const int silY = GRID_SIZE * (by - hb.y + d.y) - static_cast<int>(draw.sRect.y) +
                              m_viewShakeY;
             addGlowBlit(bitmap, frame, silX, silY,
                         ((sil->ticks >> 1) & 1) ? TELEGRAPH_YELLOW : TELEGRAPH_RED, sil->ticks,

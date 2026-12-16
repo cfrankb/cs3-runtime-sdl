@@ -1385,14 +1385,17 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
                 silhouetteForBoss(m_game->pendingFx(), static_cast<int>(bi)))
         {
             const hitbox_t &hb = boss.data()->anchorBox();
+            // the preview rides the body like the sprite cell (plan
+            // arachine-pivot-anchor-plan.md §3)
+            const hitbox_t d = boss.aimAnchorShift(boss.getAim());
             const int gran = boss.getGranularFactor();
             const int bx = sil->tileX * gran;
             const int by = sil->tileY * gran;
-            const int bLeft = GRID_SIZE * (bx - hb.x);
-            int silX = (draw.mirrored ? GRID_SIZE * (2 * bx + hb.width) - bLeft
+            const int bLeft = GRID_SIZE * (bx - hb.x + d.x);
+            int silX = (draw.mirrored ? GRID_SIZE * (2 * bx + hb.width + 2 * d.x) - bLeft
                                       : bLeft) -
                        static_cast<int>(draw.sRect.x);
-            const int silY = GRID_SIZE * (by - hb.y) - static_cast<int>(draw.sRect.y);
+            const int silY = GRID_SIZE * (by - hb.y + d.y) - static_cast<int>(draw.sRect.y);
             if (silX + static_cast<int>(tile->rect.w) > 0 && silY + static_cast<int>(tile->rect.h) > 0 &&
                 silX < static_cast<int>(draw.sRect.width) && silY < static_cast<int>(draw.sRect.height))
                 drawGlowBlit(tile, silX + m_viewShakeX, silY + m_viewShakeY,

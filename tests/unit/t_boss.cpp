@@ -703,3 +703,126 @@ bool test_boss_frame_anchor()
     g_hitboxCount = savedCount;
     return ok;
 }
+
+/*
+ * CBoss::aimAnchorShift + placement shift (plan
+ * docs/plans/arachine-pivot-anchor-plan.md §3): the per-aim ANCHOR-box
+ * delta keeps the body pivot at one world point across aims; placement
+ * sites add it to the anchor formula. Pins the per-aim delta (incl. the
+ * mirrored LEFT), accessor purity (the delta feeds off the pure
+ * frameAnchorBox outputs), the zero fallback without ANCHOR data, and
+ * testHitbox1 authored boxes riding the shift.
+ */
+bool test_boss_anchor_shift()
+{
+    bossData_t d{};
+    d.name = "ashift";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.moving.base = 100;
+    d.moving.lenght = 2;
+    d.hitbox = hitbox_t{1, 2, 4, 4, 0}; // anchor box
+
+    CBoss boss(12, 12, &d);
+    boss.setState(CBoss::Chase);
+
+    static sprite_hitbox_t hbStub[2];
+    const sprite_hitbox_t *savedHb = g_hitboxes;
+    const int savedCount = g_hitboxCount;
+    const int anchorT = static_cast<int>(BossData::HitBoxType::ANCHOR);
+    const int walkT = static_cast<int>(BossData::HitBoxType::WALK);
+    const int mainT = static_cast<int>(BossData::HitBoxType::MAIN);
+    // UP frame 100: ANCHOR {4,3} -> anchor-relative out (3,1)
+    hbStub[0].spriteID = d.sheet * BossData::SHEET_SPACER + 100;
+    hbStub[0].count = 2;
+    hbStub[0].hitboxes[0] = hitbox_t{2, 2, 4, 2, walkT};
+    hbStub[0].hitboxes[1] = hitbox_t{4, 3, 2, 2, anchorT};
+    // LR frame 104: ANCHOR {6,5} -> out RIGHT (5,3), mirrored LEFT (-3,3)
+    hbStub[1].spriteID = d.sheet * BossData::SHEET_SPACER + 104;
+    hbStub[1].count = 3;
+    hbStub[1].hitboxes[0] = hitbox_t{4, 4, 6, 2, walkT};
+    hbStub[1].hitboxes[1] = hitbox_t{8, 6, 2, 2, mainT};
+    hbStub[1].hitboxes[2] = hitbox_t{6, 5, 2, 2, anchorT};
+    g_hitboxes = hbStub;
+    g_hitboxCount = 2;
+
+    bool ok = true;
+    // frameAnchorBox stays pure -- the delta computation feeds off its raw
+    // anchor-relative outputs
+    hitbox_t out{};
+    boss.setAim(AIM_RIGHT);
+    if (!boss.frameAnchorBox(AIM_RIGHT, out) || out.x != 5 || out.y != 3)
+    {
+        LOGE("boss anchor shift: frameAnchorBox impure (%d,%d); expecting (5,3)", out.x,
+             out.y);
+        ok = false;
+    }
+    // deltas = out_UP - out_aim (the anchor cancels): UP (0,0), RIGHT
+    // (3-5, 1-3) = (-2,-2), LEFT mirrored (3-(-3), 1-3) = (6,-2)
+    hitbox_t s = boss.aimAnchorShift(AIM_UP);
+    if (s.x != 0 || s.y != 0)
+    {
+        LOGE("boss anchor shift: UP delta (%d,%d); expecting (0,0)", s.x, s.y);
+        ok = false;
+    }
+    s = boss.aimAnchorShift(AIM_RIGHT);
+    if (s.x != -2 || s.y != -2)
+    {
+        LOGE("boss anchor shift: RIGHT delta (%d,%d); expecting (-2,-2)", s.x, s.y);
+        ok = false;
+    }
+    s = boss.aimAnchorShift(AIM_LEFT);
+    if (s.x != 6 || s.y != -2)
+    {
+        LOGE("boss anchor shift: LEFT delta (%d,%d); expecting (6,-2)", s.x, s.y);
+        ok = false;
+    }
+
+    // testHitbox1: the authored MAIN box rides the shift. RIGHT world =
+    // m + (c - anchor) + d = (12+8-1-2, 12+6-2-2) = (17,14) ht -> tiles
+    // (8,7),(9,7); the injected primary {12,12,4,4} covers (6..7, 6..7)
+    CMap map;
+    if (!map.resize(16, 16, 0, true))
+    {
+        LOGE("boss anchor shift: map resize failed");
+        return false;
+    }
+    std::vector<int> keys;
+    const auto hits = boss.testHitbox1(
+        map,
+        [](const Pos &, BossData::HitBoxType) { return true; },
+        nullptr);
+    for (const HitResult &h : hits)
+        keys.push_back(static_cast<int>(h.type) * 100000 + h.pos.x * 100 + h.pos.y);
+    std::sort(keys.begin(), keys.end());
+    const std::vector<int> want = {
+        mainT * 100000 + 6 * 100 + 6, mainT * 100000 + 6 * 100 + 7,
+        mainT * 100000 + 7 * 100 + 6, mainT * 100000 + 7 * 100 + 7,
+        mainT * 100000 + 8 * 100 + 7, mainT * 100000 + 9 * 100 + 7};
+    if (keys != want)
+    {
+        LOGE("boss anchor shift: %zu hits; expecting injected primary + shifted MAIN",
+             keys.size());
+        for (int k : keys)
+            LOGE("  got t%d @ (%d,%d)", k / 100000, k / 100 % 1000, k % 100);
+        ok = false;
+    }
+
+    // no ANCHOR data anywhere -> zero delta (anchor-less bosses are a
+    // bit-identical no-op)
+    g_hitboxCount = 0;
+    s = boss.aimAnchorShift(AIM_RIGHT);
+    if (s.x != 0 || s.y != 0)
+    {
+        LOGE("boss anchor shift: delta (%d,%d) without ANCHOR data; expecting (0,0)", s.x,
+             s.y);
+        ok = false;
+    }
+
+    g_hitboxes = savedHb;
+    g_hitboxCount = savedCount;
+    return ok;
+}

@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-16 |
-| Git HEAD | b0dc8f6 |
+| Git HEAD | bdac6cf |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -24,8 +24,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/assetman.cpp` `a60420c955498fe9` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
-- [x] `src/boss.cpp` `a333f6bf2de16b44` — covered by t_boss
-- [x] `src/boss.h` `5599f6e4161d887f` — covered by t_boss
+- [x] `src/boss.cpp` `308f85601678dd30` — covered by t_boss
+- [x] `src/boss.h` `1af87b6a6971f155` — covered by t_boss
 - [x] `src/bossdata.cpp` `637954e4b8930022` — covered by t_bossdata
 - [x] `src/bossdata.h` `e0fa7457ce7bf492` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
@@ -36,11 +36,11 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `2bbe1db99d24a433` — covered by t_engine
+- [x] `src/engine.cpp` `6d1e6013b434bf90` — covered by t_engine
 - [x] `src/engine.h` `bedd2429562decee` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `5cb0873b973c996e` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.cpp` `4eca7bcfbf86d23f` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `45e261e93f376366`
-- [x] `src/engine_sw.cpp` `da83277db24cc70a` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `d1ca612890f121a8` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `540c3a8d45b1fb48` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`

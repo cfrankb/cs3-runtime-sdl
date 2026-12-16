@@ -114,16 +114,21 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
     // case; x/y keep the sprite cell at one position across frames and
     // mirror flips
     const hitbox_t &hitbox = boss.data()->anchorBox();
+    // per-aim anchor shift (plan arachine-pivot-anchor-plan.md §3): the
+    // cell rides the body pivot delta across aims; the mirror axis moves
+    // with the cell (2*d.x: the axis itself shifts by d.x). Zero without
+    // ANCHOR data
+    const hitbox_t d = boss.aimAnchorShift(boss.getAim());
     plan.mirrored = boss.isMirrored();
     // the aims-3 mirrored aim draws the shared frame flipped about the
     // anchor-box CENTRE (the anchor rect spans [boss, boss+width) in boss
     // space; centred art sits there, plan §7 warn condition), so the flip
     // never displaces the sprite (boss-aims3-mirror §3/§4)
-    const int bLeft = GRID_SIZE * (boss.x() - hitbox.x);
+    const int bLeft = GRID_SIZE * (boss.x() - hitbox.x + d.x);
     plan.bRect = rect_t{
-        plan.mirrored ? GRID_SIZE * (2 * boss.x() + hitbox.width) - bLeft - frameW
+        plan.mirrored ? GRID_SIZE * (2 * boss.x() + hitbox.width + 2 * d.x) - bLeft - frameW
                       : bLeft,
-        GRID_SIZE * (boss.y() - hitbox.y),
+        GRID_SIZE * (boss.y() - hitbox.y + d.y),
         frameW,
         frameH};
     plan.sRect = rect_t{GRID_SIZE * mx, GRID_SIZE * my, GRID_SIZE * sx, GRID_SIZE * sy};
@@ -197,6 +202,10 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
         ww = fwb.width;
         wh = fwb.height;
     }
+    // the probe box rides the drawn body (same d as the sprite cell;
+    // canMove applies the identical shift after its mode/fwb resolution)
+    wx += d.x;
+    wy += d.y;
     plan.wbRect = rect_t{GRID_SIZE * wx, GRID_SIZE * wy, GRID_SIZE * ww, GRID_SIZE * wh};
     plan.wbVisible = bd.showWalkbox && betweenRect(plan.wbRect, plan.sRect);
     return plan;
