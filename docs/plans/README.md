@@ -189,7 +189,7 @@ shipped. Decision log A1–G3 all closed; "Open questions: None outstanding."
 - **Action:** blocked on the shared playtest lap, not on this plan.
 
 ## 13. `exploration_plan.md`
-- blob `aadde54099da` @ HEAD `977e2c3` (2026-12-15 snapshot)
+- blob `93f1993739cc` @ HEAD `ea9854c` (2026-12-15 snapshot, link fixes)
 **DEPRECATED 2026-12-15 (maintainer ruling)** — banner at file top.
 Rationale (maintainer): findings F1–F8 remain valid; some explored goals
 were implemented in other plans (renderer split, player-state enumeration),
@@ -265,7 +265,7 @@ pairing, `is_reverse_origin` landed with `ENGINE_VERSION` 0x02010008.
 - **Action:** ratify R1–R3 + author a test plate; then archive.
 
 ## 19. `renderer_split_cdlgtest_notes.md`
-- blob `ce088c2512f8` @ HEAD `ecf1ad5` (2026-12-15 snapshot)
+- blob `b11256eb936d` @ HEAD `ea9854c` (2026-12-15 snapshot, link fix)
 Implementation notes, pre-execution, for the sibling `cs3-map-edit` repo;
 facts verified 2026-11-28. **Confirmed stale 2026-12-15** (direct scan
 of the editor repo): the work they describe landed — `CDlgTest`
@@ -276,20 +276,13 @@ points `EngineSW` grew for the editor.
 
 ## 20. `renderer_split_plan.md`
 - blob `0f7e80ad7c8e` @ HEAD `ea9854c` (2026-12-15 snapshot, residue-cleared scan)
-**Archive candidate.** Steps 1–5, 7, 8 engine-side landed 2026-11-28/29
-(112/112 ctest); Step 6 editor-side committed 2026-12-08, re-vendor sync
-+ `.pro` dropped 2026-12-15 (`2e4fce6`; verified by direct scan;
-CMake-only build). Step 6.8 (forwarder deletion) withdrawn. Residue
-**cleared 2026-12-15** (maintainer go): dead `dlgtest.cpp:48` comment
-deleted; `statedata copy.h`/`anniedata.h` deleted (zero refs,
-editor-only, outside sync.py scope); `ISound.h` kept — the plan's old
-"stale" claim was wrong, it is live on both sides (`engine.h`/`game.cpp`
-includes + `CGame::attach` API); `sn_sdl.*` kept editor-side (mirrors
-engine-built `implementers_lib`; editor-only deletion = vendor drift);
-A/B pixel gate **waived** (D27 acceptance ⇒ pixel-identity never
-achievable; scan + build verified). Editor incremental build green
-post-deletion. `recorder.cpp` vendor sync done, editor commit pending.
-- **Action:** `git mv` to `archive/` + tombstone this section.
+ARCHIVED 2026-12-15, now at archive/renderer_split_plan.md — Steps 1–5/7/8
++ Step 6 (editor-side, `2e4fce6`) landed; residue cleared same day: dead
+`dlgtest.cpp:48` comment + `statedata copy.h`/`anniedata.h` deleted,
+`ISound.h` kept (old "stale" claim wrong — live both sides), `sn_sdl.*`
+kept editor-side (mirrors engine-built `implementers_lib`), A/B pixel gate
+waived (D27 acceptance ⇒ pixel-identity never achievable). Editor build
+green post-deletion; `recorder.cpp` vendor sync done, editor commit pending.
 
 ## 21. `round_up_scattered_settings.md`
 - blob `896b080deecd` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -384,5 +377,3 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 - `level-transition-fx-plan.md` (#16) — after the manual HW smoke.
 - `feedback-cues-*` + `environmental-feedback-cues-plan.md` (#12/#14/#15) —
   as a cluster, after the shared §6 playtest lap.
-- `renderer_split_plan.md` (#20) — residue cleared 2026-12-15 (A/B gate
-  waived, dead files deleted); awaiting `git mv`.

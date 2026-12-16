@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-15 |
-| Git HEAD | df52881 |
+| Git HEAD | 9d2a381 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -41,7 +41,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/engine_hw.cpp` `5cb0873b973c996e` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `45e261e93f376366`
 - [x] `src/engine_sw.cpp` `da83277db24cc70a` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `2c9b667ab407a857` — covered by t_gamemixin
+- [x] `src/engine_sw.h` `540c3a8d45b1fb48` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)

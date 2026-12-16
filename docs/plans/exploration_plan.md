@@ -3,7 +3,7 @@
 > **DEPRECATED 2026-12-15 (maintainer ruling).** P-1 through P5 all landed
 > (git `014d83e` → `c168cbf`). Findings F1–F8 remain valid; some of the
 > goals explored here have been implemented in other plans (renderer split
-> → [`renderer_split_plan.md`](renderer_split_plan.md); player-state
+> → [`renderer_split_plan.md`](archive/renderer_split_plan.md); player-state
 > enumeration →
 > [`archive/identity_reconciliation_p5_player_states.md`](archive/identity_reconciliation_p5_player_states.md)),
 > while others are not a priority at the moment (C8b turn sequencer —
@@ -637,7 +637,7 @@ Every phase exits on `cmake -B build && cmake --build build` +
 ### P-1 — Renderer interface split (D29 + D27; behavior-neutral, mechanical)
 
 **Split out into its own plan:
-[`docs/plans/renderer_split_plan.md`](renderer_split_plan.md)** (active,
+[`docs/plans/archive/renderer_split_plan.md`](archive/renderer_split_plan.md)** (active,
 starts first). Summary: `engine.h` interface; SW scene draw code moves
 from `gamemixin.cpp` into `engine_sw`; `engine_hw` re-implements the same
 interface; static viewport deleted (D27); duplicate constants collapsed;

@@ -5,7 +5,7 @@
 #include "gamemixin.h"
 #include "shared/Frame.h"
 
-// Software backend of the renderer split (docs/plans/renderer_split_plan.md
+// Software backend of the renderer split (docs/plans/archive/renderer_split_plan.md
 // Step 3). Renders the scene into CFrame bitmaps only; SDL is quarantined
 // inside the presentFrame() seam so the Qt host (CDlgTest) can use it
 // without an SDL app. The context is the CGameMixin it serves: game, asset

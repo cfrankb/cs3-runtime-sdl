@@ -1,7 +1,7 @@
 # CDlgTest → EngineSW migration — change notes for `cs3-map-edit`
 
 Status: **implementation notes, pre-execution**. Companion to
-`docs/plans/renderer_split_plan.md` (Step 6); rulings D27/D28/D29 and the
+`docs/plans/archive/renderer_split_plan.md` (Step 6); rulings D27/D28/D29 and the
 Step 3 stub allowance live there. Target repo:
 `/home/cfrankb/toolkit/qt/cs3-map-edit` (qmake project `src/mapedit.pro`,
 engine sources vendored under `src/runtime/`). All facts below verified
