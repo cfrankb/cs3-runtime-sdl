@@ -159,7 +159,16 @@ and `CBoss::distance` measures lunge/chase/pursuit range from the
 pointed Arachine's lunge DOWN past a player beside the sprite's left
 edge — fix 2026-12-11, `test_boss_facing`; a corner range origin let
 int-truncated diagonals admit dead tiles past the UP boxes' reach —
-100% lunge whiff, fix 2026-12-16, `test_boss_distance`). Data
+100% lunge whiff, fix 2026-12-16, `test_boss_distance`). Both reads run
+off `CBoss::tileAlignedPos()` — the half-tile phase of `m` floored to
+the tile-snapped body — so patrol/chase drift cannot shift the centre a
+whole tile (an odd-x drift pushed guard-adjacent `d` from 4 to 5 and
+flipped `facingTo` UP→LEFT, whiffing every lunge — fix 2026-12-16
+phase 2, `test_boss_park_guard`). The same phase added the player-tile
+corner guard (`wouldEnterPlayerTile`, the 2026-12-05 CActor
+`isPlayerThere` ruling extended to the boss branch): a chasing boss
+never parks on the player tile — parked corners froze the chase into a
+statue (standing-on-goal 2026-11-18 + greedy zero-direction). Data
 convention: `hitbox 0, 0, 0, 0` in the ini states "no primary hitbox"
 explicitly (no load error). Mirror flips reflect about the anchor-box
 **centre** (`boss.x + width/2` in boss half-tiles; the anchor rect spans
@@ -192,14 +201,18 @@ references `ARACHINE_DAMAGED.json`, and IDLE carries no boxes.
   per-frame box reflection via `g_hitboxes` stub swap),
   `test_boss_hitbox_types()` (authored MAIN additive with injected box,
   WALK never hits), `test_boss_facing()` (lunge quadrants from the
-  anchor-box centre), `test_boss_distance()` (lunge/chase range from the
-  anchor-box centre), `test_boss_frame_walkbox()` (anchor-relative
+  anchor-box centre, drift-invariant aim), `test_boss_distance()`
+  (lunge/chase range from the anchor-box centre, drift-invariant centre),
+  `test_boss_park_guard()` (player-tile guard geometry),
+  `test_boss_frame_walkbox()` (anchor-relative
   placement, mirrored reflection, first-WALK-wins, false fallbacks).
 - `tests/unit/t_bossdata.cpp` — negative-coord rejection,
   `MAX_HITBOX_PER_FRAME` clamp, type-0 MAIN carry-through (fx fixture,
   flipped 2026-12-11), `test_bossdata_walkbox` (mode parsing, static-rect
   and margin-quad derivation), frame bleed tests.
 - `tests/unit/t_game_ai.cpp` — contact damage, bullet spawn offsets,
+  `boss no-park` scenario (chase converges to tile-adjacency, never
+  parks on the player tile),
   `boss walkbox modes` scenario (static smaller-than-anchor rect,
   negative-edge rejection, static rect constant under mirrored aims,
   walkbox-only rect gating motion at the anchor origin, Arachine-numbers

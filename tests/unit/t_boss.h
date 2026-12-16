@@ -22,6 +22,7 @@ bool test_boss_aims3();
 bool test_boss_hitbox_types();
 bool test_boss_facing();
 bool test_boss_distance();
+bool test_boss_park_guard();
 bool test_boss_frame_walkbox();
 bool test_boss_frame_anchor();
 bool test_boss_anchor_shift();

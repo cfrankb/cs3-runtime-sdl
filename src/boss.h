@@ -141,20 +141,67 @@ public:
     JoyAim getAim() const override { return m_aim; }
     bool isBoss() const override { return true; }
     int getTTL() const override { return BossData::NoTTL; };
+    // Tile-snapped body phase: the half-tile offset of m is a movement
+    // artifact (patrol/chase drift); the authored geometry -- anchor
+    // centre, gate radius, facing tie-break, box rows -- is tile-snapped.
+    // Reads go through the floored phase so the lunge gate and aim are
+    // drift-invariant: an odd-x drift shifted the centre a whole tile,
+    // pushing guard-adjacent d from 4 to 5 and flipping facingTo UP ->
+    // LEFT, whiffing every lunge (Arachine report 2026-12-16 phase 2).
+    // Damage boxes keep the raw m (physical placement; the +-1-tile far
+    // edge is the harmless pre-existing spread).
+    Pos tileAlignedPos() const
+    {
+        return Pos{static_cast<int16_t>(m_x & ~1), static_cast<int16_t>(m_y & ~1)};
+    }
     // cardinal aim from the anchor-box CENTRE toward a full-tile target
     // (horizontal priority, ties fall to vertical). Callers must not run
     // quadrant tests off the corner worldPos(): the walkbox-only anchor
     // sits at the rect's top-left, so an adjacent player reads as being
     // below-right of it and lunges aim away (Arachine report 2026-12-11;
-    // same centre semantics as the planBossDraw mirror axis).
+    // same centre semantics as the planBossDraw mirror axis). The centre
+    // reads off the tile-aligned phase (tileAlignedPos).
     JoyAim facingTo(const Pos &targetPos) const
     {
         const hitbox_t &anch = m_bossData->anchorBox();
-        const int dx = targetPos.x - (m_x + anch.width / 2) / BOSS_GRANULAR_FACTOR;
-        const int dy = targetPos.y - (m_y + anch.height / 2) / BOSS_GRANULAR_FACTOR;
+        const Pos body = tileAlignedPos();
+        const int dx = targetPos.x - (body.x + anch.width / 2) / BOSS_GRANULAR_FACTOR;
+        const int dy = targetPos.y - (body.y + anch.height / 2) / BOSS_GRANULAR_FACTOR;
         if (std::abs(dx) > std::abs(dy))
             return dx > 0 ? AIM_RIGHT : AIM_LEFT;
         return dy > 0 ? AIM_DOWN : AIM_UP;
+    }
+    // True when move(aim) would land the boss corner tile on playerTile
+    // (full-tile units). Mirror of the CActor isPlayerThere ruling
+    // (2026-12-05): a pathing sprite must never occupy the player's
+    // cell; the boss branch of followPath/greedy was missed when it
+    // landed, and a corner parked on the player tile freezes the chase
+    // into a statue -- the standing-on-goal ruling (2026-11-18) then
+    // returns NoValidPath every tick and greedy finds zero directions
+    // (Arachine report 2026-12-16).
+    bool wouldEnterPlayerTile(const JoyAim aim, const Pos &playerTile) const
+    {
+        int dx = 0;
+        int dy = 0;
+        switch (aim)
+        {
+        case AIM_UP:
+            --dy;
+            break;
+        case AIM_DOWN:
+            ++dy;
+            break;
+        case AIM_LEFT:
+            --dx;
+            break;
+        case AIM_RIGHT:
+            ++dx;
+            break;
+        default:
+            return false;
+        }
+        return (m_x + dx) / BOSS_GRANULAR_FACTOR == playerTile.x &&
+               (m_y + dy) / BOSS_GRANULAR_FACTOR == playerTile.y;
     }
     // walkbox margin quad for an aim probe: current-frame entry, else
     // the aim-family aggregate, else nullptr (zero margins). Public for

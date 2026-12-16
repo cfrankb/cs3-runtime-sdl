@@ -349,8 +349,9 @@ void CBoss::move(const JoyAim aim)
 int CBoss::distance(const CActor &actor) const
 {
     const hitbox_t &anch = m_bossData->anchorBox();
-    const int dx = std::abs(actor.m_x - (m_x + anch.width / 2) / BOSS_GRANULAR_FACTOR);
-    const int dy = std::abs(actor.m_y - (m_y + anch.height / 2) / BOSS_GRANULAR_FACTOR);
+    const Pos body = tileAlignedPos(); // drift-invariant centre (see facingTo)
+    const int dx = std::abs(actor.m_x - (body.x + anch.width / 2) / BOSS_GRANULAR_FACTOR);
+    const int dy = std::abs(actor.m_y - (body.y + anch.height / 2) / BOSS_GRANULAR_FACTOR);
     return std::sqrt(dx * dx + dy * dy);
 }
 

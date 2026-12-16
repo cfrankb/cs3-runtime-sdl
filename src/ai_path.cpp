@@ -31,6 +31,7 @@
 #include "isprite.h"
 #include "filemacros.h"
 #include "bossdata.h"
+#include "boss.h"
 #include "shared/IFile.h"
 
 namespace PathData
@@ -1707,6 +1708,18 @@ CPath::Result CPath::followPath(ISprite &sprite, const Pos &playerPos, const IPa
     {
         if (sprite.isBoss())
         {
+            // Ruling mirror (2026-12-05 CActor isPlayerThere): the boss
+            // branch was missed -- a chasing boss must not park its corner
+            // on the player's tile (Arachine report 2026-12-16). playerPos
+            // arrives in half-tile units (handleBossPath scales by
+            // BOSS_GRANULAR_FACTOR); a non-CBoss isBoss() sprite (test
+            // stub) simply has no corner-tile guard.
+            CBoss *boss = dynamic_cast<CBoss *>(&sprite);
+            const Pos playerTile{
+                static_cast<int16_t>(playerPos.x / CBoss::BOSS_GRANULAR_FACTOR),
+                static_cast<int16_t>(playerPos.y / CBoss::BOSS_GRANULAR_FACTOR)};
+            if (boss != nullptr && boss->wouldEnterPlayerTile(aim, playerTile))
+                return Result::NoValidPath;
             sprite.move(aim);
         }
         else

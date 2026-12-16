@@ -474,6 +474,20 @@ bool test_boss_facing()
         }
     }
 
+    // drift-invariant aim (Arachine report 2026-12-16 phase 2): the odd
+    // half-tile phase is movement drift; the read floors to the tile-snapped
+    // body. Raw odd-x centre shifted one tile right and flipped a player
+    // directly above the corner from UP to LEFT -- every lunge whiffed.
+    CBoss driftX(21, 20, &d); // body (20,20) -> centre (13,12)
+    CBoss driftY(20, 21, &d); // body (20,20) -> centre (13,12); raw y centre is 13
+    if (driftX.facingTo(Pos{10, 9}) != AIM_UP || driftY.facingTo(Pos{13, 13}) != AIM_DOWN)
+    {
+        LOGE("boss facing: drift-invariant aim wrong (x %d, y %d)",
+             static_cast<int>(driftX.facingTo(Pos{10, 9})),
+             static_cast<int>(driftY.facingTo(Pos{13, 13})));
+        return false;
+    }
+
     // legacy centred hitbox anchor keeps the same centre semantics
     bossData_t e{};
     e.name = "facing2";
@@ -539,6 +553,20 @@ bool test_boss_distance()
         }
     }
 
+    // drift-invariant centre (Arachine report 2026-12-16 phase 2): the odd
+    // half-tile phase is movement drift; the read floors to the tile-snapped
+    // body. The raw odd-x centre shifted a whole tile, pushing the
+    // guard-adjacent d from 4 to 5 and out of the lunge radius.
+    CBoss drift(21, 21, &d); // body (20,20): centre (13,12) as the even boss
+    const CActor onDriftCentre(Pos{13, 12});
+    const CActor oneLeft(Pos{12, 12});
+    if (drift.distance(onDriftCentre) != 0 || drift.distance(oneLeft) != 1)
+    {
+        LOGE("boss distance: drift-invariant centre wrong (%d, %d)",
+             drift.distance(onDriftCentre), drift.distance(oneLeft));
+        return false;
+    }
+
     // legacy centred hitbox anchor keeps the same centre semantics
     bossData_t e{};
     e.name = "dist2";
@@ -556,6 +584,61 @@ bool test_boss_distance()
              legacy.distance(onCentre), legacy.distance(above));
         return false;
     }
+    return true;
+}
+
+/*
+ * CBoss player-tile guard (Arachine report 2026-12-16 phase 2):
+ * wouldEnterPlayerTile mirrors the CActor isPlayerThere ruling
+ * (2026-12-05) for the boss branch of followPath/greedy -- a corner
+ * parked on the player's tile freezes the chase into a statue (the
+ * standing-on-goal ruling 2026-11-18 returns NoValidPath every tick and
+ * greedy finds zero directions). The drift-invariant read that makes the
+ * stopped stance safe (tileAlignedPos) is pinned in test_boss_distance /
+ * test_boss_facing.
+ */
+bool test_boss_park_guard()
+{
+    bossData_t d{};
+    d.name = "park";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.hitbox = hitbox_t{0, 0, 0, 0, 0};
+    d.walkboxMode = BossData::WALKBOX_STATIC;
+    d.walkbox = hitbox_t{2, 2, 14, 8, static_cast<int>(BossData::HitBoxType::WALK)};
+
+    CBoss boss(20, 20, &d); // corner worldPos (10,10)
+    // one tile above the corner: only UP would step onto the player tile
+    const Pos above{10, 9};
+    if (!boss.wouldEnterPlayerTile(AIM_UP, above) ||
+        boss.wouldEnterPlayerTile(AIM_DOWN, above) ||
+        boss.wouldEnterPlayerTile(AIM_LEFT, above) ||
+        boss.wouldEnterPlayerTile(AIM_RIGHT, above))
+    {
+        LOGE("park guard: UP/DOWN/LEFT/RIGHT vs tile (10,9) wrong");
+        return false;
+    }
+    // one tile left of the corner: only LEFT steps onto it
+    const Pos left{9, 10};
+    if (!boss.wouldEnterPlayerTile(AIM_LEFT, left) ||
+        boss.wouldEnterPlayerTile(AIM_RIGHT, left) ||
+        boss.wouldEnterPlayerTile(AIM_UP, left) ||
+        boss.wouldEnterPlayerTile(AIM_DOWN, left))
+    {
+        LOGE("park guard: LEFT/RIGHT/UP/DOWN vs tile (9,10) wrong");
+        return false;
+    }
+    // distant tiles: no aim claims them
+    if (boss.wouldEnterPlayerTile(AIM_UP, Pos{10, 4}) ||
+        boss.wouldEnterPlayerTile(AIM_RIGHT, Pos{30, 10}))
+    {
+        LOGE("park guard: distant tile reported as enterable");
+        return false;
+    }
+
     return true;
 }
 

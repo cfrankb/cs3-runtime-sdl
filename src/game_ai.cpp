@@ -198,21 +198,31 @@ void CGame::handleBossPath(CBoss &boss)
 
     // Fallback movement: recovery only when the path AI did not move the
     // boss this tick (maintainer ruling 2026-11-18: one move per tick).
+    // Corner-tile guard mirrors the CActor isPlayerThere ruling
+    // (2026-12-05): a chasing boss never parks on the player's tile
+    // (Arachine report 2026-12-16). The lunge reads are drift-invariant
+    // (CBoss::tileAlignedPos), so the stance parity the guard stops on
+    // does not affect the gate geometry.
     if (pathMoved)
         return;
-    if (bx < player.x() && boss.canMove(JoyAim::AIM_RIGHT))
+    const Pos playerTile{static_cast<int16_t>(player.x()), static_cast<int16_t>(player.y())};
+    if (bx < player.x() && boss.canMove(JoyAim::AIM_RIGHT) &&
+        !boss.wouldEnterPlayerTile(JoyAim::AIM_RIGHT, playerTile))
     {
         boss.move(JoyAim::AIM_RIGHT);
     }
-    else if (bx > player.x() && boss.canMove(JoyAim::AIM_LEFT))
+    else if (bx > player.x() && boss.canMove(JoyAim::AIM_LEFT) &&
+             !boss.wouldEnterPlayerTile(JoyAim::AIM_LEFT, playerTile))
     {
         boss.move(JoyAim::AIM_LEFT);
     }
-    else if (by < player.y() && boss.canMove(JoyAim::AIM_DOWN))
+    else if (by < player.y() && boss.canMove(JoyAim::AIM_DOWN) &&
+             !boss.wouldEnterPlayerTile(JoyAim::AIM_DOWN, playerTile))
     {
         boss.move(JoyAim::AIM_DOWN);
     }
-    else if (by > player.y() && boss.canMove(JoyAim::AIM_UP))
+    else if (by > player.y() && boss.canMove(JoyAim::AIM_UP) &&
+             !boss.wouldEnterPlayerTile(JoyAim::AIM_UP, playerTile))
     {
         boss.move(JoyAim::AIM_UP);
     }

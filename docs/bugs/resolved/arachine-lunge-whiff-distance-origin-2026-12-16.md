@@ -33,3 +33,59 @@ lunge tell/lead pins are unchanged: every candidate fixture boss keeps
 Related: `docs/briefs/boss-hitboxes.md` §3 (centre-origin range
 recipe); `docs/plans/arachine-pivot-anchor-plan.md` §6 item 5
 (revisited — bullet-spawn shift still open).
+
+## Phase 2: park deadlock + drift whiff (resolved 2026-12-16, uncommitted)
+
+Follow-up report at the same healthbar position: the boss became a
+passive statue — cycling walk frames, no movement, no attack, no damage.
+Headless diag traced two independent defects.
+
+1. **Park deadlock.** A chasing boss's corner could come to rest *on*
+   the player tile. Once there, the path AI's standing-on-goal rule
+   (2026-11-18) returns `NoValidPath` every tick and greedy finds zero
+   legal directions — a frozen statue. Fix: `CBoss::
+   wouldEnterPlayerTile()` (`src/boss.h`) mirrors the CActor
+   `isPlayerThere` ruling (2026-12-05) for the boss branch, guarded at
+   the `followPath` site (`src/ai_path.cpp`) and all four greedy steps
+   (`src/game_ai.cpp`). Changes no gate/radius semantics.
+
+2. **Drift whiff.** Patrol/chase half-tile movement leaves `m` parity
+   arbitrary. Arachine's anchor half-width (7 tiles) makes an odd-x
+   drift shift the truncated centre a whole tile right: guard-adjacent
+   `d` goes 4→5 (radius gate fails) and `facingTo` flips UP→LEFT
+   (|dx|=4 > |dy|=3), whose box family cannot cover the corner's
+   directly-above tile — every lunge whiffs even when armed.
+
+   A first fix (parity settle at guard-block time) was implemented and
+   **rejected by its own pin**: when the player approaches from below,
+   the blocked cross-step originates at odd `m`, the settle floors to
+   even, and the next tick's legal same-tile nudge re-odds it — a
+   half-tile jitter oscillation that makes the gate read a random
+   parity phase. Do not re-add settle-at-block.
+
+   Shipped fix: **drift-invariant reads**. `CBoss::tileAlignedPos()`
+   (`src/boss.h`) floors `m` to its tile-snapped phase; `distance()`
+   and `facingTo()` read the centre from there. Rationale: the authored
+   geometry (anchor centre, gate radius, facing tie-break) is
+   tile-snapped and the half-tile phase is a movement artifact. Zero
+   movement change beyond the guard; stances are stable (nudge→block→
+   stay); damage boxes keep raw `m` (physical placement; the ±1-tile
+   far edge is the harmless pre-existing spread). Pinned:
+   `test_boss_park_guard` + drift cases in `test_boss_distance` /
+   `test_boss_facing` (`tests/unit/t_boss.cpp`); `testBossNoPark`
+   (`tests/unit/t_game_ai.cpp`) pins guard convergence end-to-end.
+
+Verification: `ctest` 149/149 green. Headless diag (not committed) at
+the reported position: `park=0` in every scenario; with a
+`distance_attack=4` override the boss settles adjacent (corner (10,10),
+`d=4`), runs tell + 5 lunge cycles, and lands damage (player health
+200→180).
+
+Data retune (maintainer-approved 2026-12-16): private `bosses.ini`
+`[Arachine] distance ... attack=2 -> 4` — the guard-adjacent stance
+reads `d=4` under the projected centre, so engagement at the reported
+position now works with shipped data. Headless diag with **no
+override**: `park=0 attack=Y tell=Y dmg=Y` (player health 200→180) at
+both (10,9) and (10,7). Note the radius retune alone was never
+sufficient: phase 1 (centre origin) plus the drift-invariant read are
+what make `d=4` deterministic there.

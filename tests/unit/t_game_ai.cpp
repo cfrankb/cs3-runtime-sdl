@@ -1366,6 +1366,62 @@ namespace
         return true;
     }
 
+    // Player-tile guard end-to-end (Arachine report 2026-12-16 phase 2):
+    // a chasing boss converges to tile-adjacency but never parks on the
+    // player's tile (the 2026-12-05 CActor isPlayerThere ruling extended to
+    // the boss branch of followPath/greedy -- a parked corner freezes the
+    // chase into a statue). The lunge reads are drift-invariant
+    // (CBoss::tileAlignedPos), so the parity of the stance the guard stops
+    // on does not affect the gate geometry.
+    bool testBossNoPark()
+    {
+        const bossData_t *all = bossFixture();
+        if (!all)
+            return true;
+        const bossData_t *base =
+            pickBoss(all, [](const bossData_t &d)
+                     { return d.distance_pursuit >= 3; });
+        if (!base)
+        {
+            LOGE("boss no-park: no bossdata with pursuit >= 3 in fixture");
+            return false;
+        }
+        bossData_t gdata = *base;
+        gdata.flags = 0; // pathing only: no lunge, no skills, no contact
+        gdata.damage = 0;
+        gdata.damage_attack = 0;
+        gdata.damage_special1 = 0;
+        gdata.damage_special2 = 0;
+        gdata.skillCount = 0;
+        resetWorld();
+        auto &bosses = g_game->getBosses();
+        bosses.emplace_back(8, 8, &gdata); // half-tile coords: world tile (4,4)
+        CBoss &boss = bosses.back();
+        boss.setSpeed(1);
+        g_game->player().move(4, 6); // two tiles below the boss
+        for (uint32_t t = 1; t <= 30; ++t)
+        {
+            boss.setState(CBoss::BossState::Chase);
+            g_game->manageBosses(t);
+            const Pos wp = boss.worldPos();
+            if (wp.x == 4 && wp.y == 6)
+            {
+                LOGE("boss no-park: corner parked on player tile (4,6) at tick %u", t);
+                return false;
+            }
+        }
+        const Pos wp = boss.worldPos();
+        const int dx = std::abs(static_cast<int>(wp.x) - 4);
+        const int dy = std::abs(static_cast<int>(wp.y) - 6);
+        if (std::max(dx, dy) != 1)
+        {
+            LOGE("boss no-park: chase ended at (%d,%d), want tile-adjacent to (4,6)",
+                 wp.x, wp.y);
+            return false;
+        }
+        return true;
+    }
+
     // handleBossBullet: chasing boss fires its BULLET slot payload on the rng
     // cadence (plan skill-bullet-payload retire: no legacy `bullet` gate)
     bool testBossBullet()
@@ -2692,6 +2748,7 @@ bool test_game_ai()
         {testHiddenBossBlast, "hidden boss blast"},
         {testDeadBossDamage, "dead boss damage"},
         {testBossPath, "boss path"},
+        {testBossNoPark, "boss no-park"},
         {testBossBullet, "boss bullet"},
         {testBossHitboxContact, "boss hitbox contact"},
         {testBossSkillCast, "boss skill cast"},
