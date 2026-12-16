@@ -198,6 +198,14 @@ public:
     {
         m_algo = algo;
     }
+    uint8_t mainAlgo() const
+    {
+        return m_mainAlgo;
+    }
+    void setMainAlgo(const uint8_t algo)
+    {
+        m_mainAlgo = algo;
+    }
     void setOrigin(const Pos &origin)
     {
         m_origin = origin;
@@ -275,6 +283,13 @@ private:
     // separately); ENGINE_VERSION bumped to 0x0200000f.
     uint16_t m_frame = 0;
     uint16_t m_algo = 0;
+    // two-algo model (docs/plans/ai-enemy-movement.md §2, ruled
+    // 2026-12-16): the content-derived main algo, held so a
+    // runtime-assigned algo (FLEE — hypothetical; the assigning hook
+    // is unlinked) can be restored exactly. Appended at the end of
+    // the wire record (freeze-field precedent); ENGINE_VERSION
+    // 0x0201000b.
+    uint8_t m_mainAlgo = 0;
     JoyAim m_aim = AIM_NONE;
     // tileID widened to uint16_t (matches uint16_t layer tiles; maintainer
     // ruling 2026-11-18). Wire record widened; ENGINE_VERSION bumped.

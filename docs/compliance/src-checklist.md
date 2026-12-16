@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-15 |
-| Git HEAD | 9d2a381 |
+| Date | 2026-12-16 |
+| Git HEAD | db6e2fd |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -14,8 +14,8 @@ See [README](README.md) for the verification procedure.
 
 ## src/
 
-- [x] `src/actor.cpp` `732e2ec369dfd3b1` — covered by t_actor, t_game_ai (testGhost)
-- [x] `src/actor.h` `83326101c15add76` — covered by t_actor
+- [x] `src/actor.cpp` `8caeebfa6155d655` — covered by t_actor, t_game_ai (testGhost)
+- [x] `src/actor.h` `9e58209d32c84039` — covered by t_actor
 - [x] `src/ai_path.cpp` `b46f72c0f6387e6b` — covered by t_ai_path, t_actor
 - [x] `src/ai_path.h` `cea50ecaea62c5da` — covered by t_ai_path, t_actor
 - [x] `src/animator.cpp` `cef6076b5983dce4` — covered by t_animator
@@ -45,7 +45,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `726ef6927634a200` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.cpp` `baf5473e1d1643c7` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `1c409d644d50eb29` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `212a8ca582059092` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile

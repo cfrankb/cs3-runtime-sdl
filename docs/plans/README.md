@@ -64,20 +64,26 @@ Live exploration/decision log. Implementation spun off to
 - **Action:** rule or explicitly park N1/N6/N7/N8, then freeze as a log.
 
 ## 2. `ai-enemy-movement.md`
-- blob `cd94f4dee848` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `3d438b418e85` @ HEAD `db6e2fd` (2026-12-16: staging ruling
+  recorded — two-algo machinery landed unlinked)
 Draft. Only Task 4 (AI_PATROL) landed 2026-11-27.
 - Task 1 (behavior-tier table): not landed; ruled 2026-12-15 — `tileDefs`
   is owned by external tool **mcxz**, so tile `path=` wiring is done there
   (docs tier table + external content only, no engine work).
 - Task 2 (wounded retreat): ruled 2026-12-15 — `FLEE` is runtime-assigned
-  only (static Option A rejected); switch rides serialized `CActor::m_algo`
-  (no wire change). Remaining open: the trigger (derivable condition vs
-  new "touched" flag + `ENGINE_VERSION` bump) and the flee return-to-algo
-  design (re-derive `def.path` per tick vs `m_prevAlgo` member + bump) —
-  noted 2026-12-15, no action taken.
+  only (static Option A rejected); switch rides serialized `CActor::m_algo`.
+  Return-to-algo ruled 2026-12-16 — **`m_mainAlgo` member + version
+  bump** (two-algo model valid only when a runtime-new algo like `FLEE`
+  is needed; per-tick re-derive rejected). Staged 2026-12-16: FLEE-as-use
+  is hypothetical — machinery **landed unlinked** (member + wire +
+  `0x0201000b` bump + `test_main_algo_wire` pin); hook/seeding/restore
+  await a trigger ruling + real content need. Remaining open: the trigger
+  (derivable condition vs new "touched" flag — the latter another wire
+  change).
 - Task 3 (ORBIT): blocked on ORBIT algo from the projectile plan (verified
   absent from `src/`).
-- **Action:** pick the retreat trigger; decide whether to execute the draft.
+- **Action:** pick the retreat trigger; decide when to link the hook
+  (machinery landed unlinked 2026-12-16).
 
 ## 3. `ai-projectile-trajectories.md`
 - blob `b78c424b0571` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -184,8 +190,9 @@ IMPLEMENTED 2026-12-06/07 — all three phases and both sfx.png sheet passes
 shipped. Decision log A1–G3 all closed; "Open questions: None outstanding."
 - Single archival gate: "Archive this + both ledgers when the §6 playtest lap
   passes" — that lap (tracked in skip-notes) has open rows.
-- Survivors tracked in skip-notes §4: crusher sound ruling, `drawKeys()`
-  HUD-slot pulse, C1 pre-drop telegraph.
+- Survivors tracked in skip-notes §4: crusher sound (deferred 2026-12-16
+  — fresh search on resumption), `drawKeys()` HUD-slot pulse, C1
+  pre-drop telegraph.
 - **Action:** blocked on the shared playtest lap, not on this plan.
 
 ## 13. `exploration_plan.md`
@@ -206,17 +213,19 @@ ledger" status.
   untracked-yet-blob-tracked mismatch).
 
 ## 14. `feedback-cues-asset-notes.md`
-- blob `d47b264dd6cd` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `33ac9346edf6` @ HEAD `db6e2fd` (2026-12-16 snapshot, crusher deferral)
 ASSET BACKLOG. fx side DONE; most sounds supplied/CC0-cleared.
 - Outstanding assets: `SND_crusher_warn` and `SND_crusher_impact` — both
   candidates ruled wrong (crusher reversal is shake-only), no accepted
-  replacement.
+  replacement. Crusher sound **deferred 2026-12-16**: resumption
+  requires a fresh search (the sourced lists are history).
 - Open ideas: `drawKeys()` HUD-slot pulse; gigapack "!" alert symbol trial
   for C1/F1 telegraph.
-- **Action:** blocked on the crusher ruling; then archive.
+- **Action:** blocked on the fresh crusher-sound search (deferred
+  2026-12-16); then archive.
 
 ## 15. `feedback-cues-skip-notes.md`
-- blob `142d68802d1c` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `bafb3783329f` @ HEAD `db6e2fd` (2026-12-16 snapshot, crusher deferral)
 IMPLEMENTATION COMPLETE 2026-12-07 (15 cues confirmed 2026-12-07/08); HW/SW
 parity CLOSED SHIPPED 2026-12-10. This ledger holds the whole feedback-cues
 cluster (#12/#14/#15) open.
@@ -224,8 +233,10 @@ cluster (#12/#14/#15) open.
   B2 cadence-retune playtest; **valgrind pass blocked on maintainer** (needs
   `glibc-debug` from debug repos); scripted replay-diff determinism check
   never run; manual dual-backend playtest remains with maintainer.
-- §4 open design calls: crusher stroke-end sound, C1 pre-drop telegraph
-  (build or close), boulder-slam shake (hook or close), `drawKeys()` pulse.
+- §4 open design calls: C1 pre-drop telegraph (build or close),
+  boulder-slam shake (hook or close), `drawKeys()` pulse. Crusher
+  stroke-end sound **deferred 2026-12-16** (candidates rejected; fresh
+  search on resumption).
 - §5 registered-but-unwired ids: `SOUND_CRUSHER_IMPACT`, `SOUND_WATER_TICK`
   (WEIRD_04/05 audition pending).
 - **Action:** maintainer playtest lap + §4 rulings + `glibc-debug`.
@@ -353,17 +364,21 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
    (`static`, live ini `walkbox 2, 2, 14, 10`); §5's stale
    recommendations superseded.
 2. Arachine §5 atomic external data change confirmation — gates #4 payoff.
-3. Wounded-retreat trigger (derivable condition vs new touched-flag +
-   version bump) and flee return-to-algo design (re-derive `def.path`
-   per tick vs `m_prevAlgo` member + bump) — dynamic-only ruled
-   2026-12-15; gates #2 Task 2.
+3. Wounded-retreat trigger (derivable condition vs new touched-flag) +
+   link decision — return-to-algo ruled 2026-12-16 (`m_mainAlgo` member
+   + bump; two-algo model valid only for runtime-new algos like `FLEE`);
+   machinery landed **unlinked** 2026-12-16 (FLEE-as-use hypothetical);
+   dynamic-only ruled 2026-12-15; gates #2 Task 2 hook.
 4. N1 poison silence + N6/N7/N8 cue scope — gates #1 freeze.
 5. No-weapon trio verdict (9 questions) — gates #17 entirely.
 6. Pressure-point R1–R3 ratification — gates #18 archive.
 7. Camera Step 4 default (playtest) + recorder-faithfulness — gates #7.
 8. Combat-cues species voice picks + Track V eye-tests — gates #8.
-9. Crusher sound ruling + §4 feedback-cues design calls; `glibc-debug`
-   install for the valgrind pass — gates #12/#14/#15 cluster.
+9. ~~Crusher sound ruling~~ ruled 2026-12-16: **deferred** — candidates
+   stay rejected, resumption needs a fresh search. Remaining: §4
+   feedback-cues design calls (C1 pre-drop telegraph, boulder-slam
+   shake, `drawKeys()` pulse) + `glibc-debug` install for the valgrind
+   pass — gates #12/#14/#15 cluster.
 10. traps-ini go/no-go — gates #27.
 11. FX_TARGET_MARK reuse vs new telegraph art — gates #25.
 12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by

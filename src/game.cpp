@@ -75,7 +75,11 @@ namespace GamePrivate
     // the fx block; old saves are rejected
     // 0x0201000a: actor freeze mechanic M1 — CActor wire gains freezeTimer
     // + heldAnim at the end of the common record; old saves are rejected
-    constexpr uint32_t ENGINE_VERSION = 0x0201000a;
+    // 0x0201000b: two-algo model (ai-enemy-movement §2) — CActor wire
+    // gains m_mainAlgo appended at the end of the common record; the
+    // FLEE-assigning hook is unlinked (ruling 2026-12-16); old saves
+    // are rejected
+    constexpr uint32_t ENGINE_VERSION = 0x0201000b;
     constexpr const char GAME_SIGNATURE[]{'C', 'S', '3', 'b'};
     // Minimum on-disk bytes of one saved monster/boss record: the fixed
     // serialized fields plus at least one path-tag byte (CActor common

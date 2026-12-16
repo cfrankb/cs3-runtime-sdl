@@ -13,7 +13,11 @@ day by maintainer-supplied `UnlockDoor.ogg` (CC0 cleared per maintainer) and
 `SND_vine_hiss` supplied 2026-12-07 as `swosh-09.ogg` (qubodup
 "swoshes", public domain); synth `vine_hiss.wav` kept as fallback.
 Still outstanding below: `SND_crusher_warn` and `SND_crusher_impact`
-(both candidates ruled wrong; the crusher reversal is shake-only for now).
+(both candidates ruled wrong; the crusher reversal is shake-only for
+now). **Crusher sound DEFERRED 2026-12-16 (maintainer):** a cue sound
+is wanted but the item is parked — candidates stay rejected and
+resuming requires a fresh search, so the sourced lists below are
+history, not a shortlist.
 **The fx side is DONE** — eight frames sheeted (see
 environmental-feedback-cues-plan.md §"Proposed new fx frames" DELIVERED
 block and skip-notes §2 for sources/actuals); `FX_KEY_GLOW` followed
@@ -118,7 +122,7 @@ standard): mono, 44.1 kHz, trim silence, peak-normalize to existing
   stroke-end reversal (pairs with phase-1 shake) — call currently
   **commented out** (2026-12-07): falling-rock, metal clank and stone
   knock candidates all read wrong against the block's endless cycle;
-  shake-only ships while the hunt continues (skip-notes §4/§5).
+  shake-only ships; the hunt was deferred 2026-12-16 (skip-notes §4/§5).
 - **Spec correction:** the proposal below assumed a falling slab. Crushers
   are 16×16 stone blocks repeating a vertical or lateral cycle; they never
   fall. So: no pre-drop dust, no heavy slam — a single dry stone knock at

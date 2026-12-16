@@ -80,6 +80,7 @@ CActor::CActor(const uint8_t x, const uint8_t y, const uint8_t type, const JoyAi
     m_type = type;
     m_aim = aim;
     m_algo = BossData::Path::NONE;
+    m_mainAlgo = BossData::Path::NONE;
     m_frame = 0;
     m_ttl = CActor::NoTTL;
     m_attr = 0;
@@ -100,6 +101,7 @@ CActor::CActor(CActor &&other) noexcept
       m_type(other.m_type),
       m_frame(other.m_frame),
       m_algo(other.m_algo),
+      m_mainAlgo(other.m_mainAlgo),
       m_aim(other.m_aim),
       m_tileID(other.m_tileID),
       m_attr(other.m_attr),
@@ -120,6 +122,7 @@ CActor::CActor(CActor &&other) noexcept
     other.m_aim = AIM_UP;
     other.m_tileID = 0;
     other.m_algo = BossData::Path::NONE;
+    other.m_mainAlgo = BossData::Path::NONE;
     other.m_ttl = CActor::NoTTL;
     other.m_attr = 0;
     other.m_origin = Pos{0, 0};
@@ -141,6 +144,7 @@ CActor &CActor::operator=(CActor &&other) noexcept
         m_tileID = other.m_tileID;
         m_frame = other.m_frame;
         m_algo = other.m_algo;
+        m_mainAlgo = other.m_mainAlgo;
         m_path = std::move(other.m_path);
         m_ttl = other.m_ttl;
         m_attr = other.m_attr;
@@ -157,6 +161,7 @@ CActor &CActor::operator=(CActor &&other) noexcept
         other.m_aim = AIM_UP;
         other.m_tileID = 0;
         other.m_algo = BossData::Path::NONE;
+        other.m_mainAlgo = BossData::Path::NONE;
         other.m_ttl = CActor::NoTTL;
         other.m_attr = 0;
         other.m_origin = Pos{0, 0};
@@ -564,6 +569,12 @@ bool CActor::readCommon(ReadFunc readfile)
         return false;
     if (!readfile(&m_heldAnim, sizeof(m_heldAnim)))
         return false;
+    // two-algo model (docs/plans/ai-enemy-movement.md §2): appended
+    // field, ENGINE_VERSION 0x0201000b. The FLEE-assigning hook is
+    // unlinked (ruling 2026-12-16); nothing consumes m_mainAlgo until
+    // it lands.
+    if (!readfile(&m_mainAlgo, sizeof(m_mainAlgo)))
+        return false;
     return true;
 }
 
@@ -640,6 +651,10 @@ bool CActor::writeCommon(WriteFunc writefile) const
     if (!writefile(&m_freezeTimer, sizeof(m_freezeTimer)))
         return false;
     if (!writefile(&m_heldAnim, sizeof(m_heldAnim)))
+        return false;
+    // two-algo model (ai-enemy-movement.md §2): appended field,
+    // ENGINE_VERSION 0x0201000b
+    if (!writefile(&m_mainAlgo, sizeof(m_mainAlgo)))
         return false;
     return true;
 }

@@ -84,9 +84,9 @@ change = `ENGINE_VERSION` bump + `tests/t_game.cpp` `EXPECTED_VERSION`
 mirror (AGENTS.md). Prefer a derivable trigger; take the flag only with
 playtest evidence that it is needed.
 
-Mechanism note (2026-12-15, undecided — no action taken): fleeing is
+Mechanism note (2026-12-15; return-to-algo ruled 2026-12-16): fleeing is
 implemented by rewriting the serialized `m_algo` dynamically. The
-"return-to" algo then has two candidate designs:
+"return-to" algo had two candidate designs:
 - Re-derive from content: the hook lives in `handleMonsterV3` which
   already holds `def`, so each tick passes
   `startPath(target, retreating ? FLEE : def.path, -1)`. No new state,
@@ -94,12 +94,30 @@ implemented by rewriting the serialized `m_algo` dynamically. The
   with `startPath(post, Path::LOS, -1)` (`game_ai.cpp:914`) for
   `def.path=ASTAR` tiles, and `m_algo` is seeded from content at spawn
   (`setAlgo(td.path)`, `game_ai.cpp:1373`) — `m_algo` is an effective
-  output, not an owned choice.
-- Track previous algo on `CActor` (a `m_prevAlgo` member): stores a
-  value always recomputable from `tileDefs[tileID].path`; wire-record
-  change = `ENGINE_VERSION` bump + `t_game.cpp` mirror.
-Save/load is safe either way: a mid-flee save stores `m_algo=FLEE` and
-the tick hook re-derives the algo on resume.
+  output, not an owned choice. **Rejected 2026-12-16** in favour of the
+  member below.
+- Track the main algo on `CActor` (a `m_mainAlgo` member; naming ruled
+  2026-12-16): **chosen 2026-12-16** — stores the monster's
+  content-derived main algo, restored when the retreat condition lapses;
+  wire-record change = `ENGINE_VERSION` bump + `t_game.cpp`
+  `EXPECTED_VERSION` mirror (BUG-H12 ritual). Scope ruling (maintainer,
+  2026-12-16): the two-algo model is only valid when a new
+  runtime-assigned algo like `FLEE` is needed — it serves the
+  runtime-override case, not a general rework of algo handling.
+Save/load: a mid-flee save stores `m_algo=FLEE` alongside `m_mainAlgo`;
+on resume the tick hook restores `m_algo` from `m_mainAlgo` when the
+retreat condition lapses.
+
+Staging ruling (maintainer, 2026-12-16): FLEE-as-use is hypothetical at
+this stage — the machinery landed **unlinked**: the `m_mainAlgo` member
++ accessors, ctor/copy/move/reset handling, the appended wire field, and
+the `0x0201000a → 0x0201000b` bump (`game.cpp` + `t_game.cpp` mirror)
+are in; the `handleMonsterV3` hook, the content seeding, the restore,
+and the trigger are **not** — linking waits on a trigger ruling plus a
+real content need. Data contract pinned by `t_actor.cpp
+test_main_algo_wire`; the `t_trace` golden was regenerated for the wire
+delta — run length unchanged (840 ticks), sim behaviour untouched (the
+member has no consumer yet).
 
 ## 3. Task 3 — Orbiter motion: reuse `Path::ORBIT`
 

@@ -18,6 +18,7 @@
 
 #include <cstring>
 #include <filesystem>
+#include <utility>
 #include "../../src/shared/FileWrap.h"
 #include "../../src/shared/FileMem.h"
 #include "../../src/logger.h"
@@ -289,6 +290,60 @@ bool test_actor_move_bounds()
     if (actor.x() != 255 || actor.y() != 100)
     {
         LOGE("move: oversized x not capped to 255 (got %d)", actor.x());
+        return false;
+    }
+    return true;
+}
+
+// two-algo model (ai-enemy-movement.md §2, ruled 2026-12-16): m_mainAlgo
+// rides the wire appended (ENGINE_VERSION 0x0201000b). The FLEE-assigning
+// hook is unlinked, so pin the data contract: seeded NONE, independent of
+// m_algo, survives save/load and move.
+bool test_main_algo_wire()
+{
+    CActor actor(5, 5, 0x20, AIM_DOWN);
+    if (actor.mainAlgo() != BossData::NONE)
+    {
+        LOGE("mainAlgo wire: ctor did not seed NONE");
+        return false;
+    }
+    actor.setAlgo(BossData::FLEE);    // effective algo: runtime override
+    actor.setMainAlgo(BossData::LOS); // main algo: content-derived
+    CFileMem fm;
+    if (!fm.open("", "wb"))
+    {
+        LOGE("mainAlgo wire: CFileMem open failed");
+        return false;
+    }
+    if (!actor.write(fm))
+    {
+        LOGE("mainAlgo wire: serialize failed");
+        fm.close();
+        return false;
+    }
+    const std::vector<uint8_t> record = fm.buffer();
+    fm.close();
+    CFileMem rm;
+    rm.replace(record.data(), record.size());
+    if (!rm.open("", "rb"))
+    {
+        LOGE("mainAlgo wire: re-open failed");
+        return false;
+    }
+    CActor probe(0, 0, 0, AIM_UP);
+    const bool ok = probe.read(rm);
+    rm.close();
+    if (!ok || probe.algo() != BossData::FLEE || probe.mainAlgo() != BossData::LOS)
+    {
+        LOGE("mainAlgo wire: round-trip lost algo=%u mainAlgo=%u", probe.algo(),
+             probe.mainAlgo());
+        return false;
+    }
+    // the hand-rolled move-ctor init list must carry the new field
+    CActor moved(std::move(probe));
+    if (moved.mainAlgo() != BossData::LOS || moved.algo() != BossData::FLEE)
+    {
+        LOGE("mainAlgo move: field dropped on move");
         return false;
     }
     return true;
