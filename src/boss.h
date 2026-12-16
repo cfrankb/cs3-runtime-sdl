@@ -161,6 +161,15 @@ public:
     // the Engine draw_walkbox overlay (Engine::planBossDraw); canMove is
     // the authoritative probe.
     const BossData::walkQuad_t *walkQuadFor(const JoyAim aim) const;
+    // Per-frame WALK-type box (HitBoxType::WALK) of the frame `aim` draws:
+    // when present it REPLACES the walkbox-mode-derived motion footprint
+    // (the frame's WALK box becomes the primary walkbox). `out` is the
+    // anchor-relative half-tile offset + size, placed exactly like the
+    // testHitbox1 authored boxes (mirrored aim reflects about the anchor
+    // box x centre). False when the frame carries no WALK box: the caller
+    // falls back to the mode switch. Shared by canMove and the Engine
+    // draw_walkbox overlay -- keep the two rules in sync.
+    bool frameWalkBox(const JoyAim aim, hitbox_t &out) const;
 
 private:
     const boss_seq_t *getCurrentSeq() const;

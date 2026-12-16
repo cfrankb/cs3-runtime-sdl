@@ -1107,6 +1107,49 @@ bool test_engine_boss_draw_plan()
         LOGE("boss plan wbVisible without draw_walkbox");
         return false;
     }
+
+    // per-frame WALK box overlay: the frame's WALK box replaces the
+    // mode-derived rect (the same rule canMove applies), anchor-relative
+    // and mirrored about the anchor centre (anchor = walkbox {0,2,2,2}
+    // here; idle seq {0,0} keeps every aim on frame 0)
+    d.showWalkbox = true;
+    static sprite_hitbox_t wbStub;
+    const sprite_hitbox_t *savedHb = g_hitboxes;
+    const int savedCount = g_hitboxCount;
+    wbStub.spriteID = 0; // sheet 0, frame 0
+    wbStub.count = 1;
+    wbStub.hitboxes[0] = hitbox_t{2, 2, 4, 2, static_cast<int>(BossData::HitBoxType::WALK)};
+    g_hitboxes = &wbStub;
+    g_hitboxCount = 1;
+
+    boss.setAim(AIM_UP); // unmirrored: offset = c.xy - anchor.xy = (2, 0)
+    const auto wbFrame = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (!wbFrame.wbVisible || wbFrame.wbRect.x != 96 || wbFrame.wbRect.y != 160 ||
+        wbFrame.wbRect.width != 32 || wbFrame.wbRect.height != 16)
+    {
+        LOGE("boss plan frame walkbox rect (%d, %d) %dx%d visible %d; "
+             "expecting (96, 160) 32x16 visible 1",
+             wbFrame.wbRect.x, wbFrame.wbRect.y, wbFrame.wbRect.width,
+             wbFrame.wbRect.height, wbFrame.wbVisible);
+        g_hitboxes = savedHb;
+        g_hitboxCount = savedCount;
+        return false;
+    }
+    boss.setAim(AIM_LEFT); // mirrored: 0 + 2 - 2 - 4 = -4 offsets left
+    const auto wbFrameMir = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+    if (wbFrameMir.wbRect.x != 48 || wbFrameMir.wbRect.y != 160 ||
+        wbFrameMir.wbRect.width != 32 || wbFrameMir.wbRect.height != 16)
+    {
+        LOGE("boss plan mirrored frame walkbox rect (%d, %d) %dx%d; expecting (48, 160) 32x16",
+             wbFrameMir.wbRect.x, wbFrameMir.wbRect.y, wbFrameMir.wbRect.width,
+             wbFrameMir.wbRect.height);
+        g_hitboxes = savedHb;
+        g_hitboxCount = savedCount;
+        return false;
+    }
+    d.showWalkbox = false;
+    g_hitboxes = savedHb;
+    g_hitboxCount = savedCount;
     return true;
 }
 

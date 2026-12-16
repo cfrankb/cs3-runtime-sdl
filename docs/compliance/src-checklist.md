@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-16 |
-| Git HEAD | db6e2fd |
+| Git HEAD | 0f1b581 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -24,10 +24,10 @@ See [README](README.md) for the verification procedure.
 - [x] `src/assetman.cpp` `a60420c955498fe9` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
-- [x] `src/boss.cpp` `438cf65507a58ed8` — covered by t_boss
-- [x] `src/boss.h` `6c208585e79f8646` — covered by t_boss
+- [x] `src/boss.cpp` `cca630f97332d06b` — covered by t_boss
+- [x] `src/boss.h` `269fe9693250d91a` — covered by t_boss
 - [x] `src/bossdata.cpp` `44bc7164ce742475` — covered by t_bossdata
-- [x] `src/bossdata.h` `b56e2c68943ff80f` — covered by t_bossdata
+- [x] `src/bossdata.h` `7817b1a9b9d8d455` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
 - [ ] `src/color.h` `b24ca2504f97fa00`
@@ -36,7 +36,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `3af69616a3d86e14` — covered by t_engine
+- [x] `src/engine.cpp` `2bbe1db99d24a433` — covered by t_engine
 - [x] `src/engine.h` `bedd2429562decee` — covered by t_engine
 - [ ] `src/engine_hw.cpp` `5cb0873b973c996e` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `45e261e93f376366`
@@ -45,9 +45,9 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `baf5473e1d1643c7` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `1c409d644d50eb29` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `212a8ca582059092` — covered by t_game_ai
+- [x] `src/game.cpp` `c5a89be2a51786d8` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `c16009dd6a5c4279` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `8bb33c937ae083cd` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `25ed90ffaa469ff6` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
@@ -94,7 +94,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
 - [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
-- [x] `src/sounds.h` `3b151ba6edd5bca1` — covered by t_combatcues
+- [x] `src/sounds.h` `5eb2db4559ac082c` — covered by t_combatcues
 - [ ] `src/sprtypes.h` `3bc9923633583b30`
 - [x] `src/statedata.cpp` `406688e893ab4afa` — covered by t_statedata
 - [x] `src/statedata.h` `489a6aa4d1ab8bea` — covered by t_statedata

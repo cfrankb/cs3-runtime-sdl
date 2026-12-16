@@ -487,3 +487,114 @@ bool test_boss_facing()
     }
     return true;
 }
+
+/*
+ * CBoss::frameWalkBox: a per-frame WALK-type box becomes the primary
+ * walkbox. Pins the anchor-relative placement (mirrored aim reflected
+ * about the anchor centre x, the testHitbox1 formula), first-WALK-wins
+ * selection, and the false fallbacks (no WALK box, no frame data, no
+ * current seq) that leave the caller on the walkbox-mode switch.
+ */
+bool test_boss_frame_walkbox()
+{
+    bossData_t d{};
+    d.name = "fwb";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.moving.base = 100;
+    d.moving.lenght = 2;
+    d.hitbox = hitbox_t{1, 2, 4, 4, 0}; // anchor box
+
+    CBoss boss(12, 12, &d);
+    boss.setState(CBoss::Chase);
+
+    static sprite_hitbox_t hbStub;
+    const sprite_hitbox_t *savedHb = g_hitboxes;
+    const int savedCount = g_hitboxCount;
+    hbStub.count = 1;
+    g_hitboxes = &hbStub;
+    g_hitboxCount = 1;
+
+    bool ok = true;
+    hitbox_t out{};
+    const int walkT = static_cast<int>(BossData::HitBoxType::WALK);
+
+    // UP = slot 0 -> frame 100; unmirrored: offset = c.xy - anchor.xy
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + 100;
+    hbStub.hitboxes[0] = hitbox_t{3, 2, 4, 2, walkT};
+    boss.setAim(AIM_UP);
+    if (!boss.frameWalkBox(AIM_UP, out) || out.x != 2 || out.y != 0 ||
+        out.width != 4 || out.height != 2 || out.type != walkT)
+    {
+        LOGE("boss frame walkbox: UP placement (%d,%d) %dx%d; expecting (2,0) 4x2",
+             out.x, out.y, out.width, out.height);
+        ok = false;
+    }
+
+    // LEFT = slot 2 -> frame 104, mirrored aim: reflect about the anchor
+    // centre x: anchor.x + anchor.width - c.x - c.width = 1 + 4 - 3 - 4 = -2
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + 104;
+    boss.setAim(AIM_LEFT);
+    if (!boss.frameWalkBox(AIM_LEFT, out) || out.x != -2 || out.y != 0 ||
+        out.width != 4 || out.height != 2)
+    {
+        LOGE("boss frame walkbox: LEFT mirrored placement (%d,%d) %dx%d; expecting (-2,0) 4x2",
+             out.x, out.y, out.width, out.height);
+        ok = false;
+    }
+
+    // RIGHT shares the LEFT block (slot 2) but is not the mirrored aim
+    boss.setAim(AIM_RIGHT);
+    if (!boss.frameWalkBox(AIM_RIGHT, out) || out.x != 2 || out.y != 0)
+    {
+        LOGE("boss frame walkbox: RIGHT reflected on the shared block");
+        ok = false;
+    }
+
+    // first WALK box in the frame wins; non-WALK entries are skipped
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + 100; // back to UP's frame
+    hbStub.count = 3;
+    hbStub.hitboxes[0] = hitbox_t{0, 0, 1, 1, static_cast<int>(BossData::HitBoxType::MAIN)};
+    hbStub.hitboxes[1] = hitbox_t{3, 2, 4, 2, walkT};
+    hbStub.hitboxes[2] = hitbox_t{9, 9, 2, 2, walkT};
+    boss.setAim(AIM_UP);
+    if (!boss.frameWalkBox(AIM_UP, out) || out.x != 2 || out.y != 0 ||
+        out.width != 4 || out.height != 2)
+    {
+        LOGE("boss frame walkbox: first WALK box must win");
+        ok = false;
+    }
+
+    // frame without a WALK box -> false (caller falls back to the mode switch)
+    hbStub.count = 1;
+    hbStub.hitboxes[0] = hitbox_t{3, 2, 4, 2, static_cast<int>(BossData::HitBoxType::MAIN)};
+    if (boss.frameWalkBox(AIM_UP, out))
+    {
+        LOGE("boss frame walkbox: MAIN-only frame reported a walkbox");
+        ok = false;
+    }
+
+    // frame with no hitbox data at all -> false
+    hbStub.spriteID = -1; // no frame matches
+    if (boss.frameWalkBox(AIM_UP, out))
+    {
+        LOGE("boss frame walkbox: missing frame data reported a walkbox");
+        ok = false;
+    }
+
+    // state without a sequence -> false
+    boss.setState(CBoss::Hidden);
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + 100;
+    if (boss.frameWalkBox(AIM_UP, out))
+    {
+        LOGE("boss frame walkbox: seq-less state reported a walkbox");
+        ok = false;
+    }
+
+    g_hitboxes = savedHb;
+    g_hitboxCount = savedCount;
+    return ok;
+}

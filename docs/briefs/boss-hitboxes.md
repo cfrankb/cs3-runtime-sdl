@@ -84,6 +84,16 @@ Pathfinding (`src/ai_path.cpp`) probes `canMove` per candidate node.
 `warnAsymAnchor` (`src/boss.cpp`) warns when the main box is off-center
 in its frame under aims-3 mirroring.
 
+**Per-frame WALK boxes take precedence** (ruling 2026-12-16): when the
+frame the aim draws carries a `WALK` (type 4) box, that box REPLACES the
+mode-derived footprint — `CBoss::frameWalkBox(aim, out)` resolves the
+first WALK box of the frame (aim-aware slot, like `currentFrame()`),
+anchor-relative (`c.xy - anchor.xy`; mirrored aims reflect about the
+anchor centre x, the `testHitbox1` formula), and `canMove` probes it
+instead of the mode switch. Frames without a WALK box (attack/idle/
+damaged sequences) fall back to the mode-derived footprint. The
+`draw_walkbox` overlay applies the same rule (`Engine::planBossDraw`).
+
 **Walkbox modes are implemented** (plan §4, 2026-12-11):
 `bossData_t::walkboxMode` ∈ `WALKBOX_NORMAL | COMBINED | STATIC | CUSTOM`
 (`src/bossdata.h`), set from the ini `walkbox` line. NORMAL keeps the
@@ -102,7 +112,11 @@ falls back to NORMAL.
 Anchor model: the walkbox edges alone decide legality, and the walkbox (or
 the hitbox when it is the walkbox) sits at the same offset from the boss
 position in **every frame and aim** — a static rect is constant cell
-geometry and is never mirrored. Cases: *hitbox only* (default, bosses
+geometry and is never mirrored. The one exception is the per-frame WALK
+box above: it moves with the frame art and mirrors with the aim (it
+replaces the footprint, it does not shift the anchor — the sprite cell
+stays put, ruling 2026-12-16, keeping the 2026-12-11 anchor-swing fix
+intact). Cases: *hitbox only* (default, bosses
 0xb0–0xb3) = hitbox+walkbox+anchor in one rect; *walkbox only* (zero-size
 hitbox, e.g. Arachine today) = the rect alone is walkbox+anchor, per-frame
 secondary boxes don't move it; *both* = hitbox is the primary hurtbox, the
@@ -139,13 +153,18 @@ the anchor *origin* and swung the whole frame sideways on every aim flip.
 
 `data/bosses/bosses.ini [Arachine]` declares `hitbox 0, 0, 0, 0` — the
 data convention for **no primary hitbox (skipped)**, so the boss runs in
-the walkbox-only case: the `walkbox 2, 2, 14, 10` STATIC rect is walkbox
+the walkbox-only case: the `walkbox 2, 2, 14, 8` STATIC rect is walkbox
 and anchor. Both the retired `hitbox 6, 4, 6, 8` and the walkbox share
 centre cell 9, which is also the centre of the 144 px (18 half-tile)
 Arachine frames — the centre-axis mirror above therefore flips the sprite
-in place. `data/bosses/data/ARACHINE_ATTACK.json` contains `"type": 0`
-marker boxes, carried as legal per-frame MAIN boxes (plan §1); the hurt
-sequence references the existing `ARACHINE_DAMAGED.json`.
+in place. Data rewritten 2026-12-16: `ARACHINE_WALK.json` carries a
+per-frame type-4 `WALK` box on every walk frame (UP `{4,3,10,8}` /
+`{5,3,9,8}`, DOWN `{4,2,10,8}`, LR `{2,3,13,9}` / `{3,3,13,9}` half-
+tiles) plus additive type-0 MAIN body boxes — the WALK box drives the
+movement footprint (§3 precedence rule), the MAIN boxes ride
+`testHitbox1`. `ARACHINE_ATTACK.json` contains types 0/1/2 boxes only
+(no WALK: attacks fall back to the static rect), the hurt sequence
+references `ARACHINE_DAMAGED.json`, and IDLE carries no boxes.
 
 ## 5. Tests pinning current behavior
 
@@ -153,7 +172,8 @@ sequence references the existing `ARACHINE_DAMAGED.json`.
   per-frame box reflection via `g_hitboxes` stub swap),
   `test_boss_hitbox_types()` (authored MAIN additive with injected box,
   WALK never hits), `test_boss_facing()` (lunge quadrants from the
-  anchor-box centre).
+  anchor-box centre), `test_boss_frame_walkbox()` (anchor-relative
+  placement, mirrored reflection, first-WALK-wins, false fallbacks).
 - `tests/unit/t_bossdata.cpp` — negative-coord rejection,
   `MAX_HITBOX_PER_FRAME` clamp, type-0 MAIN carry-through (fx fixture,
   flipped 2026-12-11), `test_bossdata_walkbox` (mode parsing, static-rect
@@ -162,17 +182,22 @@ sequence references the existing `ARACHINE_DAMAGED.json`.
   `boss walkbox modes` scenario (static smaller-than-anchor rect,
   negative-edge rejection, static rect constant under mirrored aims,
   walkbox-only rect gating motion at the anchor origin, Arachine-numbers
-  rect taking exactly its clearance in down-steps, combined frame-stage and
-  aggregate-fallback margins).
-- `tests/unit/t_engine.cpp` — main box as draw anchor.
+  rect taking exactly its clearance in down-steps, combined frame-stage
+  and aggregate-fallback margins, frame WALK box overriding the mode
+  footprint and the non-WALK fallback).
+- `tests/unit/t_engine.cpp` — main box as draw anchor; `draw_walkbox`
+  overlay pins including the per-frame WALK box case (unmirrored and
+  mirrored).
 
 ## 6. Proposed changes status
 
 `docs/plans/archive/boss-hitbox-addendum.md` +
 `docs/plans/arachine-hurtbox-walkbox-plan.md`: plan §1 (type-0 MAIN legal),
 §3 (test flips) and §4 (`walkbox` ini option + modes) implemented
-2026-12-11. §2 (raise box cap to 8) awaits decision D1; §5 (atomic
-Arachine data change: restore the `hitbox` line) awaits maintainer
-confirmation — the data repo currently drives Arachine with a zero-size
-MAIN box and the boss-sound test is red on that data. Check those plans
-before further "fixing" the Arachine data state or box semantics.
+2026-12-11; the per-frame WALK-box precedence rule landed 2026-12-16
+together with the Arachine data rewrite (per-frame type-4 boxes in
+`ARACHINE_WALK.json`, `walkbox 2, 2, 14, 8`). §2 shipped 2026-12-15 (D1:
+cap 4 → 8). §5's blocker cleared: the ini drives Arachine walkbox-only
+and the whole suite is green on the rewritten data (ctest 145/145,
+2026-12-16). Check those plans before further "fixing" the Arachine data
+state or box semantics.

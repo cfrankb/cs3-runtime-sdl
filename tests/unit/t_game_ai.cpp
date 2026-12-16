@@ -2439,6 +2439,59 @@ namespace
                 return false;
             }
         }
+
+        // --- per-frame WALK box takes precedence over the mode-derived
+        // footprint: the frame's WALK box IS the primary walkbox (plan
+        // docs/plans/arachine-hurtbox-walkbox-plan.md §4) ---
+        {
+            resetWorld();
+            bossData_t g{};
+            g.name = "fwb";
+            g.type = 0;
+            g.hp = 2;
+            g.speed = 1;
+            g.aims = 1;
+            g.hitbox = hitbox_t{0, 0, 4, 4, 0}; // anchor: tiles 2..3 x 3..4 at (4,6)
+            g.moving.base = 0;
+            g.moving.lenght = 1;
+            CBoss fwboss(4, 6, &g);
+            fwboss.setState(CBoss::Chase); // walk seq: frame 0 for any aim
+            // wall column 6, rows 3..4: outside the anchor box, inside the
+            // frame WALK box [4,12) x [6,10) half-tiles
+            for (int ty = 3; ty <= 4; ++ty)
+                map.set(6, ty, wall);
+
+            static sprite_hitbox_t fwbStub;
+            const sprite_hitbox_t *savedHb = g_hitboxes;
+            const int savedCount = g_hitboxCount;
+            fwbStub.spriteID = g.sheet * BossData::SHEET_SPACER; // frame 0
+            fwbStub.count = 1;
+            fwbStub.hitboxes[0] =
+                hitbox_t{0, 0, 8, 4, static_cast<int>(BossData::HitBoxType::WALK)};
+            g_hitboxes = &fwbStub;
+            g_hitboxCount = 1;
+
+            // one step right: the frame box edge reaches the column-6 wall
+            if (fwboss.canMove(AIM_RIGHT))
+            {
+                LOGE("boss walkbox: frame WALK box slipped past the column 6 wall");
+                g_hitboxes = savedHb;
+                g_hitboxCount = savedCount;
+                return false;
+            }
+            // retype to non-WALK: the mode-derived footprint (4x4 anchor)
+            // stays clear of the wall and passes
+            fwbStub.hitboxes[0].type = static_cast<int>(BossData::HitBoxType::MAIN);
+            if (!fwboss.canMove(AIM_RIGHT))
+            {
+                LOGE("boss walkbox: mode footprint refused without a frame WALK box");
+                g_hitboxes = savedHb;
+                g_hitboxCount = savedCount;
+                return false;
+            }
+            g_hitboxes = savedHb;
+            g_hitboxCount = savedCount;
+        }
         return true;
     }
 

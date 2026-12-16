@@ -1,7 +1,16 @@
 # Plan: per-frame MAIN hurtboxes + `walkbox` option (Arachine support)
 
 Date: 2026-11-24
-Status: partially implemented 2026-12-11 — §1, §3, §4 in the tree
+Status: partially implemented 2026-12-16 — per-frame `WALK` (type 4)
+boxes now take precedence: when the frame `aim` draws carries a WALK
+box, it REPLACES the mode-derived footprint in `CBoss::canMove` and the
+`draw_walkbox` overlay (`CBoss::frameWalkBox`, anchor-relative placement,
+mirrored aims reflected about the anchor centre — the frame's WALK box
+becomes the primary walkbox; frames without one fall back to the mode
+switch). Landed with the 2026-12-16 Arachine data rewrite (per-frame
+type-4 boxes in `ARACHINE_WALK.json`); pins: `test_boss_frame_walkbox`,
+`testBossWalkboxModes` frame-WALK section, `test_engine_boss_draw_plan`
+overlay case. Previously: 2026-12-11 — §1, §3, §4 in the tree
 (post-plan maintainer ruling: Arachine runs walkbox-only with
 `hitbox 0, 0, 0, 0` = no primary hitbox, superseding §5's anchor
 restore; mirror flips reflect about the anchor-box centre; follow-up

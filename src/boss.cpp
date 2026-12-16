@@ -231,6 +231,18 @@ bool CBoss::canMove(const JoyAim aim) const
         break;
     }
 
+    // a per-frame WALK-type box replaces the mode-derived footprint: the
+    // frame's WALK box IS the primary walkbox (plan arachine §4; anchor-
+    // relative placement, mirrored aims reflected in frameWalkBox)
+    hitbox_t fwb{};
+    if (frameWalkBox(aim, fwb))
+    {
+        offX = fwb.x;
+        offY = fwb.y;
+        w = fwb.width;
+        h = fwb.height;
+    }
+
     int next_x = m_x;
     int next_y = m_y;
     switch (aim)
@@ -431,6 +443,35 @@ const BossData::walkQuad_t *CBoss::walkQuadFor(const JoyAim aim) const
             agg = &d->walkQuads[i];
     }
     return agg;
+}
+
+bool CBoss::frameWalkBox(const JoyAim aim, hitbox_t &out) const
+{
+    const boss_seq_t *seq = getCurrentSeq();
+    if (seq == nullptr)
+        return false;
+    // same frame selection as currentFrame()/walkQuadFor (aim-aware slot)
+    const int frame = seq->base + seq->lenght * aimSlot(aim) + m_framePtr;
+    const sprite_hitbox_t *hbData = getHitboxes(m_bossData->sheet, frame);
+    for (int i = 0; hbData != nullptr && i < hbData->count; ++i)
+    {
+        const hitbox_t &c = hbData->hitboxes[i];
+        if (c.type != static_cast<int>(BossData::HitBoxType::WALK))
+            continue; // first WALK box in the frame wins
+        // anchor-relative placement mirrors testHitbox1: on a mirrored aim
+        // the frame is the twin direction's, so reflect about the anchor
+        // box centre x (centre-axis ruling 2026-12-11)
+        const bool mirrored = isMirroredAim(aim);
+        const hitbox_t &anchor = m_bossData->anchorBox();
+        out.x = mirrored ? anchor.x + anchor.width - c.x - c.width
+                         : c.x - anchor.x;
+        out.y = c.y - anchor.y;
+        out.width = c.width;
+        out.height = c.height;
+        out.type = c.type;
+        return true;
+    }
+    return false;
 }
 
 void CBoss::warnAsymAnchor(const int frameWidthPx, const int grid) const

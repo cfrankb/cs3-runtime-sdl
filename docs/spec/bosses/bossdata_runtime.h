@@ -75,7 +75,8 @@ namespace BossData
         MAIN,
         ATTACK,
         SPECIAL1,
-        SPECIAL2
+        SPECIAL2,
+        WALKBOX
     };
 
     enum

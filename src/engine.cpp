@@ -187,6 +187,16 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
     default: // WALKBOX_NORMAL: the anchor box is the probe
         break;
     }
+    // per-frame WALK box takes precedence over the mode-derived footprint
+    // (same rule as CBoss::canMove -- keep the two in sync)
+    hitbox_t fwb{};
+    if (boss.frameWalkBox(boss.getAim(), fwb))
+    {
+        wx = boss.x() + fwb.x;
+        wy = boss.y() + fwb.y;
+        ww = fwb.width;
+        wh = fwb.height;
+    }
     plan.wbRect = rect_t{GRID_SIZE * wx, GRID_SIZE * wy, GRID_SIZE * ww, GRID_SIZE * wh};
     plan.wbVisible = bd.showWalkbox && betweenRect(plan.wbRect, plan.sRect);
     return plan;

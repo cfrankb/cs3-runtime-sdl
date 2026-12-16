@@ -93,7 +93,8 @@ namespace BossData
         ATTACK,
         SPECIAL1,
         SPECIAL2,
-        WALK // motion-only box: feeds walkbox modes, never damages
+        WALK // motion-only box: primary walkbox when its frame carries one
+             // (CBoss::frameWalkBox), else feeds walkbox modes; never damages
              // (plan docs/plans/arachine-hurtbox-walkbox-plan.md §4)
     };
 
