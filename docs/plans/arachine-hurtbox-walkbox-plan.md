@@ -246,11 +246,10 @@ only), bullet spawn / AI aim (`game_ai.cpp:178-192`), `distance()`,
 
 - Arachine: keep `hitbox 6, 4` anchor `x/y`, shrink `w/h` toward
   center mass (stay x-centred in the 13-half-tile cell so
-  `warnAsymAnchor` stays quiet) and set the `walkbox` mode (decision
-  D3, §6 — recommended `custom` once the per-frame WALK boxes are
-  authored; `combined` if MAIN leg coverage is meant to double as
-  footprint; `normal` is the correct interim value while the fat
-  anchor box stays). The hitbox shrink, the `walkbox` line, and the
+  `warnAsymAnchor` stays quiet) and the `walkbox` mode is settled —
+  D3 answered `static` (live ini `walkbox 2, 2, 14, 10`; §6; the
+  earlier `custom`/`combined`/`normal` recommendations are
+  superseded). The hitbox shrink, the `walkbox` line, and the
   new WALK JSON land in ONE data change; until then Arachine plays
   exactly as today.
 - Bullet spawn offsets / AI aim classification keep consuming the
@@ -275,10 +274,14 @@ only), bullet spawn / AI aim (`game_ai.cpp:178-192`), `distance()`,
   `walkbox` ini option (this supersedes the "no ini data, always
   derived" draft; margins remain the internal mechanism for
   `combined`/`custom`).
-- **D3 — Arachine mode:** `custom` (per-frame WALK boxes; footprint
-  authored independently of hurt — recommended) vs `combined` (MAIN
-  union doubles as footprint; less authoring, couples hurt tuning to
-  navigation). Decide before the §5 data change.
+- ~~**D3 — Arachine mode**~~ **answered by the live ini — `static`:**
+  bosses.ini carries `walkbox 2, 2, 14, 10` (header, recorded
+  2026-12-15), consistent with the walkbox-only ruling
+  (`hitbox 0, 0, 0, 0`). The staged recommendation (`custom` —
+  per-frame WALK boxes, footprint authored independently of hurt —
+  vs `combined` — MAIN union doubles as footprint, couples hurt
+  tuning to navigation) is superseded; no per-frame WALK authoring,
+  no hurt/footprint coupling.
 
 ## Regression guards (no behavior change for existing content)
 

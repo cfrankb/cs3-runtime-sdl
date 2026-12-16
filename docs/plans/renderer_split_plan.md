@@ -1,8 +1,9 @@
 # Renderer interface split — implementation plan
 
-Status: **active, largely landed** (updated 2026-12-01: `engine.h`
-interface + `EngineSW`/`EngineHW` in place; steps 1–8 of this plan
-done — check the step checklist below for the remainder). Derived from
+Status: **engine-side landed; Step 6 editor-side committed** (updated
+2026-12-15: direct scan of `cs3-map-edit` — `CDlgTest` migration
+committed 2026-12-08, re-vendor synced `2e4fce6`, qmake `.pro`
+dropped; residue minor, see Step 6 status). Derived from
 `docs/plans/exploration_plan.md` phase P-1, rulings D27 (static viewport
 removed), D28 (both renderer backends are permanent), D29 (split
 mechanism: `engine.h` interface, `engine_sw` + `engine_hw` implement it).
@@ -454,10 +455,29 @@ moves backend ownership to the host.
    through the abstract interface and are permanent neutral plumbing;
    retirement is optional and no longer gates this plan.
 
-**Status 2026-11-28: handoff-ready.** Notes verified against the
-editor checkout; execution belongs to the editor maintainer.
-   AGENTS.md compat-layer clearance: maintainer instruction
-   2026-11-28 (this step) — do not perform earlier.
+**Status 2026-12-15: editor-side landed; residue minor.** Migration
+committed in `cs3-map-edit` 2026-12-08 (`6b8721e`): the ctor binds
+`m_scene = std::make_unique<EngineSW>(*this)` and `paintEvent` calls
+`m_scene->renderScene/renderLevelIntro` directly — EngineSW's
+Qt-hostable entry points, a deviation from item 5's "unchanged"
+plan over the same code path. Item 2 moot: `mapedit.pro` deleted
+2026-12-15 (`2e4fce6`, re-vendor sync) — CMake is the editor build
+and covers every vendored `.cpp` but `sn_sdl.cpp`. Residue:
+
+- `recorder.cpp` divergence resolved same day: vendored copy synced
+  to match engine (editor staged, post-`2e4fce6`); `bin/sync.py`
+  no longer excludes `recorder.*`.
+- Item 6 not done: dead `//m_cameraMode = CAMERA_MODE_DYNAMIC;`
+  comment (`dlgtest.cpp:48`; symbols gone from `gamemixin.h`).
+- A/B pixel gate: no record — run or waive (maintainer).
+- Optional cleanup (maintainer call, nothing done): `sn_sdl.{cpp,h}`
+  + `ISound.h` stale but not built; dead tracked `statedata copy.h`
+  (2026-11-06 pre-rename snapshot, zero refs) and `anniedata.h`
+  (zero refs, not engine-side).
+
+   AGENTS.md compat-layer clearance (2026-11-28: do not perform
+   earlier) satisfied — engine-side Steps 1–5+7+8 landed before
+   the editor migration.
 
 ## Verification gates
 
@@ -466,9 +486,9 @@ editor checkout; execution belongs to the editor maintainer.
 - Step 3: `t_gamemixin` passes with **zero test edits** (forwarders keep
   the shims pointing at the same mixin surface).
 - Step 3+: sibling Qt repo `cs3-map-edit` (consumes the engine sources
-  under `src/runtime/`, built by qmake `src/mapedit.pro`) builds after
-  re-vendoring; its test dialog renders identically except the accepted
-  D27 static→dynamic camera switch.
+  under `src/runtime/`, built by CMake — qmake `.pro` dropped
+  2026-12-15) builds after re-vendoring; its test dialog renders
+  identically except the accepted D27 static→dynamic camera switch.
 - Step 6: `CDlgTest` via `EngineSW` renders pixel-identical to the
   pre-migration forwarder path (A/B screenshot of the same test level);
   after Step 6.8, grep shows no callers of `CGameMixin::draw*` outside

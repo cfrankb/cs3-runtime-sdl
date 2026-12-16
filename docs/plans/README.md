@@ -88,18 +88,20 @@ in `src/`). Each task stated independently shippable; Task 4 needs the
 - **Action:** decide execute vs park.
 
 ## 4. `arachine-hurtbox-walkbox-plan.md`
-- blob `da7af80df1cb` @ HEAD `1986a69` (2026-12-15 snapshot, §2 refresh)
+- blob `448c478f1066` @ HEAD `ecf1ad5` (2026-12-15 snapshot, D3 reconcile)
 Partially implemented: §1, §3, §4 in tree (2026-12-11); **§2 landed
 2026-12-15** — D1 ruled, `MAX_HITBOX_PER_FRAME` 4 → 8, 9-box clamp
-fixture, ctest 138/138 green. Remaining blockers:
+fixture, ctest 138/138 green. **D3 text conflict reconciled
+2026-12-15:** §6 D3 marked answered — `static` (live ini
+`walkbox 2, 2, 14, 10`, per the plan header); §5's stale
+`custom`/`combined`/`normal` recommendations superseded. Remaining
+blockers:
 - **§5** the payoff: atomic Arachine data rewrite in external
   `cs3-data-private` (bosses.ini + ARACHINE JSON) — blocked on maintainer
-  confirmation. D3 text conflict to reconcile first: plan header says D3
-  answered by the live ini (`walkbox 2, 2, 14, 10` → static mode), §6
-  still lists it open.
+  confirmation.
 - Verification: HW smoke of legs-in-wall repro; spec/compliance hash
   refresh unmarked.
-- **Action:** confirm/schedule the external data change; reconcile D3.
+- **Action:** confirm/schedule the external data change.
 
 ## 5. `boss-hitbox-addendum.md`
 - blob `2ca10df3b45a` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -263,21 +265,29 @@ pairing, `is_reverse_origin` landed with `ENGINE_VERSION` 0x02010008.
 - **Action:** ratify R1–R3 + author a test plate; then archive.
 
 ## 19. `renderer_split_cdlgtest_notes.md`
-- blob `ce088c2512f8` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `ce088c2512f8` @ HEAD `ecf1ad5` (2026-12-15 snapshot)
 Implementation notes, pre-execution, for the sibling `cs3-map-edit` repo;
-facts verified 2026-11-28.
-- All remaining work (re-vendor, `.pro` edits, `dlgtest.h/.cpp` edits, §6 A/B
-  pixel gate) belongs to the editor maintainer. Prerequisite (engine Steps
-  1–5+7+8 merged) has since landed; the notes were never updated to say so.
-- **Action:** status check with editor repo; possibly stale rather than open.
+facts verified 2026-11-28. **Confirmed stale 2026-12-15** (direct scan
+of the editor repo): the work they describe landed — `CDlgTest`
+migration committed 2026-12-08, re-vendor synced + `.pro` dropped
+2026-12-15. Kept as historical reference for the Qt-hostable entry
+points `EngineSW` grew for the editor.
+- **Action:** none — residue lives in #20.
 
 ## 20. `renderer_split_plan.md`
-- blob `781c7e708404` @ HEAD `1986a69` (2026-12-15 snapshot)
-Active, largely landed: Steps 1–5, 7, 8 landed 2026-11-28/29, 112/112 ctest.
-- Only **Step 6** remains — `CDlgTest` migration in `cs3-map-edit` plus the
-  pixel-identity gate; "execution belongs to the editor maintainer."
-  Step 6.8 (forwarder deletion) withdrawn, no longer gates.
-- **Action:** external cross-repo step; engine side is done.
+- blob `c4de25107b01` @ HEAD `ecf1ad5` (2026-12-15 snapshot, Step 6 scan)
+Active, largely landed: Steps 1–5, 7, 8 engine-side landed 2026-11-28/29
+(112/112 ctest); **Step 6 editor-side committed** — `CDlgTest` migration
+2026-12-08, re-vendor sync + `.pro` dropped 2026-12-15 (`2e4fce6`;
+verified by direct scan; CMake-only build). Step 6.8 (forwarder
+deletion) withdrawn.
+- Residue (editor-side, minor): dead `//m_cameraMode` comment
+  (`dlgtest.cpp:48`, Step 6 item 6); Step 6 A/B pixel gate unrecorded
+  (run or waive); optional cleanup: stale not-built `sn_sdl.*`/
+  `ISound.h`, dead `statedata copy.h`/`anniedata.h`. `recorder.cpp`
+  divergence resolved 2026-12-15: vendored copy synced to match
+  engine (editor staged), `bin/sync.py` un-excluded `recorder.*`.
+- **Action:** clear residue → then archive candidate.
 
 ## 21. `round_up_scattered_settings.md`
 - blob `896b080deecd` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -343,9 +353,10 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 
 ## Decision queue (everything blocked on maintainer)
 
-1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). Residue: D3
-   text conflict in #4 (header: answered by live ini static mode; §6:
-   open) — reconcile before the §5 data rewrite.
+1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
+   text conflict in #4~~ reconciled 2026-12-15 — §6 D3 marked answered
+   (`static`, live ini `walkbox 2, 2, 14, 10`); §5's stale
+   recommendations superseded.
 2. Arachine §5 atomic external data change confirmation — gates #4 payoff.
 3. Wounded-retreat trigger (derivable condition vs new touched-flag +
    version bump) and flee return-to-algo design (re-derive `def.path`
