@@ -187,6 +187,21 @@
 - Files used: first 1.6 s mixed mono with rubberduck `slam_03.ogg`
   (afade tail) into `boss_die.ogg` — `SOUND_BOSS_DIE`
 
+## SFXMint rock-break-07 — sound, supplied 2026-12-16
+- License: CC0 1.0 (sound-page badge re-verified 2026-12-16)
+- Source: <https://sfxmint.com/sounds/rock-break-07> ("Hammer Chip Rock
+  Smash 07"); `/home/cfrankb/medias/cc0_sounds/sfxmint/sfxmint-rock-break-07.ogg`
+  (maintainer's CC0 collection)
+- Attribution: none required (CC0)
+- Files used: `sfxmint-rock-break-07.ogg` — trailing silence trimmed
+  (0.64 s → 0.14 s), downmixed mono, peak normalized to −0.5 dB
+  (existing cue cluster 0.0…−5.8 dB, median ≈ −0.4);
+  `SOUND_CRUSHER_IMPACT` crusher end-of-stroke knock
+  (`handleCrusher()` reversal, wired 2026-12-16)
+- Provenance note: SFXMint does not disclose how its stock-library
+  sounds are generated (the site also runs AI-generated "AI Studio");
+  the maintainer accepted this pick 2026-12-16 with that flag on record
+
 ## Super Pixel Effects Gigapack — art, sheet pass 2026-12-06
 - License: unTied Games proprietary license
   (http://untiedgames.com/files/license.txt): bundling inside a game OK,

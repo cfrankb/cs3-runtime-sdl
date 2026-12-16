@@ -190,9 +190,10 @@ IMPLEMENTED 2026-12-06/07 — all three phases and both sfx.png sheet passes
 shipped. Decision log A1–G3 all closed; "Open questions: None outstanding."
 - Single archival gate: "Archive this + both ledgers when the §6 playtest lap
   passes" — that lap (tracked in skip-notes) has open rows.
-- Survivors tracked in skip-notes §4: crusher sound (deferred 2026-12-16
-  — fresh search on resumption), `drawKeys()` HUD-slot pulse, C1
-  pre-drop telegraph.
+- Survivors tracked in skip-notes §4: `drawKeys()` HUD-slot pulse,
+  C1 pre-drop telegraph. Crusher impact sound resolved 2026-12-16
+  (deferred → fresh search → maintainer audition picked SFXMint
+  `rock-break-07`; wired same day, ctest 144/144).
 - **Action:** blocked on the shared playtest lap, not on this plan.
 
 ## 13. `exploration_plan.md`
@@ -213,19 +214,22 @@ ledger" status.
   untracked-yet-blob-tracked mismatch).
 
 ## 14. `feedback-cues-asset-notes.md`
-- blob `33ac9346edf6` @ HEAD `db6e2fd` (2026-12-16 snapshot, crusher deferral)
+- blob `46076e0a0df7` @ HEAD `fbaf64a` (2026-12-16 snapshot, crusher impact supplied + wired)
 ASSET BACKLOG. fx side DONE; most sounds supplied/CC0-cleared.
-- Outstanding assets: `SND_crusher_warn` and `SND_crusher_impact` — both
-  candidates ruled wrong (crusher reversal is shake-only), no accepted
-  replacement. Crusher sound **deferred 2026-12-16**: resumption
-  requires a fresh search (the sourced lists are history).
+- Outstanding assets: `SND_crusher_warn` only — candidate ruled wrong,
+  telegraph stays a deferred design call (skip-notes §4).
+  **Crusher impact SUPPLIED + WIRED 2026-12-16:** fresh search ran the
+  day of the deferral; maintainer's audition picked SFXMint
+  `rock-break-07` from their own CC0 collection; ritual executed
+  (trim/mono/peak-normalize into `data/sounds/`, cfg line swap, call
+  uncommented, ASSET_LICENSES entry), build + ctest 144/144.
 - Open ideas: `drawKeys()` HUD-slot pulse; gigapack "!" alert symbol trial
   for C1/F1 telegraph.
-- **Action:** blocked on the fresh crusher-sound search (deferred
-  2026-12-16); then archive.
+- **Action:** blocked on the shared playtest lap (crusher audition
+  resolved 2026-12-16); then archive.
 
 ## 15. `feedback-cues-skip-notes.md`
-- blob `bafb3783329f` @ HEAD `db6e2fd` (2026-12-16 snapshot, crusher deferral)
+- blob `137304ef737e` @ HEAD `fbaf64a` (2026-12-16 snapshot, crusher impact wired)
 IMPLEMENTATION COMPLETE 2026-12-07 (15 cues confirmed 2026-12-07/08); HW/SW
 parity CLOSED SHIPPED 2026-12-10. This ledger holds the whole feedback-cues
 cluster (#12/#14/#15) open.
@@ -235,10 +239,11 @@ cluster (#12/#14/#15) open.
   never run; manual dual-backend playtest remains with maintainer.
 - §4 open design calls: C1 pre-drop telegraph (build or close),
   boulder-slam shake (hook or close), `drawKeys()` pulse. Crusher
-  stroke-end sound **deferred 2026-12-16** (candidates rejected; fresh
-  search on resumption).
-- §5 registered-but-unwired ids: `SOUND_CRUSHER_IMPACT`, `SOUND_WATER_TICK`
-  (WEIRD_04/05 audition pending).
+  stroke-end sound **supplied + wired 2026-12-16** (fresh-search
+  audition picked SFXMint `rock-break-07`; full arc in §4).
+- §5 registered-but-unwired ids: `SOUND_WATER_TICK` (WEIRD_04/05
+  audition pending). `SOUND_CRUSHER_IMPACT` wired 2026-12-16 (append-only
+  history kept in §5).
 - **Action:** maintainer playtest lap + §4 rulings + `glibc-debug`.
 
 ## 16. `level-transition-fx-plan.md`
@@ -374,11 +379,13 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 6. Pressure-point R1–R3 ratification — gates #18 archive.
 7. Camera Step 4 default (playtest) + recorder-faithfulness — gates #7.
 8. Combat-cues species voice picks + Track V eye-tests — gates #8.
-9. ~~Crusher sound ruling~~ ruled 2026-12-16: **deferred** — candidates
-   stay rejected, resumption needs a fresh search. Remaining: §4
-   feedback-cues design calls (C1 pre-drop telegraph, boulder-slam
-   shake, `drawKeys()` pulse) + `glibc-debug` install for the valgrind
-   pass — gates #12/#14/#15 cluster.
+9. ~~Crusher sound ruling~~ ruled 2026-12-16: deferred → fresh search →
+   maintainer audition picked **SFXMint `rock-break-07`** (their own CC0
+   collection); **supplied + wired same day** (asset-notes
+   `SND_crusher_impact`, skip-notes §4/§5). Remaining: §4 feedback-cues
+   design calls (C1 pre-drop telegraph, boulder-slam shake, `drawKeys()`
+   pulse) + `glibc-debug` install for the valgrind pass — gates
+   #12/#14/#15 cluster.
 10. traps-ini go/no-go — gates #27.
 11. FX_TARGET_MARK reuse vs new telegraph art — gates #25.
 12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by

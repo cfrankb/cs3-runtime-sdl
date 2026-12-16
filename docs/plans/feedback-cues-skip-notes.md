@@ -3,7 +3,9 @@
 Status: **IMPLEMENTATION COMPLETE 2026-12-07 — §6 playtest lap in
 progress (nine cues confirmed 2026-12-07); remaining are the §4 design
 calls, the open §6 rows and the valgrind pass (blocked on glibc-debug);
-crusher sound ruled DEFERRED 2026-12-16 (§4/§5).** Post-ledger additions
+crusher impact sound SUPPLIED + WIRED 2026-12-16 (§4/§5) — deferred
+that morning, fresh search ran, maintainer audition picked SFXMint
+`rock-break-07` (§4).** Post-ledger additions
 2026-12-07:
 B2 secret shimmer (reopened + shipped) and the low-health red screen
 breath, both in §1. Playtest lap: 15 cues confirmed 2026-12-07/08.
@@ -24,7 +26,7 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | Event (call site) | Ships today | Real asset when supplied | Prerequisite |
 |---|---|---|---|
 | A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, CC0) + `FX_DUST_PUFF` | — | confirmed 2026-12-07 |
-| C1 crusher stroke-end — `CGame::handleCrusher()` reversal block | phase-1 shake only — every `SOUND_CRUSHER_IMPACT` candidate (rock-fall, metal clank, `bfh1_rock_hit_01` knock) ruled wrong by maintainer; call commented out 2026-12-07, slot registered but unwired (§5) | — | sound deferred 2026-12-16, fresh search (§4) |
+| C1 crusher stroke-end — `CGame::handleCrusher()` reversal block | phase-1 shake + `SOUND_CRUSHER_IMPACT` (`sfxmint-rock-break-07.ogg`, CC0 sfxmint) wired 2026-12-16 — earlier candidates (rock-fall, metal clank, `bfh1_rock_hit_01` knock) ruled wrong; fresh search + maintainer audition settled it (§4) | — | supplied + wired 2026-12-16 |
 | C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | confirmed 2026-12-07 |
 | C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | confirmed 2026-12-07 |
 | C3 water entry — `CGame::move()` success path | wade steps alternate `SOUND_WEIRD_04`/`SOUND_WEIRD_05` (`weird_04/05.ogg`, CC0 rubberduck) on destination-cell parity (pseudo-random per tile, deterministic); `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) unchanged; `SOUND_WATER_TICK` (`plop_01.ogg`) retired from the call to §5 | — | trial 2026-12-09 (replaces the confirmed 2026-12-07 plop — replay the §6 water row after audition) |
@@ -83,16 +85,19 @@ the player **and** on vamplant capture of a monster, both with the
 
 ## 4. Features deferred — design/scope calls
 
-- **C1 crusher stroke-end sound** — **DEFERRED 2026-12-16 (maintainer
-  ruling)**: crushers should carry cue sounds — shake-only is
-  inadequate — but the item is parked. The 2026-12-07 candidates
-  (rock-fall, metal clank, dry stone knock `bfh1_rock_hit_01` — all
-  ruled wrong against the 16×16 stone block's repetitive
-  vertical/lateral cycle) stay rejected; resuming requires a **fresh
-  asset search**, not another round of the in-repo options (quieter
-  tick, per-material variants, every-other-reversal). Shake-only ships
-  meanwhile; §5's `SOUND_CRUSHER_IMPACT` slot stays registered but
-  unwired.
+- **C1 crusher stroke-end sound** — **SUPPLIED + WIRED 2026-12-16.**
+  Arc: 2026-12-07 candidates (rock-fall, metal clank, dry stone knock
+  `bfh1_rock_hit_01` — all ruled wrong against the 16×16 stone
+  block's repetitive vertical/lateral cycle) → deferred 2026-12-16
+  (maintainer ruling: fresh search required, no in-repo re-round) →
+  fresh search + shortlist same day → maintainer's audition picked
+  **SFXMint `rock-break-07`** (from their own CC0 collection; the
+  gated site download never came into play). Ritual executed:
+  trim/mono/peak-normalize into `data/sounds/`, cfg line swapped
+  (id/line kept — append-only), `playSound` call uncommented,
+  `docs/ASSET_LICENSES.md` entry added (provenance flag recorded,
+  accepted by the maintainer), build + ctest 144/144. Details in
+  asset-notes under `SND_crusher_impact`.
 - **C1 pre-drop lane telegraph** — crusher oscillates visibly and the
   slam already shakes + thumps; a strike-lane red telegraph needs path
   lookahead. Marker-art pattern to follow:
@@ -151,12 +156,12 @@ the player **and** on vamplant capture of a monster, both with the
 
 ## 5. Asset ids registered but unwired (kept for §1/§4 swaps)
 
-- `SOUND_CRUSHER_IMPACT` (cfg: `bfh1_rock_hit_01.ogg`) — registered and
-  supplied, but all candidate picks ruled wrong against the crusher's
-  reciprocating cycle; the `playSound` call in `handleCrusher()` is
-  commented out (2026-12-07). Sound DEFERRED 2026-12-16 (§4): the id/line
-  stays registered but unwired — do not delete (append-only); resuming
-  needs a fresh search for a replacement.
+- `SOUND_CRUSHER_IMPACT` — **WIRED 2026-12-16**: id/cfg line is
+  append-only (kept; the earlier `bfh1_rock_hit_01.ogg` value was
+  superseded on the same line by `sfxmint-rock-break-07.ogg` after
+  the 2026-12-07 candidates were ruled wrong and the fresh-search
+  audition picked the replacement). `playSound` call in
+  `handleCrusher()` uncommented; §4 carries the full arc.
 - `SOUND_WATER_TICK` (cfg: `plop_01.ogg`) — superseded in the wade call
   by the `SOUND_WEIRD_04/05` parity trial (2026-12-09, §1 C3 row); id
   and cfg line kept (append-only), confirmed plop restorable in one

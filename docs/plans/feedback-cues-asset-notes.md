@@ -12,12 +12,16 @@ day by maintainer-supplied `UnlockDoor.ogg` (CC0 cleared per maintainer) and
 `SND_push_grind`→`impact`; `UnlockDoor.ogg` CC0 per maintainer).
 `SND_vine_hiss` supplied 2026-12-07 as `swosh-09.ogg` (qubodup
 "swoshes", public domain); synth `vine_hiss.wav` kept as fallback.
-Still outstanding below: `SND_crusher_warn` and `SND_crusher_impact`
-(both candidates ruled wrong; the crusher reversal is shake-only for
-now). **Crusher sound DEFERRED 2026-12-16 (maintainer):** a cue sound
-is wanted but the item is parked — candidates stay rejected and
-resuming requires a fresh search, so the sourced lists below are
-history, not a shortlist.
+Still outstanding below: `SND_crusher_warn` (candidate ruled wrong;
+the crusher telegraph stays a deferred design call).
+**Crusher impact SUPPLIED + WIRED 2026-12-16:** the fresh search ran
+the same day the item was deferred; the maintainer's audition picked
+SFXMint `rock-break-07` **from their own CC0 collection** (the gated
+site download never came into play); the selection-day ritual ran
+(trim → mono → peak-normalize → cfg swap → call uncommented →
+`docs/ASSET_LICENSES.md`), build + ctest 144/144. The sourced lists
+below are history; the shortlist record lives under
+`SND_crusher_impact`.
 **The fx side is DONE** — eight frames sheeted (see
 environmental-feedback-cues-plan.md §"Proposed new fx frames" DELIVERED
 block and skip-notes §2 for sources/actuals); `FX_KEY_GLOW` followed
@@ -117,12 +121,21 @@ standard): mono, 44.1 kHz, trim silence, peak-normalize to existing
 - Fallback: visual-only telegraph (do NOT reuse `SOUND_BEEP` — clashes
   with timeout).
 
-### SND_crusher_impact — REGISTERED, UNWIRED (picks ruled wrong)
-- File: `bfh1_rock_hit_01.ogg` (0.11 s) staged in cfg · Used by: C1
-  stroke-end reversal (pairs with phase-1 shake) — call currently
-  **commented out** (2026-12-07): falling-rock, metal clank and stone
-  knock candidates all read wrong against the block's endless cycle;
-  shake-only ships; the hunt was deferred 2026-12-16 (skip-notes §4/§5).
+### SND_crusher_impact — SUPPLIED + WIRED 2026-12-16
+- File: `sfxmint-rock-break-07.ogg` (0.14 s) in cfg · Used by: C1
+  stroke-end reversal (pairs with phase-1 shake). The 2026-12-07
+  candidates (falling-rock, metal clank, `bfh1_rock_hit_01` knock)
+  read wrong against the block's endless cycle; hunt deferred
+  2026-12-16, fresh search ran the same day, and the maintainer's
+  audition picked SFXMint **`rock-break-07` from their own CC0
+  collection**. Ritual same day: trailing silence trimmed (0.64 s →
+  0.142 s), downmixed mono, peak normalized to −0.5 dB (existing cue
+  cluster 0.0…−5.8, median ≈ −0.4), cfg line swapped (id/line kept —
+  append-only), `playSound` call uncommented in `handleCrusher()`,
+  `docs/ASSET_LICENSES.md` entry added, build + ctest 144/144.
+  Provenance flag (undisclosed stock-library generation method) is
+  recorded in the license entry — the maintainer accepted the pick
+  with that flag on record.
 - **Spec correction:** the proposal below assumed a falling slab. Crushers
   are 16×16 stone blocks repeating a vertical or lateral cycle; they never
   fall. So: no pre-drop dust, no heavy slam — a single dry stone knock at
@@ -137,6 +150,68 @@ standard): mono, 44.1 kHz, trim silence, peak-normalize to existing
      (0.28 s) / `bfh1_hit_09` (0.26 s), longer thuds.
   3. Freesound CC0 search "stone knock".
 - Fallback: `SOUND_EXPLOSION1` (too bright; shake-only until pulled).
+
+#### Crusher impact — fresh search 2026-12-16 (shortlist, auditioned)
+- **PICKED 2026-12-16 (maintainer ear): SFXMint `rock-break-07`** —
+  sourced from the maintainer's own CC0 collection, not the gated
+  site download; processed + wired the same day (entry above).
+  Provenance flag (undisclosed generation method) accepted with the
+  record. The other shortlist rows stay on file as history.
+- Spec (unchanged): one quiet dry stone knock per stroke-end reversal,
+  ~0.1–0.5 s, loop-safe inside the endless reciprocating cycle of a
+  16×16 stone block that never falls. Rejection bar from 2026-12-07:
+  too heavy / wrong material / too event-y.
+- Local inventory checked first: exhausted — every rock/hit file in
+  `data/sounds/` is rejected, already in use (`bfh1_hit_07` = mob death
+  thud), or too long (`bfh1_rock_falling_01`, 0.92 s). The §4 ruling
+  (no in-repo re-round) holds.
+- Audition staging: downloads + slices in `/tmp/opencode/crusher-audition/`
+  (scratch); on selection the pick moves into `data/sounds/`.
+
+| # | Candidate | Stats (ffprobe/volumedetect) | License (badge re-verified 2026-12-16) | Notes |
+|---|---|---|---|---|
+| 1 | OGA **100 CC0 SFX #2** (looneybits) `sfx100v2_stones_01.ogg` | 0.49 s · mean −31.1 dB · max −1.2 | CC0 (pack page License(s) → publicdomain/zero/1.0) | quietest of the three `stones_` files |
+| 2 | same pack `sfx100v2_stones_03.ogg` | 0.53 s · mean −30.6 · max −0.6 | same | just past the 0.5 s window |
+| 3 | same pack `sfx100v2_hit_03.ogg` | 0.22 s · mean −27.2 · max −0.9 | same | shortest; material unknown (generic "hit") |
+| 4 | Freesound **179365** "Small Rock and Stone Hits" (lolamadeus) — 4 isolated slices from the 15 s multi-hit | hit_a 0.25 s · −22.2 · hit_c 0.23 s · −24.2 · hit_d 0.26 s · −32.2 · hit_b 0.53 s · −40.3 (dark horse) | CC0 1.0 (sound page) | slices from the lq preview (source ≈ 0.36/7.40/8.27/6.52 s); repo-bound original needs a free Freesound login |
+| 5 | Kenney **Impact Sounds** `impactGeneric_light_000..004` | 0.12–0.14 s · mean −20…−21 | CC0 (pack page, 130 assets) | very short ticks; timbre unknown from metadata — the ear decides |
+| 6 | Kenney **Impact Sounds** `impactPlate_light_000..004` | 0.49–0.66 s · mean −24.5…−27.4 | same | "plate" likely metallic — if it reads metal it repeats the 2026-12-07 clank rejection |
+| 7 | SFXMint `stone-block-07` · `rock-break-07` · `rock-crumbling-03` | stone-block-07 0.15 s · RMS −24.1 (best paper match: "stone block knocked once"); rock-break-07 0.15 s in 0.65 s file · RMS −30.1 ("hammer chips rock"); rock-crumbling-03 0.45 s · RMS −29.1 ("falling debris" vs never-falls spec) | CC0 1.0 (each sound page) | **gated:** web+API downloads need a free account key (3/day, no card); stock-library generation method undisclosed (site runs AI-generated "AI Studio") — provenance is the maintainer's call |
+
+- Cut: Kenney `impactMining_000..004` — 0.80–0.99 s, ~2× the window (the
+  pre-search lead's "~0.34 s" was wrong); OGA `stones_02` (0.56 s) and
+  `hit_01`/`hit_02` (louder) stay on deck in the same folder.
+- Sources (links verified 2026-12-16; license badges re-checked on each
+  page that day):
+  1. OGA **100 CC0 SFX #2** (looneybits):
+     <https://opengameart.org/content/100-cc0-sfx-2> · zip
+     <https://opengameart.org/sites/default/files/sfx_100_v2.zip> ·
+     files `sfx100v2_stones_01.ogg`, `sfx100v2_stones_03.ogg`,
+     `sfx100v2_hit_03.ogg` (on-deck: `stones_02`, `hit_01`, `hit_02`).
+  2. Freesound **179365** "Small Rock and Stone Hits" (lolamadeus,
+     CC0 1.0): <https://freesound.org/people/lolamadeus/sounds/179365/>
+     · original wav behind a free login; lq preview the slices came
+     from: <https://cdn.freesound.org/previews/179/179365_544580-lq.mp3>
+     (slice source times ≈ 0.36 / 6.52 / 7.40 / 8.27 s).
+  3. Kenney **Impact Sounds** (CC0, 130 assets):
+     <https://kenney.nl/assets/impact-sounds> · Download button on the
+     page, no account (the signed-link endpoint behind it is
+     session-gated; plain curl gets `forbidden`) · zip files under
+     `Audio/`: `impactGeneric_light_000..004.ogg`,
+     `impactPlate_light_000..004.ogg` (cut: `impactMining_*`).
+  4. SFXMint (CC0 1.0 per sound page):
+     <https://sfxmint.com/sounds/stone-block-07> ·
+     <https://sfxmint.com/sounds/rock-break-07> ·
+     <https://sfxmint.com/sounds/rock-crumbling-03> · direct files
+     `https://sfxmint.com/dl/<name>.mp3` / `.wav` — needs a free
+     account key (3 downloads/day, web+API shared, no card).
+- Selection-day ritual: pick → trim silence, mono 44.1 kHz,
+  peak-normalize to `data/sounds` loudness, `.ogg` into `data/sounds/`,
+  swap the filename on the cfg line (id/line stays — append-only),
+  uncomment `playSound(SOUND_CRUSHER_IMPACT)` in `handleCrusher()`,
+  source line in `docs/ASSET_LICENSES.md` (CC0 needs no attribution;
+  repo convention records it anyway), build + ctest. No serialized-state
+  change — no `ENGINE_VERSION` bump, trace golden unaffected.
 
 ### SND_trap_snap — PULL
 - File: `trap_snap.ogg` (~0.25 s) · Used by: C2 (attr EB trap)
