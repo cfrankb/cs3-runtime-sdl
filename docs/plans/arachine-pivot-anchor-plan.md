@@ -211,7 +211,12 @@ Open:
    holds and cross-state pivots differ by design for now.
 5. `facingTo()` / bullet-spawn shift — deliberately left at the logical
    `m`-based geometry (§3 consequences); revisit if the trial shows facing
-   or projectile misalignment.
+   or projectile misalignment. Revisited 2026-12-16 on the Arachine whiff
+   report: `CBoss::distance()` now measures lunge/chase range from the
+   anchor-box centre — the same origin `facingTo()` already used (pinned
+   by `test_boss_distance`) — so the corner origin no longer admits dead
+   diagonal tiles past the UP boxes' reach. The bullet-spawn shift stays
+   `m`-based (open).
 6. Re-export behaviour — the 2026-12-16 re-export merged (not dropped) the
    appended anchors into the masters. If a future re-export ever drops
    them, update the anchor generator first: it would duplicate anchors

@@ -52,5 +52,7 @@ probe rect in green on both backends (`bossDraw_t::wbRect`, see
 from sprite edges (Arachine's box bottom sits 16 px above the art bottom
 by authoring).
 
-Known remaining: `CBoss::distance()` and the chase fallback still measure
-from the corner `worldPos()`; not in these bugs' paths.
+Known remaining (as of 2026-12-11): `CBoss::distance()` and the chase
+fallback still measure from the corner `worldPos()`; not in these bugs'
+paths. — fixed 2026-12-16, see
+`arachine-lunge-whiff-distance-origin-2026-12-16.md`.

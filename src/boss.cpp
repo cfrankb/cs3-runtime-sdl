@@ -337,13 +337,20 @@ void CBoss::move(const JoyAim aim)
 /**
  * @brief Calculate the distance between the boss and another actor
  *
+ * Range runs from the anchor-box CENTRE — the same origin facingTo()
+ * aims from. A corner origin reads multi-tile bosses as reaching players
+ * who stand beside/above the drawn body (Arachine's walkbox-only anchor
+ * sits at the rect's top-left) while int-truncated diagonals still admit
+ * dead tiles into the lunge radius: 100% whiff (report 2026-12-16).
+ *
  * @param actor
  * @return int
  */
 int CBoss::distance(const CActor &actor) const
 {
-    int dx = std::abs(actor.m_x - m_x / BOSS_GRANULAR_FACTOR);
-    int dy = std::abs(actor.m_y - m_y / BOSS_GRANULAR_FACTOR);
+    const hitbox_t &anch = m_bossData->anchorBox();
+    const int dx = std::abs(actor.m_x - (m_x + anch.width / 2) / BOSS_GRANULAR_FACTOR);
+    const int dy = std::abs(actor.m_y - (m_y + anch.height / 2) / BOSS_GRANULAR_FACTOR);
     return std::sqrt(dx * dx + dy * dy);
 }
 

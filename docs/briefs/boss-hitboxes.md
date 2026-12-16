@@ -153,10 +153,13 @@ hitbox is zero-size): it places the sprite and mirror flip in
 `Engine::planBossDraw` and offsets authored per-frame boxes in
 `CBoss::testHitbox1`, so a walkbox-only boss keeps one stable draw anchor
 in every frame instead of swinging by the per-frame art padding. The same
-centre is the AI quadrant origin: `CBoss::facingTo` aims the proximity
-lunge from `anchor-box centre`, not the corner `worldPos()` (a corner
-quadrant test pointed Arachine's lunge DOWN past a player beside the
-sprite's left edge — fix 2026-12-11, `test_boss_facing`). Data
+centre is the AI range origin: `CBoss::facingTo` aims the proximity lunge
+and `CBoss::distance` measures lunge/chase/pursuit range from the
+`anchor-box centre`, not the corner `worldPos()` (a corner quadrant test
+pointed Arachine's lunge DOWN past a player beside the sprite's left
+edge — fix 2026-12-11, `test_boss_facing`; a corner range origin let
+int-truncated diagonals admit dead tiles past the UP boxes' reach —
+100% lunge whiff, fix 2026-12-16, `test_boss_distance`). Data
 convention: `hitbox 0, 0, 0, 0` in the ini states "no primary hitbox"
 explicitly (no load error). Mirror flips reflect about the anchor-box
 **centre** (`boss.x + width/2` in boss half-tiles; the anchor rect spans
@@ -177,8 +180,10 @@ per-frame type-4 `WALK` box on every walk frame (UP `{4,3,10,8}` /
 `{5,3,9,8}`, DOWN `{4,2,10,8}`, LR `{2,3,13,9}` / `{3,3,13,9}` half-
 tiles) plus additive type-0 MAIN body boxes — the WALK box drives the
 movement footprint (§3 precedence rule), the MAIN boxes ride
-`testHitbox1`. `ARACHINE_ATTACK.json` contains types 0/1/2 boxes only
-(no WALK: attacks fall back to the static rect), the hurt sequence
+`testHitbox1`. `ARACHINE_ATTACK.json` carries the types 0/1/2 attack
+boxes plus, from the 2026-12-16 re-export, a per-frame type-4 `WALK` box
+(16 boxes over the 15 frames) and one type-5 `ANCHOR` box per frame (the
+`aimAnchorShift` feed, plan arachine-pivot-anchor §4); the hurt sequence
 references `ARACHINE_DAMAGED.json`, and IDLE carries no boxes.
 
 ## 5. Tests pinning current behavior
@@ -187,6 +192,7 @@ references `ARACHINE_DAMAGED.json`, and IDLE carries no boxes.
   per-frame box reflection via `g_hitboxes` stub swap),
   `test_boss_hitbox_types()` (authored MAIN additive with injected box,
   WALK never hits), `test_boss_facing()` (lunge quadrants from the
+  anchor-box centre), `test_boss_distance()` (lunge/chase range from the
   anchor-box centre), `test_boss_frame_walkbox()` (anchor-relative
   placement, mirrored reflection, first-WALK-wins, false fallbacks).
 - `tests/unit/t_bossdata.cpp` — negative-coord rejection,

@@ -21,6 +21,7 @@
 #include <vector>
 #include "../../src/shared/FileMem.h"
 #include "../../src/logger.h"
+#include "../../src/actor.h"
 #include "../../src/boss.h"
 #include "../../src/bossdata.h"
 #include "../../src/map.h"
@@ -485,6 +486,74 @@ bool test_boss_facing()
     if (legacy.facingTo(Pos{7, 3}) != AIM_UP || legacy.facingTo(Pos{2, 8}) != AIM_LEFT)
     {
         LOGE("boss facing: legacy anchor quadrant wrong");
+        return false;
+    }
+    return true;
+}
+
+/*
+ * CBoss::distance: range runs from the anchor-box CENTRE, the same origin
+ * facingTo() aims from. A corner origin admitted dead diagonal tiles into
+ * the lunge radius of multi-tile bosses whose attack boxes never covered
+ * them (Arachine 100% whiff, report 2026-12-16).
+ */
+bool test_boss_distance()
+{
+    bossData_t d{};
+    d.name = "dist";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.hitbox = hitbox_t{0, 0, 0, 0, 0};
+    d.walkboxMode = BossData::WALKBOX_STATIC;
+    d.walkbox = hitbox_t{2, 2, 14, 10, static_cast<int>(BossData::HitBoxType::WALK)};
+
+    CBoss boss(20, 20, &d); // centre (13,12); corner worldPos (10,10)
+    struct Case
+    {
+        Pos target;
+        int want;
+    };
+    const Case cases[] = {
+        // on the centre: 0 (the corner origin read this as 3)
+        {Pos{13, 12}, 0},
+        // two tiles above the centre: in reach (the corner read 3)
+        {Pos{13, 10}, 2},
+        // the corner tile itself: 3 out from the centre (corner read 0)
+        {Pos{10, 10}, 3},
+        // beside the sprite's left edge on the centre row: 4 out
+        // (the corner read 1 — dead-tile admission, the whiff geometry)
+        {Pos{9, 12}, 4},
+    };
+    for (const Case &c : cases)
+    {
+        const CActor target(c.target);
+        const int got = boss.distance(target);
+        if (got != c.want)
+        {
+            LOGE("boss distance: target (%d,%d) gave %d, want %d",
+                 c.target.x, c.target.y, got, c.want);
+            return false;
+        }
+    }
+
+    // legacy centred hitbox anchor keeps the same centre semantics
+    bossData_t e{};
+    e.name = "dist2";
+    e.type = 0;
+    e.hp = 2;
+    e.speed = 1;
+    e.aims = 1;
+    e.hitbox = hitbox_t{6, 4, 6, 8, 0};
+    CBoss legacy(12, 12, &e); // centre ((12+3)/2, (12+4)/2) = (7, 8)
+    const CActor onCentre(Pos{7, 8});
+    const CActor above(Pos{7, 4});
+    if (legacy.distance(onCentre) != 0 || legacy.distance(above) != 4)
+    {
+        LOGE("boss distance: legacy anchor centre wrong (%d, %d)",
+             legacy.distance(onCentre), legacy.distance(above));
         return false;
     }
     return true;
