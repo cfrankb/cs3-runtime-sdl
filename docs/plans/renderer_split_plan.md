@@ -455,7 +455,8 @@ moves backend ownership to the host.
    through the abstract interface and are permanent neutral plumbing;
    retirement is optional and no longer gates this plan.
 
-**Status 2026-12-15: editor-side landed; residue minor.** Migration
+**Status 2026-12-15: editor-side landed; residue cleared same day
+(maintainer go).** Migration
 committed in `cs3-map-edit` 2026-12-08 (`6b8721e`): the ctor binds
 `m_scene = std::make_unique<EngineSW>(*this)` and `paintEvent` calls
 `m_scene->renderScene/renderLevelIntro` directly — EngineSW's
@@ -467,13 +468,25 @@ and covers every vendored `.cpp` but `sn_sdl.cpp`. Residue:
 - `recorder.cpp` divergence resolved same day: vendored copy synced
   to match engine (editor staged, post-`2e4fce6`); `bin/sync.py`
   no longer excludes `recorder.*`.
-- Item 6 not done: dead `//m_cameraMode = CAMERA_MODE_DYNAMIC;`
-  comment (`dlgtest.cpp:48`; symbols gone from `gamemixin.h`).
-- A/B pixel gate: no record — run or waive (maintainer).
-- Optional cleanup (maintainer call, nothing done): `sn_sdl.{cpp,h}`
-  + `ISound.h` stale but not built; dead tracked `statedata copy.h`
+- Item 6 done 2026-12-15: dead `//m_cameraMode = CAMERA_MODE_DYNAMIC;`
+  comment deleted (`dlgtest.cpp:48`; symbols gone from `gamemixin.h`,
+  so it could never be uncommented). Editor incremental build green
+  after the deletions.
+- A/B pixel gate: **waived 2026-12-15** (maintainer go). Rationale: the
+  Step 3+ gate already accepts the D27 static→dynamic camera switch, so
+  strict pixel-identity with the pre-migration path was never
+  achievable; migration verified by direct scan (2026-12-15) and the
+  editor CMake-only build is green.
+- Cleanup ruled 2026-12-15: dead tracked `statedata copy.h`
   (2026-11-06 pre-rename snapshot, zero refs) and `anniedata.h`
-  (zero refs, not engine-side).
+  (zero refs, not engine-side) **deleted** — editor-only files outside
+  `bin/sync.py`'s glob scope, so they will not reappear. `ISound.h`
+  **kept**: the earlier "stale" label was wrong — it is live on both
+  sides (`engine.h:19` and `game.cpp:35` include it;
+  `CGame::attach(std::shared_ptr<ISound>)` is a live API and the editor
+  compiles those vendored files). `sn_sdl.{cpp,h}` **kept** editor-side:
+  zero refs and not built there, but the engine builds `implementers_lib`
+  from them — editor-only deletion would create vendor drift for no gain.
 
    AGENTS.md compat-layer clearance (2026-11-28: do not perform
    earlier) satisfied — engine-side Steps 1–5+7+8 landed before
@@ -490,7 +503,8 @@ and covers every vendored `.cpp` but `sn_sdl.cpp`. Residue:
   2026-12-15) builds after re-vendoring; its test dialog renders
   identically except the accepted D27 static→dynamic camera switch.
 - Step 6: `CDlgTest` via `EngineSW` renders pixel-identical to the
-  pre-migration forwarder path (A/B screenshot of the same test level);
+  pre-migration forwarder path (A/B screenshot of the same test level;
+  A/B gate waived 2026-12-15 — see status);
   after Step 6.8, grep shows no callers of `CGameMixin::draw*` outside
   `EngineSW`/`t_gamemixin`, and `t_gamemixin` is green with shims
   re-pointed.

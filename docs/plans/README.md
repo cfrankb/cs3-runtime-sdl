@@ -275,19 +275,21 @@ points `EngineSW` grew for the editor.
 - **Action:** none — residue lives in #20.
 
 ## 20. `renderer_split_plan.md`
-- blob `c4de25107b01` @ HEAD `ecf1ad5` (2026-12-15 snapshot, Step 6 scan)
-Active, largely landed: Steps 1–5, 7, 8 engine-side landed 2026-11-28/29
-(112/112 ctest); **Step 6 editor-side committed** — `CDlgTest` migration
-2026-12-08, re-vendor sync + `.pro` dropped 2026-12-15 (`2e4fce6`;
-verified by direct scan; CMake-only build). Step 6.8 (forwarder
-deletion) withdrawn.
-- Residue (editor-side, minor): dead `//m_cameraMode` comment
-  (`dlgtest.cpp:48`, Step 6 item 6); Step 6 A/B pixel gate unrecorded
-  (run or waive); optional cleanup: stale not-built `sn_sdl.*`/
-  `ISound.h`, dead `statedata copy.h`/`anniedata.h`. `recorder.cpp`
-  divergence resolved 2026-12-15: vendored copy synced to match
-  engine (editor staged), `bin/sync.py` un-excluded `recorder.*`.
-- **Action:** clear residue → then archive candidate.
+- blob `0f7e80ad7c8e` @ HEAD `ea9854c` (2026-12-15 snapshot, residue-cleared scan)
+**Archive candidate.** Steps 1–5, 7, 8 engine-side landed 2026-11-28/29
+(112/112 ctest); Step 6 editor-side committed 2026-12-08, re-vendor sync
++ `.pro` dropped 2026-12-15 (`2e4fce6`; verified by direct scan;
+CMake-only build). Step 6.8 (forwarder deletion) withdrawn. Residue
+**cleared 2026-12-15** (maintainer go): dead `dlgtest.cpp:48` comment
+deleted; `statedata copy.h`/`anniedata.h` deleted (zero refs,
+editor-only, outside sync.py scope); `ISound.h` kept — the plan's old
+"stale" claim was wrong, it is live on both sides (`engine.h`/`game.cpp`
+includes + `CGame::attach` API); `sn_sdl.*` kept editor-side (mirrors
+engine-built `implementers_lib`; editor-only deletion = vendor drift);
+A/B pixel gate **waived** (D27 acceptance ⇒ pixel-identity never
+achievable; scan + build verified). Editor incremental build green
+post-deletion. `recorder.cpp` vendor sync done, editor commit pending.
+- **Action:** `git mv` to `archive/` + tombstone this section.
 
 ## 21. `round_up_scattered_settings.md`
 - blob `896b080deecd` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -382,3 +384,5 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 - `level-transition-fx-plan.md` (#16) — after the manual HW smoke.
 - `feedback-cues-*` + `environmental-feedback-cues-plan.md` (#12/#14/#15) —
   as a cluster, after the shared §6 playtest lap.
+- `renderer_split_plan.md` (#20) — residue cleared 2026-12-15 (A/B gate
+  waived, dead files deleted); awaiting `git mv`.
