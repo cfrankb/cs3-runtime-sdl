@@ -116,11 +116,13 @@ brief; substance folded into #4 + the resolved walkbox-anchor bug doc before
 the move.
 
 ## 6. `bullet-retire-followups-plan.md`
-- blob `f5005d8d9152` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `1f4ec96c7296` @ HEAD `fbaf64a` (2026-12-16 snapshot, F1 parked)
 Self-declared parked backlog: "nothing here is load-bearing until a driver
 appears." No item struck.
-- F1 per-skill `damage=` — has a blocking question (bullets carry no
-  per-actor damage channel).
+- F1 per-skill `damage=` — **parked 2026-12-16** (maintainer ruling):
+  premise wrong — per-bullet damage is already built in (slot `tile` →
+  actor carries tile identity → `addHealth(def.health)` on contact);
+  different tiles already deal different damage.
 - F2 spec-mirror ini migration — open decide: port mirror harness vs freeze
   as legacy oracle.
 - F3 flag mirror — "only build when a second consumer appears."
@@ -269,16 +271,18 @@ no feature identifiers in `src/`.
 - **Action:** maintainer verdict.
 
 ## 18. `pressure-point-exploration-plan.md`
-- blob `2a4740d5a606` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `822685c8d67a` @ HEAD `cde6adb` (2026-12-16 snapshot, weight-class ruling)
 Labeled EXPLORATION ONLY, but the decision log shows it effectively
-implemented: PRESSURE_PAD per §3 with §5 leans as defaults, FLIP_FLOP
-pairing, `is_reverse_origin` landed with `ENGINE_VERSION` 0x02010008.
-- §5 rulings R1–R3 stand on *leans*, not explicit rulings ("Flip R1–R3 only
-  by explicit ruling").
+implemented: PRESSURE_PAD per §3, FLIP_FLOP pairing, `is_reverse_origin`
+landed with `ENGINE_VERSION` 0x02010008; status header corrected 2026-12-16.
+- §5 **ruled 2026-12-16**: R1 flipped — pads answer to all CActors with the
+  sole exception of bullets (`spriteAt` skips `isBulletType`; pinned in
+  `test_animator_pressure_pad`); R4 ratified (uniform occupancy); R2/R3
+  defaults stand. No wire change, goldens unmoved.
 - §6 manual step unperformed: author one plate on a test level + playtest
-  cadence/speed (trace goldens unmoved — nothing authored yet). §7 spin-off
-  sketch open.
-- **Action:** ratify R1–R3 + author a test plate; then archive.
+  cadence/speed (trace goldens unmoved — nothing authored yet);
+  author/defer/waive pending. §7 spin-off sketch open.
+- **Action:** author (or waive) the test plate; then archive.
 
 ## 19. `renderer_split_cdlgtest_notes.md`
 - blob `b11256eb936d` @ HEAD `ea9854c` (2026-12-15 snapshot, link fix)
@@ -376,7 +380,9 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
    dynamic-only ruled 2026-12-15; gates #2 Task 2 hook.
 4. N1 poison silence + N6/N7/N8 cue scope — gates #1 freeze.
 5. No-weapon trio verdict (9 questions) — gates #17 entirely.
-6. Pressure-point R1–R3 ratification — gates #18 archive.
+6. ~~Pressure-point R1–R3 ratification~~ R1 ruled 2026-12-16 (pads answer
+   to all CActors except bullets; R4 ratified; R2/R3 stand) — remaining:
+   §6 manual plate (author/defer/waive) gates #18 archive.
 7. Camera Step 4 default (playtest) + recorder-faithfulness — gates #7.
 8. Combat-cues species voice picks + Track V eye-tests — gates #8.
 9. ~~Crusher sound ruling~~ ruled 2026-12-16: deferred → fresh search →
@@ -391,8 +397,10 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by
     the plan's DEPRECATED ruling 2026-12-15 (both gated P4/P5, which
     landed); re-raise as a fresh finding if residue ever matters.
-13. bullet-retire F1–F4 formal reject/keep — the file's own "archive when
-    all resolved or rejected" rule gates #6.
+13. bullet-retire F1–F4 formal reject/keep — F1 `damage=` **parked
+    2026-12-16** (premise wrong — tile damage already per-bullet);
+    F2–F4 dispositions still open. The file's own "archive when all
+    resolved or rejected" rule gates #6.
 
 ## Immediate archive candidates (no pending mandatory work)
 

@@ -26,6 +26,7 @@
 #include "../../src/map.h"
 #include "../../src/layer.h"
 #include "../../src/layerdata.h"
+#include "../../src/sprtypes.h"
 #include "../../src/tilesdata.h"
 #include "../../src/animzdata.h"
 #include "t_animator.h"
@@ -453,6 +454,24 @@ bool test_animator_pressure_pad()
              automators[0].tileID);
         goto fail;
     }
+
+    // bullets fly over pads (ruling 2026-12-16): a fireball on the cell
+    // must not press; the pad holds at the chain head instead
+    game->getMonsters().emplace_back(4, 4, TYPE_FIREBALL, JoyAim::AIM_UP);
+    game->rebuildMonsterGrid();
+    if (game->findMonsterAt(4, 4) < 0)
+    {
+        LOGE("bullet injection failed on pad cell");
+        goto fail;
+    }
+    animator.animate(); // bullet on cell: ignored -> park, no advance
+    if (layer->at(4, 4) != ID_A || automators[0].tileID != ID_A || automators[0].active == 0)
+    {
+        LOGE("bullet pressed pad: tile 0x%x tileID 0x%x active %u",
+             layer->at(4, 4), automators[0].tileID, automators[0].active);
+        goto fail;
+    }
+    game->deleteMonster(game->findMonsterAt(4, 4)); // drop the bullet
 
     automators.clear();
     map.clear();

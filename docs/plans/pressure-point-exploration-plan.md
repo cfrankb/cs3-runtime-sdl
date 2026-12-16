@@ -1,6 +1,7 @@
 # Pressure Point Tile — Exploration Plan
 
-Status: **EXPLORATION ONLY — no code.** Approved-for-rulings draft.
+Status: **Implemented 2026-12-12** (§3 + decision log); exploration record
+kept. Weight class ruled 2026-12-16 — see Decision Log.
 Date: 2026-12-11. Scope: a tile that cycles its chain forward while a
 sprite stands on its cell and backward while the cell is empty. This plan
 explores and triages; implementation spins off only after the §5 rulings.
@@ -81,6 +82,9 @@ touching `automator_t`.
 
 ## 5. Open rulings (maintainer)
 
+> R1 ruled + R4 ratified 2026-12-16 — pads answer to **all CActors except
+> bullets**; R2/R3 defaults stand. See Decision Log.
+
 | # | Question | Lean |
 |---|---|---|
 | R1 | "Sprite" = who? Player-only is the classic Catacomb plate; player + monster grid is free (both lookups exist); bosses live in `m_bosses` outside the grid, so boss-weight is a deliberate extra | player + monster grid; bosses out |
@@ -137,3 +141,13 @@ version bump, one loop branch).
   pads and followers (`fwd = origin ? !pressed : pressed`), so
   tail-authored chains press backward correctly. Trace golden regenerated
   (hash stream widened); tile trace byte-identical — behavior unmoved.
+- 2026-12-16: maintainer ruled the pad weight class — pads answer to
+  **all CActors** (player, monsters, boulders; uniform occupancy per R4)
+  with the **sole exception of bullets**: `spriteAt()` scans the cell
+  bucket skipping `isBulletType()` (TYPE_FIREBALL/TYPE_LIGHTNING_BOLT),
+  flipping R1's grid-inclusive lean to exception-based; bosses stay out
+  (ISprite, outside the grid). R2/R3 defaults stand. Motivation: an idle
+  bullet parked on a pad cell (blocked path burning TTL) held the pad
+  pressed. Pinned in `test_animator_pressure_pad` (fireball injected on
+  the cell: pad holds at the chain head, never presses). No wire change,
+  no version bump; trace goldens unmoved (nothing authored yet).

@@ -8,6 +8,21 @@ until a driver appears.
 
 ## F1 — `damage=` per skill slot
 
+**PARK 2026-12-16 (maintainer ruling) — and the premise below is
+wrong.** Per-bullet damage is already built in: each `SKILL_BULLET`
+slot names its own fired `tile` (`bulletSpec_t::tile`), `spawnBullet`
+makes the actor carry that tile identity, and the contact handler
+applies `addHealth(def.health)` from the actor's own tile def
+(`TileDef::health` = damage-to-player, the established
+monster/bullet semantic — see `handleBullet`). Two BULLET slots
+naming different tiles already deal different damage; there is no
+missing per-actor damage channel, and a `damage=` key would have
+nothing to override. Revive only on a driver the tile dialect cannot
+express (e.g. two slots sharing one tile visual but wanting different
+damage — and `tileDefs` is maintainer-external, so that conversation
+lives outside this repo). The sketch below is kept as the historical
+record of the wrong premise.
+
 The retirement gave each `SKILL_BULLET` slot its own payload
 (`bulletSpec_t { tile, algo, sound, ttl }`) but not its own damage: bullet
 damage still resolves from `bossData_t::damage` / `damage_special1`

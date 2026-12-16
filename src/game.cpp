@@ -1076,7 +1076,17 @@ bool CGame::spriteAt(const int x, const int y) const
     if (m_player.pos() == Pos{static_cast<int16_t>(x), static_cast<int16_t>(y)})
         return true;
     const auto *bucket = findMonstersAt(x, y);
-    return bucket && !bucket->empty();
+    if (!bucket)
+        return false;
+    // maintainer ruling 2026-12-16: bullets fly over pressure pads, they
+    // are not weight; every other CActor in the cell presses (uniform
+    // occupancy, R4)
+    for (const int i : *bucket)
+    {
+        if (!isBulletType(m_monsters[i].type()))
+            return true;
+    }
+    return false;
 }
 
 void CGame::removeFromGrid(const int x, const int y, const int monsterIndex)
