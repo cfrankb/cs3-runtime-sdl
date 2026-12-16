@@ -1483,8 +1483,10 @@ void loadFxSkills(const std::string &fxDir)
             }
             for (const RawHitbox &box : raw)
             {
-                if (box.type == static_cast<int>(BossData::HitBoxType::WALK))
-                    continue; // WALK is a boss-motion concept; fx never uses it
+                if (box.type == static_cast<int>(BossData::HitBoxType::WALK) ||
+                    box.type == static_cast<int>(BossData::HitBoxType::ANCHOR))
+                    continue; // WALK/ANCHOR are boss-motion/placement concepts;
+                              // fx never uses them
                 // px relative to the frame center anchor; no grid quantization
                 addBox(skill.baseFrame + box.rawId,
                        static_cast<int>(box.offX - frameWidth / 2),

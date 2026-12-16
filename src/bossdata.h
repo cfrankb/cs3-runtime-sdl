@@ -93,9 +93,13 @@ namespace BossData
         ATTACK,
         SPECIAL1,
         SPECIAL2,
-        WALK // motion-only box: primary walkbox when its frame carries one
-             // (CBoss::frameWalkBox), else feeds walkbox modes; never damages
-             // (plan docs/plans/arachine-hurtbox-walkbox-plan.md §4)
+        WALK,  // motion-only box: primary walkbox when its frame carries one
+               // (CBoss::frameWalkBox), else feeds walkbox modes; never damages
+               // (plan docs/plans/arachine-hurtbox-walkbox-plan.md §4)
+        ANCHOR // placement marker: per-frame body pivot for the per-aim anchor
+               // strategy (CBoss::frameAnchorBox); box centre = pivot; never
+               // damages, never walks; append-only value (plan
+               // docs/plans/arachine-pivot-anchor-plan.md)
     };
 
     // How CBoss::canMove derives its motion footprint (plan

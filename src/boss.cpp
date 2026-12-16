@@ -109,9 +109,11 @@ std::vector<HitResult> CBoss::testHitbox1(const CMap &map,
     for (int i = 0; hbData != nullptr && i < hbData->count; ++i)
     {
         const hitbox_t &c = hbData->hitboxes[i];
-        if (c.type == static_cast<int>(BossData::HitBoxType::WALK))
-            continue; // motion-only walkbox entry; never damages (plan
-                      // docs/plans/arachine-hurtbox-walkbox-plan.md §4)
+        if (c.type == static_cast<int>(BossData::HitBoxType::WALK) ||
+            c.type == static_cast<int>(BossData::HitBoxType::ANCHOR))
+            continue; // motion-only walkbox / placement-marker entry; never
+                      // damages (plans arachine-hurtbox-walkbox-plan.md §4,
+                      // arachine-pivot-anchor-plan.md)
         const hitbox_t hb{
             mirrored ? m_x + anchor.x + anchor.width - c.x - c.width
                      : m_x + c.x - anchor.x,
@@ -461,6 +463,34 @@ bool CBoss::frameWalkBox(const JoyAim aim, hitbox_t &out) const
         // anchor-relative placement mirrors testHitbox1: on a mirrored aim
         // the frame is the twin direction's, so reflect about the anchor
         // box centre x (centre-axis ruling 2026-12-11)
+        const bool mirrored = isMirroredAim(aim);
+        const hitbox_t &anchor = m_bossData->anchorBox();
+        out.x = mirrored ? anchor.x + anchor.width - c.x - c.width
+                         : c.x - anchor.x;
+        out.y = c.y - anchor.y;
+        out.width = c.width;
+        out.height = c.height;
+        out.type = c.type;
+        return true;
+    }
+    return false;
+}
+
+bool CBoss::frameAnchorBox(const JoyAim aim, hitbox_t &out) const
+{
+    const boss_seq_t *seq = getCurrentSeq();
+    if (seq == nullptr)
+        return false;
+    // same frame selection as frameWalkBox (aim-aware slot)
+    const int frame = seq->base + seq->lenght * aimSlot(aim) + m_framePtr;
+    const sprite_hitbox_t *hbData = getHitboxes(m_bossData->sheet, frame);
+    for (int i = 0; hbData != nullptr && i < hbData->count; ++i)
+    {
+        const hitbox_t &c = hbData->hitboxes[i];
+        if (c.type != static_cast<int>(BossData::HitBoxType::ANCHOR))
+            continue; // first ANCHOR box in the frame wins
+        // anchor-relative placement and mirrored-aim reflection identical
+        // to frameWalkBox (centre-axis ruling 2026-12-11)
         const bool mirrored = isMirroredAim(aim);
         const hitbox_t &anchor = m_bossData->anchorBox();
         out.x = mirrored ? anchor.x + anchor.width - c.x - c.width

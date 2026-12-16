@@ -18,8 +18,12 @@ Box types (`src/bossdata.h`):
 - `hitbox_t {int x, y, width, height, type}` (:130) — coordinates in
   **half-tiles** (boss space, `BOSS_GRANULAR_FACTOR = 2`, `src/boss.h`).
   Non-negative by data contract (maintainer ruling 2026-11-18).
-- `BossData::HitBoxType {MAIN, ATTACK, SPECIAL1, SPECIAL2, WALK}` (:85) —
-  the addendum slots plus `WALK` (walkbox-only box, never scores a hit).
+- `BossData::HitBoxType {MAIN, ATTACK, SPECIAL1, SPECIAL2, WALK, ANCHOR}`
+  (:85) — the addendum slots plus `WALK` (walkbox-only box, never scores a
+  hit) and `ANCHOR` (type 5, append-only: placement marker whose centre is
+  the body pivot for the per-aim anchor strategy, read via
+  `CBoss::frameAnchorBox`; never scores a hit, never walks — plan
+  docs/plans/arachine-pivot-anchor-plan.md).
 - `sprite_hitbox_t {spriteID, count, hitboxes[MAX_HITBOX_PER_FRAME]}` (:139),
   cap `MAX_HITBOX_PER_FRAME = 8` (:51; raised 4 → 8, maintainer ruling
   2026-12-15, arachine plan D1); overflow is clamped with a LOGW.
@@ -43,11 +47,15 @@ Box types (`src/bossdata.h`):
    MAIN entries are legal and carried** (plan §1, 2026-12-11) — they are
    *additive* to the injected primary box, not duplicates of it. `type 4`
    `WALK` entries are also carried into the frame table for walkbox
-   derivation. `readHitboxFile` keys entries into `g_hitboxes` by
+   derivation, and `type 5` `ANCHOR` entries for pivot placement (plan
+   arachine-pivot-anchor-plan §4-5; arachine data ships them in
+   `ARACHINE_{WALK,ATTACK}_modified.json` on the authoring side).
+   `readHitboxFile` keys entries into `g_hitboxes` by
    `sheet * SHEET_SPACER(1000) + frameID`; lookup via
    `getHitboxes(sheet, frameID)` (`src/bossdata.h`).
-3. fx-skill boxes reuse the same JSON loader (`loadFxSkills`); WALK-type
-   boxes are dropped there (fx skills have no walkboxes).
+3. fx-skill boxes reuse the same JSON loader (`loadFxSkills`); WALK- and
+   ANCHOR-type boxes are dropped there (fx skills have no walkboxes or
+   placement markers).
 4. **Walkbox**: optional `walkbox` ini line (mode keyword, or a static
    rect `x, y, w, h` in the same 8px grid units as the `hitbox` line —
    with a zero-size/missing `hitbox` the walkbox itself is the primary
@@ -66,8 +74,8 @@ need **no** `ENGINE_VERSION` bump.
 Single funnel: `CBoss::testHitbox1(map, testCb, actionCb)`
 (`src/boss.cpp`). It injects the primary box as MAIN at `(m_x, m_y)`,
 then appends `getHitboxes()` for the current frame, offset relative to the
-main box anchor (`c.x - hbMain.x`) — WALK-type authored boxes are skipped
-and never score a hit; authored MAIN boxes co-exist with the injected
+main box anchor (`c.x - hbMain.x`) — WALK- and ANCHOR-type authored boxes
+are skipped and never score a hit; authored MAIN boxes co-exist with the injected
 anchor box; on aims-3 mirrored aims each authored box is reflected
 `x -> -x - width`. Result: per-frame boxes are **additive
 to** (not replacements for) the MAIN box. Consumers:

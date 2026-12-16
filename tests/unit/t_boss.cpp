@@ -328,7 +328,7 @@ bool test_boss_aims3()
  * @brief box-type routing in testHitbox1 (plan
  *        docs/plans/arachine-hurtbox-walkbox-plan.md §3/§4): authored MAIN
  *        boxes co-exist additively with the injected anchor box and mirror
- *        with the cell geometry; WALK boxes never produce hits.
+ *        with the cell geometry; WALK/ANCHOR boxes never produce hits.
  */
 bool test_boss_hitbox_types()
 {
@@ -358,10 +358,11 @@ bool test_boss_hitbox_types()
     const sprite_hitbox_t *savedHb = g_hitboxes;
     const int savedCount = g_hitboxCount;
     hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + boss.currentFrame();
-    hbStub.count = 3;
+    hbStub.count = 4;
     hbStub.hitboxes[0] = hitbox_t{6, 0, 2, 2, static_cast<int>(BossData::HitBoxType::SPECIAL1)};
     hbStub.hitboxes[1] = hitbox_t{4, 2, 2, 2, static_cast<int>(BossData::HitBoxType::MAIN)};
     hbStub.hitboxes[2] = hitbox_t{8, 0, 2, 2, static_cast<int>(BossData::HitBoxType::WALK)};
+    hbStub.hitboxes[3] = hitbox_t{2, 0, 2, 2, static_cast<int>(BossData::HitBoxType::ANCHOR)};
     g_hitboxes = &hbStub;
     g_hitboxCount = 1;
 
@@ -386,7 +387,8 @@ bool test_boss_hitbox_types()
     const int sp1T = static_cast<int>(BossData::HitBoxType::SPECIAL1);
     // injected anchor MAIN always covers tile (6,6); authored MAIN {4,2,2,2}
     // lands on (8,7) RIGHT, mirrored about the anchor centre 13 to (4,7)
-    // LEFT; SPECIAL1 on (9,6)/(3,6); the WALK box must never appear
+    // LEFT; SPECIAL1 on (9,6)/(3,6); the WALK and ANCHOR boxes (which would
+    // land on (7,6)/(9,6) RIGHT) must never appear
     const std::vector<int> wantRight = {
         mainT * 100000 + 6 * 100 + 6, // injected MAIN
         mainT * 100000 + 8 * 100 + 7, // authored MAIN
@@ -591,6 +593,109 @@ bool test_boss_frame_walkbox()
     if (boss.frameWalkBox(AIM_UP, out))
     {
         LOGE("boss frame walkbox: seq-less state reported a walkbox");
+        ok = false;
+    }
+
+    g_hitboxes = savedHb;
+    g_hitboxCount = savedCount;
+    return ok;
+}
+
+/*
+ * CBoss::frameAnchorBox: the per-frame ANCHOR-type box (HitBoxType::ANCHOR)
+ * is a placement marker -- its centre is the body pivot for the per-aim
+ * anchor strategy (plan docs/plans/arachine-pivot-anchor-plan.md). Pins
+ * anchor-relative placement, mirrored-aim reflection, first-ANCHOR-wins,
+ * type separation from frameWalkBox, and the false fallbacks.
+ */
+bool test_boss_frame_anchor()
+{
+    bossData_t d{};
+    d.name = "fab";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 3;
+    d.mirror = AIM_LEFT;
+    d.moving.base = 100;
+    d.moving.lenght = 2;
+    d.hitbox = hitbox_t{1, 2, 4, 4, 0}; // anchor box
+
+    CBoss boss(12, 12, &d);
+    boss.setState(CBoss::Chase);
+
+    static sprite_hitbox_t hbStub;
+    const sprite_hitbox_t *savedHb = g_hitboxes;
+    const int savedCount = g_hitboxCount;
+    hbStub.count = 1;
+    g_hitboxes = &hbStub;
+    g_hitboxCount = 1;
+
+    bool ok = true;
+    hitbox_t out{};
+    const int anchorT = static_cast<int>(BossData::HitBoxType::ANCHOR);
+    const int walkT = static_cast<int>(BossData::HitBoxType::WALK);
+
+    // UP = slot 0 -> frame 100; unmirrored: offset = c.xy - anchor.xy
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + 100;
+    hbStub.hitboxes[0] = hitbox_t{3, 2, 2, 2, anchorT};
+    boss.setAim(AIM_UP);
+    if (!boss.frameAnchorBox(AIM_UP, out) || out.x != 2 || out.y != 0 ||
+        out.width != 2 || out.height != 2 || out.type != anchorT)
+    {
+        LOGE("boss frame anchor: UP placement (%d,%d) %dx%d; expecting (2,0) 2x2",
+             out.x, out.y, out.width, out.height);
+        ok = false;
+    }
+
+    // LEFT = slot 2 -> frame 104, mirrored aim: reflect about the anchor
+    // centre x: anchor.x + anchor.width - c.x - c.width = 1 + 4 - 3 - 2 = 0
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + 104;
+    boss.setAim(AIM_LEFT);
+    if (!boss.frameAnchorBox(AIM_LEFT, out) || out.x != 0 || out.y != 0 ||
+        out.width != 2 || out.height != 2)
+    {
+        LOGE("boss frame anchor: LEFT mirrored placement (%d,%d) %dx%d; expecting (0,0) 2x2",
+             out.x, out.y, out.width, out.height);
+        ok = false;
+    }
+
+    // first ANCHOR box in the frame wins; other types are skipped -- and
+    // frameWalkBox must NOT pick up ANCHOR entries (type separation)
+    hbStub.spriteID = d.sheet * BossData::SHEET_SPACER + 100; // back to UP's frame
+    hbStub.count = 3;
+    hbStub.hitboxes[0] = hitbox_t{9, 9, 2, 2, anchorT};
+    hbStub.hitboxes[1] = hitbox_t{3, 2, 2, 2, anchorT};
+    hbStub.hitboxes[2] = hitbox_t{5, 1, 4, 2, walkT};
+    boss.setAim(AIM_UP);
+    // boxes[0] {9,9} wins -> (9-1, 9-2) = (8,7); the second ANCHOR {3,2}
+    // would have given (2,0)
+    if (!boss.frameAnchorBox(AIM_UP, out) || out.x != 8 || out.y != 7)
+    {
+        LOGE("boss frame anchor: first ANCHOR box must win");
+        ok = false;
+    }
+    if (!boss.frameWalkBox(AIM_UP, out) || out.x != 4 || out.y != -1 ||
+        out.type != walkT)
+    {
+        LOGE("boss frame anchor: frameWalkBox picked up a non-WALK entry");
+        ok = false;
+    }
+
+    // frame without an ANCHOR box -> false
+    hbStub.count = 1;
+    hbStub.hitboxes[0] = hitbox_t{3, 2, 2, 2, walkT};
+    if (boss.frameAnchorBox(AIM_UP, out))
+    {
+        LOGE("boss frame anchor: WALK-only frame reported an anchor");
+        ok = false;
+    }
+
+    // frame with no hitbox data at all -> false
+    hbStub.spriteID = -1; // no frame matches
+    if (boss.frameAnchorBox(AIM_UP, out))
+    {
+        LOGE("boss frame anchor: missing frame data reported an anchor");
         ok = false;
     }
 

@@ -170,6 +170,12 @@ public:
     // falls back to the mode switch. Shared by canMove and the Engine
     // draw_walkbox overlay -- keep the two rules in sync.
     bool frameWalkBox(const JoyAim aim, hitbox_t &out) const;
+    // Per-frame ANCHOR-type box (HitBoxType::ANCHOR) of the frame `aim`
+    // draws: a placement marker whose centre is the body pivot for the
+    // per-aim anchor strategy. Placed and mirrored exactly like
+    // frameWalkBox. False when the frame carries no ANCHOR box. Never
+    // damages, never walks (plan docs/plans/arachine-pivot-anchor-plan.md).
+    bool frameAnchorBox(const JoyAim aim, hitbox_t &out) const;
 
 private:
     const boss_seq_t *getCurrentSeq() const;
