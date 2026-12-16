@@ -89,6 +89,19 @@ d.flags |= BOSS_FLAG_PROXIMITY_ATTACK;` — and note it would then be
 indistinguishable from an authored flag when dumped. Deferred per
 ponytail: one consumer, gate where the data is.
 
+**Disposition 2026-12-16 (maintainer ruling — resolved, mirror unbuilt):**
+`PROXIMITY_ATTACK ≡ SPECIAL1` — the presence of **either** activates the
+attack animation. The equivalence lives in the lunge gate itself, not in a
+load-time bit mirror: a declared slot governs (rate cadence + phase mask;
+`rate=0` still disables, flag or not), a flag-only boss arms
+unconditionally — no rate source survives the retirement, so tell-first
+and the tell lead + Attack-state length self-throttle the cadence. Landed:
+`src/game_ai.cpp` (gate) + `tests/unit/t_game_ai.cpp` (flag-only pin +
+rate=0 tie-break pin) + spec `gamespec/boss-skills.md` §3 + recipe brief.
+Zero wire change (no `ENGINE_VERSION` bump); trace goldens unmoved
+(slot-boss rng stream byte-identical). The mirror stays unbuilt — the
+gate-level equivalence is what consumers actually needed.
+
 ## F4 — `bossSkill_t::bullet` surface guard
 
 `bulletSpec_t` lives inside `bossSkill_t` (not a protected struct, so the

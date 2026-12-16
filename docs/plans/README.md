@@ -116,7 +116,8 @@ brief; substance folded into #4 + the resolved walkbox-anchor bug doc before
 the move.
 
 ## 6. `bullet-retire-followups-plan.md`
-- blob `1f4ec96c7296` @ HEAD `fbaf64a` (2026-12-16 snapshot, F1 parked)
+- blob `23a9c44ec6c7` @ HEAD `209fafb` (2026-12-16 snapshot, F1 parked +
+  F3 ruled)
 Self-declared parked backlog: "nothing here is load-bearing until a driver
 appears." No item struck.
 - F1 per-skill `damage=` — **parked 2026-12-16** (maintainer ruling):
@@ -125,7 +126,9 @@ appears." No item struck.
   different tiles already deal different damage.
 - F2 spec-mirror ini migration — open decide: port mirror harness vs freeze
   as legacy oracle.
-- F3 flag mirror — "only build when a second consumer appears."
+- F3 flag mirror — **ruled 2026-12-16**: PROXIMITY_ATTACK ≡ SPECIAL1,
+  presence of either activates the attack animation; equivalence lives in
+  the lunge gate (landed + pinned), mirror unbuilt.
 - F4 `docs/shared-surface.md` row for `bulletSpec_t`.
 - **Action:** file's own rule is "archive when all resolved or rejected" —
   formally reject the dead ones.
@@ -399,8 +402,9 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
     landed); re-raise as a fresh finding if residue ever matters.
 13. bullet-retire F1–F4 formal reject/keep — F1 `damage=` **parked
     2026-12-16** (premise wrong — tile damage already per-bullet);
-    F2–F4 dispositions still open. The file's own "archive when all
-    resolved or rejected" rule gates #6.
+    F3 **ruled + landed 2026-12-16** (flag ≡ slot lunge gate, mirror
+    unbuilt); F2/F4 dispositions still open. The file's own "archive when
+    all resolved or rejected" rule gates #6.
 
 ## Immediate archive candidates (no pending mandatory work)
 

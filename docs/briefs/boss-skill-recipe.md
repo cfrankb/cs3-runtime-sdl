@@ -155,9 +155,12 @@ Notes:
   is retired (2026-11-25) — migrate
   `bullet T rate=N algo=A sound=S ttl=T` ->
   `skill BULLET rate=N tile=T algo=A sound=S ttl=T`; a blank-tile
-  `bullet TILES_BLANK rate=N` line is dropped entirely (the
-  `BOSS_FLAG_PROXIMITY_ATTACK` lunge is gated by the `SPECIAL1` slot rate,
-  never by bullet data).
+  `bullet TILES_BLANK rate=N` line is dropped entirely (lunge cadence is
+  never fed by bullet data). Proximity lunge declaration (ruling
+  2026-12-16): `BOSS_FLAG_PROXIMITY_ATTACK` ≡ `SPECIAL1` — the presence
+  of either activates the attack animation; a `SPECIAL1` slot's `rate`
+  governs the cadence (`rate=0` disables it, flag or not), a flag-only
+  boss arms unconditionally (tell-first, self-throttled).
 - Bosses with no `skill` lines have no cast attacks.
 - Optional `phase=N[,N…]` on any skill line restricts it to those phases
   (1-based); `phase switch at 50%, 25%` is one boss-level line of

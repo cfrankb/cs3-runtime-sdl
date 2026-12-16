@@ -89,10 +89,15 @@ tick; `distance_pursuit` already holds in Chase).
 - `SKILL_BULLET` -> `handleBossBullet(boss, slot.bullet)`: the slot's
   `tile/algo/sound/ttl` payload spawns edge-aimed from the boss hitbox.
 - `SKILL_SPECIAL1` -> no cast spawn; the slot instead rate-gates the
-  contact hit-test (§4) and the `BOSS_FLAG_PROXIMITY_ATTACK` lunge: the
-  lunge fires only when a phase-gated SPECIAL1 slot declares `rate > 0`
-  (maintainer ruling: the flag is about the SPECIAL1 attack sequence, never
-  the retired `bullet` line; slot-less flagged bosses never lunge).
+  contact hit-test (§4) and the lunge. Maintainer ruling 2026-12-16:
+  `BOSS_FLAG_PROXIMITY_ATTACK` ≡ `SKILL_SPECIAL1` — the presence of
+  **either** activates the attack animation. A declared slot governs: the
+  lunge fires on the phase-gated slot's cadence (`rate > 0`; `rate = 0`
+  still disables it, flag or not). A flag-only boss has no rate source
+  left — the retired `bullet` line's rate died with the payload retire —
+  so it arms unconditionally: tell-first, and the tell lead plus the
+  Attack-state length self-throttle the cadence. (Supersedes the
+  2026-11-25 wording "slot-less flagged bosses never lunge".)
 - `SKILL_FX` -> warn-first cast: with `telegraphTtl > 0`,
   `scheduleFx(effectId, player.x(), player.y(), telegraphTtl)` schedules the
   strike against the tile the player stands on; it spawns there

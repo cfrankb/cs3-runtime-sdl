@@ -2068,6 +2068,76 @@ namespace
                 return false;
             }
         }
+        // Ruling 2026-12-16 (PROXIMITY_ATTACK ≡ SPECIAL1): the flag alone —
+        // no slot, hence no rate source — must also drive the lunge. It
+        // arms unconditionally; tell-first and the lead still apply.
+        {
+            constexpr uint32_t TELL_LEAD = 8; // mirrors GamePrivate::MONSTER_TELL_LEAD
+            bossData_t fdata = *base;
+            fdata.flags = BOSS_FLAG_PROXIMITY_ATTACK; // the flag alone
+            fdata.damage = 0;
+            fdata.damage_attack = 0;
+            fdata.damage_special1 = 20;
+            fdata.damage_special2 = 0;
+            fdata.skillCount = 0; // no slots at all -> special1Slot() == null
+            resetWorld();
+            bosses.emplace_back(8, 8, &fdata); // world tile (4,4)
+            CBoss &fboss = bosses.back();
+            fboss.setSpeed(1);
+            g_game->player().move(4, 6);
+            uint32_t tellTick = 0;
+            uint32_t lungeTick = 0;
+            for (uint32_t t = 1; t <= 4 * (TELL_LEAD + 4) && lungeTick == 0; ++t)
+            {
+                fboss.setState(CBoss::BossState::Chase);
+                g_game->manageBosses(t);
+                if (tellTick == 0 && !g_game->pendingFx().empty())
+                {
+                    const CGame::pendingFx_t &p = g_game->pendingFx().back();
+                    // color/tile pinned in the slot-only block above
+                    if (p.effectId == -1 && p.glowCaster == 0)
+                        tellTick = t;
+                }
+                if (fboss.state() == CBoss::BossState::Attack)
+                    lungeTick = t;
+            }
+            if (tellTick == 0 || lungeTick == 0 || lungeTick < tellTick + TELL_LEAD)
+            {
+                LOGE("flag-only lunge: tell %u lunge %u (want tell, then lunge >= tell+%u)",
+                     tellTick, lungeTick, TELL_LEAD);
+                return false;
+            }
+        }
+        // Tie-break of the same ruling: a declared slot governs — rate=0
+        // disables the lunge even when the flag is present.
+        {
+            constexpr uint32_t TELL_LEAD = 8;
+            bossData_t rdata = *base;
+            rdata.flags = BOSS_FLAG_PROXIMITY_ATTACK;
+            rdata.damage = 0;
+            rdata.damage_attack = 0;
+            rdata.damage_special1 = 0;
+            rdata.damage_special2 = 0;
+            rdata.skillCount = 1;
+            rdata.skills[0].skill = static_cast<uint8_t>(idxSpecial1);
+            rdata.skills[0].rate = 0; // declared but disabled
+            resetWorld();
+            bosses.emplace_back(8, 8, &rdata);
+            CBoss &rboss = bosses.back();
+            rboss.setSpeed(1);
+            g_game->player().move(4, 6);
+            for (uint32_t t = 1; t <= 4 * (TELL_LEAD + 4); ++t)
+            {
+                rboss.setState(CBoss::BossState::Chase);
+                g_game->manageBosses(t);
+                if (rboss.state() == CBoss::BossState::Attack ||
+                    !g_game->pendingFx().empty())
+                {
+                    LOGE("rate=0 slot with flag: tell/lunge leaked at tick %u", t);
+                    return false;
+                }
+            }
+        }
         return true;
     }
 

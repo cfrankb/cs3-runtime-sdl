@@ -630,24 +630,29 @@ void CGame::manageBosses(const uint32_t ticks)
             }
             handleBossPath(boss);
 
-            // Proximity lunge (maintainer ruling, plan skill-bullet-payload
-            // retire): a declared SPECIAL1 slot implies the proximity attack
-            // (the legacy flag's role); the slot's rate gates the cadence.
-            // The retired `bullet` line fed that rate to the old flag-gated
-            // lunge (Arachine's `bullet TILES_BLANK rate=5`), so gating on
-            // the slot alone keeps Arachine/Beholder lunging. No SPECIAL1
-            // slot (or rate=0) = never lunges.
+            // Proximity lunge (maintainer ruling 2026-12-16:
+            // PROXIMITY_ATTACK ≡ SPECIAL1 — the presence of either
+            // activates the attack animation). A declared slot governs:
+            // its rate gates the cadence and its phase mask the arming
+            // (rate=0 still disables, flag or not). A flag-only boss has
+            // no rate source left — the retired `bullet` line's rate died
+            // with the payload retire — so it arms unconditionally:
+            // tell-first (S2), and the tell lead plus the Attack-state
+            // length self-throttle the cadence.
             // SPECIAL1 lunge telegraph plan S2: the gate no longer lunges
             // on the spot — it shows the severity tell first and the lunge
             // fires MONSTER_TELL_LEAD ticks later, so every attack is
             // preceded by a clue.
             const bossSkill_t *s1 = special1Slot(bd);
+            const bool notAttacking = boss.state() != CBoss::BossState::Attack;
             // plan M2: the SPECIAL1 lunge obeys the slot's phase mask too
-            const bool slotArmed = s1 && s1->rate > 0 &&
-                                   boss.state() != CBoss::BossState::Attack &&
+            const bool slotArmed = s1 && s1->rate > 0 && notAttacking &&
                                    (s1->phaseMask & (1u << (boss.phase() - 1)));
+            const bool flagArmed = notAttacking && !s1 &&
+                                   (bd->flags & BOSS_FLAG_PROXIMITY_ATTACK) != 0;
+            const bool armed = slotArmed || flagArmed;
             bool lunge = false;
-            if (slotArmed && due != 0)
+            if (armed && due != 0)
             {
                 // tell already shown: fire on its expiry, and only while
                 // the player is still in reach — else the pending entry
@@ -658,9 +663,9 @@ void CGame::manageBosses(const uint32_t ticks)
                     lunge = boss.distance(player) <= bd->distance_attack;
                 }
             }
-            else if (slotArmed &&
+            else if (armed &&
                      (boss.distance(player) <= bd->distance_attack) &&
-                     rng.range(0, s1->rate) == 0)
+                     (!s1 || rng.range(0, s1->rate) == 0))
             {
                 // shipped tell (addendum 2026-12-13: SPECIAL1 lunges read as
                 // the emphasized yellow boss flash — no tile marker; only
