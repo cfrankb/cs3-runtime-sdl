@@ -113,6 +113,19 @@ namespace BossData
         WALKBOX_CUSTOM
     };
 
+    // Where the range/facing reads originate (ini distance_marker).
+    // CORNER is the legacy behaviour: distance() from the raw corner,
+    // facingTo() centre off the raw (drifted) body, park allowed.
+    // ANCHOR is the tile-aligned package (Arachine phase 2): centre reads
+    // off the floored body phase (drift-invariant) + the player-tile park
+    // guard. Absent key = CORNER: bosses tuned against the legacy reads
+    // keep them untouched (2026-12-16 scoping ruling).
+    enum DistanceMarker : uint8_t
+    {
+        DISTANCE_CORNER,
+        DISTANCE_ANCHOR
+    };
+
     // Non-negative anchor-box extension margins for a walkbox mode probe.
     // key >= 0: per walk frame, keyed sheet * SHEET_SPACER + frameID like
     // getHitboxes(); key < 0: aim-family aggregate, key = -(aim slot + 1).
@@ -262,6 +275,8 @@ struct bossData_t
     int distance_chase;   // distance to engage chase
     int distance_pursuit; // continue pursuit within distance (chase)
     int distance_attack;  // distance within which the boss can attack
+    BossData::DistanceMarker distanceMarker = BossData::DISTANCE_CORNER; // ini
+                              // distance_marker corner|anchor
     bool is_goal;         // is this boss a map goal?
     bool show_details;    // display hp bar/name
     Color color_hp;       // hp bar color

@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-16 |
-| Git HEAD | bdac6cf |
+| Git HEAD | 1cb6065 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -16,7 +16,7 @@ See [README](README.md) for the verification procedure.
 
 - [x] `src/actor.cpp` `8caeebfa6155d655` — covered by t_actor, t_game_ai (testGhost)
 - [x] `src/actor.h` `9e58209d32c84039` — covered by t_actor
-- [x] `src/ai_path.cpp` `b46f72c0f6387e6b` — covered by t_ai_path, t_actor
+- [x] `src/ai_path.cpp` `b11846ca8bf242bb` — covered by t_ai_path, t_actor
 - [x] `src/ai_path.h` `cea50ecaea62c5da` — covered by t_ai_path, t_actor
 - [x] `src/animator.cpp` `cef6076b5983dce4` — covered by t_animator
 - [x] `src/animator.h` `f54e7cab488027bb` — covered by t_animator
@@ -24,10 +24,10 @@ See [README](README.md) for the verification procedure.
 - [x] `src/assetman.cpp` `a60420c955498fe9` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `f0c08c2f780a05dc`
-- [x] `src/boss.cpp` `308f85601678dd30` — covered by t_boss
-- [x] `src/boss.h` `1af87b6a6971f155` — covered by t_boss
-- [x] `src/bossdata.cpp` `637954e4b8930022` — covered by t_bossdata
-- [x] `src/bossdata.h` `e0fa7457ce7bf492` — covered by t_bossdata
+- [x] `src/boss.cpp` `d62a265eec742af3` — covered by t_boss
+- [x] `src/boss.h` `03b90a63e92d459a` — covered by t_boss
+- [x] `src/bossdata.cpp` `a9a4160f3e1d4321` — covered by t_bossdata
+- [x] `src/bossdata.h` `12d6e341a0ee34ca` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
 - [ ] `src/color.h` `b24ca2504f97fa00`
@@ -47,7 +47,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `c5a89be2a51786d8` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `c16009dd6a5c4279` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `8bb33c937ae083cd` — covered by t_game_ai
+- [x] `src/game_ai.cpp` `b19672e3fa14da90` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `25ed90ffaa469ff6` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)

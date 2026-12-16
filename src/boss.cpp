@@ -337,21 +337,36 @@ void CBoss::move(const JoyAim aim)
 /**
  * @brief Calculate the distance between the boss and another actor
  *
- * Range runs from the anchor-box CENTRE — the same origin facingTo()
- * aims from. A corner origin reads multi-tile bosses as reaching players
- * who stand beside/above the drawn body (Arachine's walkbox-only anchor
- * sits at the rect's top-left) while int-truncated diagonals still admit
- * dead tiles into the lunge radius: 100% whiff (report 2026-12-16).
+ * ini distance_marker picks the origin (2026-12-16 scoping ruling):
+ * ANCHOR runs range from the anchor-box CENTRE off the tile-snapped body
+ * phase — the same origin facingTo() aims from, drift-invariant. A
+ * corner origin reads multi-tile bosses as reaching players who stand
+ * beside/above the drawn body (Arachine's walkbox-only anchor sits at
+ * the rect's top-left) while int-truncated diagonals still admit dead
+ * tiles into the lunge radius: 100% whiff (report 2026-12-16).
+ * CORNER (default) is the legacy read — the raw corner, no anchor
+ * extent — which the other bosses' data is tuned against.
  *
  * @param actor
  * @return int
  */
 int CBoss::distance(const CActor &actor) const
 {
-    const hitbox_t &anch = m_bossData->anchorBox();
-    const Pos body = tileAlignedPos(); // drift-invariant centre (see facingTo)
-    const int dx = std::abs(actor.m_x - (body.x + anch.width / 2) / BOSS_GRANULAR_FACTOR);
-    const int dy = std::abs(actor.m_y - (body.y + anch.height / 2) / BOSS_GRANULAR_FACTOR);
+    int bx = m_x;
+    int by = m_y;
+    int ax = 0;
+    int ay = 0;
+    if (m_bossData->distanceMarker == BossData::DISTANCE_ANCHOR)
+    {
+        const hitbox_t &anch = m_bossData->anchorBox();
+        const Pos body = tileAlignedPos(); // drift-invariant centre (see facingTo)
+        bx = body.x;
+        by = body.y;
+        ax = anch.width / 2;
+        ay = anch.height / 2;
+    }
+    const int dx = std::abs(actor.m_x - (bx + ax) / BOSS_GRANULAR_FACTOR);
+    const int dy = std::abs(actor.m_y - (by + ay) / BOSS_GRANULAR_FACTOR);
     return std::sqrt(dx * dx + dy * dy);
 }
 

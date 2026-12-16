@@ -89,3 +89,43 @@ override**: `park=0 attack=Y tell=Y dmg=Y` (player health 200→180) at
 both (10,9) and (10,7). Note the radius retune alone was never
 sufficient: phase 1 (centre origin) plus the drift-invariant read are
 what make `d=4` deterministic there.
+
+## Scoping fix: `distance_marker` ini toggle (2026-12-16, same day)
+
+The global rollout of phases 1+2 broke the other bosses: their
+chase/pursuit/lunge gating is tuned against the legacy reads
+(`distance()` from the raw corner, `facingTo()` off the raw-m centre,
+parking allowed), and the guard changed their movement. Maintainer
+ruling: scope the new behaviour per-boss through data, not a type
+gate. New ini key `distance_marker` (`bossData_t::distanceMarker`,
+parsed with the garbage-data convention — unknown value logs a
+warning and falls back to `corner`; whitelisted scalar key):
+
+- `corner` (**default**, absent key) — legacy behaviour:
+  `distance()` from the raw corner origin (the pre-phase-1 formula),
+  `facingTo()` centre off raw `m` (`dcd4b5f`), no park guard.
+- `anchor` — the tile-aligned package: centre reads off the floored
+  body phase (`tileAlignedPos`, drift-invariant) plus the player-tile
+  park guard.
+
+Shipped ini: only `[Arachine]` declares `distance_marker anchor`;
+the other bosses keep the default (no data changes). The field is
+static-loaded ini data, never serialized → no `ENGINE_VERSION` bump.
+
+Tests: the `test_boss_facing` / `test_boss_distance` /
+`test_boss_park_guard` fixtures opt into `anchor` and each gained a
+legacy `corner` pin (raw drifted aim LEFT / tie-UP, corner-origin
+reads 0/3, guard off). `testBossNoPark` (registered `boss park
+toggle`) opts the end-to-end scenario into `anchor` and adds a
+`corner` half (the chase parks on the player tile (4,6)).
+`t_bossdata` pins the shipped data: Arachine loads `anchor`, Beholder
+keeps the `corner` default (absent key), garbage falls back to
+`corner`.
+
+Verification: ctest 149/149. Headless diag with the shipped ini (no
+override): `park=0 attack=Y tell=Y dmg=Y`, hp 200→180, `d=4` at both
+(10,9) and (10,7) — the (10,7) run ends on an odd-x drift
+`m=(21,16)`, where only the drift-invariant anchor read holds `d=4`
+(the raw centre would read 5). Compliance `src-checklist.md`
+regenerated after the green run (hashes bumped: boss.cpp/.h,
+bossdata.cpp/.h, game_ai.cpp, ai_path.cpp).

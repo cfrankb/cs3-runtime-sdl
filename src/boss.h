@@ -150,6 +150,8 @@ public:
     // LEFT, whiffing every lunge (Arachine report 2026-12-16 phase 2).
     // Damage boxes keep the raw m (physical placement; the +-1-tile far
     // edge is the harmless pre-existing spread).
+    // Anchor-marker mode only (ini distance_marker anchor): corner-marker
+    // bosses keep the raw drifted phase -- their data is tuned against it.
     Pos tileAlignedPos() const
     {
         return Pos{static_cast<int16_t>(m_x & ~1), static_cast<int16_t>(m_y & ~1)};
@@ -164,7 +166,11 @@ public:
     JoyAim facingTo(const Pos &targetPos) const
     {
         const hitbox_t &anch = m_bossData->anchorBox();
-        const Pos body = tileAlignedPos();
+        // anchor marker: floored (drift-invariant) body; corner marker:
+        // the raw centre -- legacy behaviour, pre-dcd4b5f drift included
+        const Pos body = m_bossData->distanceMarker == BossData::DISTANCE_ANCHOR
+                             ? tileAlignedPos()
+                             : Pos{m_x, m_y};
         const int dx = targetPos.x - (body.x + anch.width / 2) / BOSS_GRANULAR_FACTOR;
         const int dy = targetPos.y - (body.y + anch.height / 2) / BOSS_GRANULAR_FACTOR;
         if (std::abs(dx) > std::abs(dy))
@@ -179,8 +185,13 @@ public:
     // into a statue -- the standing-on-goal ruling (2026-11-18) then
     // returns NoValidPath every tick and greedy finds zero directions
     // (Arachine report 2026-12-16).
+    // Anchor-marker mode only: the guard is part of the tile-aligned
+    // package; corner-marker bosses keep the legacy park-on-player
+    // movement their data is tuned against (2026-12-16 scoping ruling).
     bool wouldEnterPlayerTile(const JoyAim aim, const Pos &playerTile) const
     {
+        if (m_bossData->distanceMarker != BossData::DISTANCE_ANCHOR)
+            return false;
         int dx = 0;
         int dy = 0;
         switch (aim)

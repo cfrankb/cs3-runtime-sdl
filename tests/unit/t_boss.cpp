@@ -444,6 +444,7 @@ bool test_boss_facing()
     d.speed = 1;
     d.aims = 3;
     d.mirror = AIM_LEFT;
+    d.distanceMarker = BossData::DISTANCE_ANCHOR; // drift pins read the floored body
     d.hitbox = hitbox_t{0, 0, 0, 0, 0};
     d.walkboxMode = BossData::WALKBOX_STATIC;
     d.walkbox = hitbox_t{2, 2, 14, 10, static_cast<int>(BossData::HitBoxType::WALK)};
@@ -488,6 +489,21 @@ bool test_boss_facing()
         return false;
     }
 
+    // corner marker (the legacy default): facing keeps the raw drifted
+    // centre -- the odd-x phase shifts it a whole tile and flips the aim
+    // (dcd4b5f behaviour; the other bosses' data is tuned against it)
+    bossData_t dc = d;
+    dc.distanceMarker = BossData::DISTANCE_CORNER;
+    CBoss cornerX(21, 20, &dc); // raw centre (14,12)
+    CBoss cornerY(20, 21, &dc); // raw centre (13,13)
+    if (cornerX.facingTo(Pos{10, 9}) != AIM_LEFT || cornerY.facingTo(Pos{13, 13}) != AIM_UP)
+    {
+        LOGE("boss facing: corner-marker raw aim wrong (x %d, y %d)",
+             static_cast<int>(cornerX.facingTo(Pos{10, 9})),
+             static_cast<int>(cornerY.facingTo(Pos{13, 13})));
+        return false;
+    }
+
     // legacy centred hitbox anchor keeps the same centre semantics
     bossData_t e{};
     e.name = "facing2";
@@ -520,6 +536,7 @@ bool test_boss_distance()
     d.speed = 1;
     d.aims = 3;
     d.mirror = AIM_LEFT;
+    d.distanceMarker = BossData::DISTANCE_ANCHOR; // drift pins read the floored body
     d.hitbox = hitbox_t{0, 0, 0, 0, 0};
     d.walkboxMode = BossData::WALKBOX_STATIC;
     d.walkbox = hitbox_t{2, 2, 14, 10, static_cast<int>(BossData::HitBoxType::WALK)};
@@ -567,6 +584,20 @@ bool test_boss_distance()
         return false;
     }
 
+    // corner marker (the legacy default): the raw corner origin -- the
+    // pre-marker formula the other bosses' data is tuned against
+    bossData_t dc = d;
+    dc.distanceMarker = BossData::DISTANCE_CORNER;
+    CBoss corner(20, 20, &dc); // corner worldPos (10,10)
+    const CActor onCorner(Pos{10, 10});
+    const CActor centreTile(Pos{13, 12});
+    if (corner.distance(onCorner) != 0 || corner.distance(centreTile) != 3)
+    {
+        LOGE("boss distance: corner-marker read wrong (%d, %d)",
+             corner.distance(onCorner), corner.distance(centreTile));
+        return false;
+    }
+
     // legacy centred hitbox anchor keeps the same centre semantics
     bossData_t e{};
     e.name = "dist2";
@@ -574,6 +605,7 @@ bool test_boss_distance()
     e.hp = 2;
     e.speed = 1;
     e.aims = 1;
+    e.distanceMarker = BossData::DISTANCE_ANCHOR;
     e.hitbox = hitbox_t{6, 4, 6, 8, 0};
     CBoss legacy(12, 12, &e); // centre ((12+3)/2, (12+4)/2) = (7, 8)
     const CActor onCentre(Pos{7, 8});
@@ -595,7 +627,8 @@ bool test_boss_distance()
  * standing-on-goal ruling 2026-11-18 returns NoValidPath every tick and
  * greedy finds zero directions). The drift-invariant read that makes the
  * stopped stance safe (tileAlignedPos) is pinned in test_boss_distance /
- * test_boss_facing.
+ * test_boss_facing. The guard rides the marker mode (ini distance_marker
+ * anchor): corner-marker bosses keep the legacy park-on-player movement.
  */
 bool test_boss_park_guard()
 {
@@ -606,6 +639,7 @@ bool test_boss_park_guard()
     d.speed = 1;
     d.aims = 3;
     d.mirror = AIM_LEFT;
+    d.distanceMarker = BossData::DISTANCE_ANCHOR;
     d.hitbox = hitbox_t{0, 0, 0, 0, 0};
     d.walkboxMode = BossData::WALKBOX_STATIC;
     d.walkbox = hitbox_t{2, 2, 14, 8, static_cast<int>(BossData::HitBoxType::WALK)};
@@ -636,6 +670,18 @@ bool test_boss_park_guard()
         boss.wouldEnterPlayerTile(AIM_RIGHT, Pos{30, 10}))
     {
         LOGE("park guard: distant tile reported as enterable");
+        return false;
+    }
+
+    // corner marker (the legacy default): the guard is off -- the very
+    // geometry that blocks a tile-aligned boss must not block this one
+    bossData_t dc = d;
+    dc.distanceMarker = BossData::DISTANCE_CORNER;
+    CBoss cornerBoss(20, 20, &dc);
+    if (cornerBoss.wouldEnterPlayerTile(AIM_UP, above) ||
+        cornerBoss.wouldEnterPlayerTile(AIM_LEFT, left))
+    {
+        LOGE("park guard: corner marker must not guard");
         return false;
     }
 

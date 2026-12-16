@@ -1366,13 +1366,15 @@ namespace
         return true;
     }
 
-    // Player-tile guard end-to-end (Arachine report 2026-12-16 phase 2):
-    // a chasing boss converges to tile-adjacency but never parks on the
-    // player's tile (the 2026-12-05 CActor isPlayerThere ruling extended to
-    // the boss branch of followPath/greedy -- a parked corner freezes the
-    // chase into a statue). The lunge reads are drift-invariant
-    // (CBoss::tileAlignedPos), so the parity of the stance the guard stops
-    // on does not affect the gate geometry.
+    // Park-marker toggle end-to-end (Arachine report 2026-12-16 phase 2,
+    // scoping ruling same day): an anchor-marker boss converges to
+    // tile-adjacency but never parks on the player's tile (the
+    // 2026-12-05 CActor isPlayerThere ruling extended to the boss branch
+    // of followPath/greedy -- a parked corner freezes the chase into a
+    // statue), and its lunge reads are drift-invariant
+    // (CBoss::tileAlignedPos) so the stance parity cannot affect the gate.
+    // The corner-marker (legacy default) half pins the scoping: the guard
+    // is off and the chase parks exactly like the pre-marker bosses.
     bool testBossNoPark()
     {
         const bossData_t *all = bossFixture();
@@ -1387,6 +1389,7 @@ namespace
             return false;
         }
         bossData_t gdata = *base;
+        gdata.distanceMarker = BossData::DISTANCE_ANCHOR; // the guard rides the marker mode
         gdata.flags = 0; // pathing only: no lunge, no skills, no contact
         gdata.damage = 0;
         gdata.damage_attack = 0;
@@ -1417,6 +1420,35 @@ namespace
         {
             LOGE("boss no-park: chase ended at (%d,%d), want tile-adjacent to (4,6)",
                  wp.x, wp.y);
+            return false;
+        }
+
+        // legacy half (corner marker, the default): the guard is off --
+        // the chase parks on the player tile like the pre-marker bosses
+        resetWorld();
+        bossData_t ldata = *base;
+        ldata.distanceMarker = BossData::DISTANCE_CORNER;
+        ldata.flags = 0;
+        ldata.damage = 0;
+        ldata.damage_attack = 0;
+        ldata.damage_special1 = 0;
+        ldata.damage_special2 = 0;
+        ldata.skillCount = 0;
+        bosses.emplace_back(8, 8, &ldata); // half-tile coords: world tile (4,4)
+        CBoss &boss2 = bosses.back();
+        boss2.setSpeed(1);
+        g_game->player().move(4, 6);
+        bool parked = false;
+        for (uint32_t t = 1; t <= 30 && !parked; ++t)
+        {
+            boss2.setState(CBoss::BossState::Chase);
+            g_game->manageBosses(t);
+            const Pos wp2 = boss2.worldPos();
+            parked = (wp2.x == 4 && wp2.y == 6);
+        }
+        if (!parked)
+        {
+            LOGE("boss no-park: corner marker never parked on the player tile (4,6)");
             return false;
         }
         return true;
@@ -2748,7 +2780,7 @@ bool test_game_ai()
         {testHiddenBossBlast, "hidden boss blast"},
         {testDeadBossDamage, "dead boss damage"},
         {testBossPath, "boss path"},
-        {testBossNoPark, "boss no-park"},
+        {testBossNoPark, "boss park toggle"},
         {testBossBullet, "boss bullet"},
         {testBossHitboxContact, "boss hitbox contact"},
         {testBossSkillCast, "boss skill cast"},

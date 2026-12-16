@@ -665,6 +665,19 @@ namespace
             d.distance_chase = toInt(get("distance_chase"), "distance_chase");
             d.distance_pursuit = toInt(get("distance_pursuit"), "distance_pursuit");
             d.distance_attack = toInt(get("distance_attack"), "distance_attack");
+            // distance_marker: corner (default, legacy reads) | anchor
+            // (tile-aligned package). Garbage falls back to corner with a
+            // warning -- same convention as the aims check below.
+            const std::string dm = get("distance_marker");
+            if (dm == "anchor")
+                d.distanceMarker = BossData::DISTANCE_ANCHOR;
+            else
+            {
+                if (!dm.empty() && dm != "corner")
+                    LOGW("Warning: boss '%s' has garbage distance_marker '%s'; using corner\n",
+                         name.c_str(), dm.c_str());
+                d.distanceMarker = BossData::DISTANCE_CORNER;
+            }
             std::string goal = get("is_goal");
             d.is_goal = (goal == "true" || goal == "1");
             std::string show = get("show_details");
@@ -1164,7 +1177,7 @@ namespace
                 if (item == "type" || item == "hp" || item == "score" ||
                     item == "path" || item == "attack_sound" ||
                     item == "hurt_sound" || item == "death_sound" ||
-                    item == "is_goal" ||
+                    item == "is_goal" || item == "distance_marker" ||
                     item == "show_details" || item == "draw_walkbox" ||
                     item == "aims" || item == "mirror")
                 {

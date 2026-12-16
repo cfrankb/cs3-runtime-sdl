@@ -138,6 +138,19 @@ bool test_bossdata()
         return false;
     }
 
+    // distance_marker (2026-12-16 scoping): Arachine opts into the
+    // anchor package; the legacy bosses keep the corner default
+    if (arachne->distanceMarker != BossData::DISTANCE_ANCHOR)
+    {
+        LOGE("bossdata: arachine must load distance_marker anchor");
+        return false;
+    }
+    if (beholder->distanceMarker != BossData::DISTANCE_CORNER)
+    {
+        LOGE("bossdata: beholder must keep the corner default (absent key)");
+        return false;
+    }
+
     // hitbox accessor must find entries by (sheet, frame)
     if (g_hitboxCount <= 0)
     {
@@ -234,7 +247,8 @@ bool test_bossdata_hostile()
                "[MirrorOK]\ntype 9\nhp 5\naims 3\nmirror left\nmoving 4 hb_mirror4.json\n"
                "healthbar_offset 32, -8\n"
                "[MirrorMissing]\ntype 10\nhp 5\naims 3\nmoving 4\n"
-               "[MirrorUnused]\ntype 11\nhp 5\naims 4\nmirror right\nmoving 1\n");
+               "[MirrorUnused]\ntype 11\nhp 5\naims 4\nmirror right\nmoving 1\n"
+               "[MarkerBad]\ntype 12\nhp 5\ndistance_marker bogus\nmoving 1\n");
 
     freeBossData();
     if (loadBossData(dir.c_str(), dir.c_str()) != 0)
@@ -301,6 +315,27 @@ bool test_bossdata_hostile()
         {
             LOGE("bossdata: boss '%s' aims %d not normalized at load",
                  g_bossData[i].name, g_bossData[i].aims);
+            return false;
+        }
+    }
+    // garbage distance_marker falls back to corner with a warning
+    {
+        bool found = false;
+        for (int i = 0; i < g_bossCount; ++i)
+        {
+            if (std::string(g_bossData[i].name) == "MarkerBad")
+            {
+                found = true;
+                if (g_bossData[i].distanceMarker != BossData::DISTANCE_CORNER)
+                {
+                    LOGE("bossdata: garbage distance_marker did not fall back to corner");
+                    return false;
+                }
+            }
+        }
+        if (!found)
+        {
+            LOGE("bossdata: MarkerBad fixture boss missing after hostile load");
             return false;
         }
     }
