@@ -1,86 +1,162 @@
-# Plan — traps.ini: large irregular traps (CTrap, minimal)
+# Plan — hostiles.ini: irregular hostiles on the half-tile grid (CHostile, minimal)
 
-Status: **PROPOSED** (v8, 2026-11-26). Maintainer rulings this plan
-encodes:
+Status: **PROPOSED** (v9, 2026-12-16 — reopened; scope enlarged
+traps → hostiles per maintainer ruling). The filename keeps its
+traps-ini heritage. Maintainer rulings this plan encodes:
 
 1. **Do not modify `CBoss`** — no member extraction, no delegates, no
-   shared-view refactor. Traps are standalone.
-2. Hierarchy stays flat: `ISprite → CActor | CBoss | CTrap` (`CActor`
-   is the sibling class, not a base — traps do not reuse `CActor`'s
-   tile-based movement).
-3. **Traps have no score, no details** (no hp bars, no name overlay,
-   no hp/destructibility in the initial cut).
-4. **Traps initially share ONE sprite sheet** — no sheet-generalization
-   work; one new sheet asset.
-5. Traps move parametrically (lateral saws) and **never pathfind**
-   (v4 ruling). **No `bullet` in trap definitions** (v8): the initial
-   cut has no caster traps — projectile mechanics deferred (§7).
-6. Traps do not require `CActor`-style AI — confirmed: `CTrap` has no
-   pathfinder, no target, no aggro; `update()` is timer + rectangle
-   math only.
+   shared-view refactor. Hostiles are standalone.
+2. Hierarchy stays flat: `ISprite → CActor | CBoss | CHostile`
+   (`CActor` is the sibling class, not a base — hostiles do not reuse
+   `CActor`'s tile-based movement).
+3. **No score, no details** in the initial cut (no hp bars, no name
+   overlay, no hp/destructibility). Family-wide for now; monster-kind
+   hp is open question Q4 (§7).
+4. **Hostiles initially share ONE sprite sheet** — no
+   sheet-generalization work; one new sheet asset.
+5. Trap-kind moves parametrically (lateral saws) and **never
+   pathfinds** (v4 ruling, unchanged). v8's "no projectile, mechanics
+   deferred" is **superseded by v9**: bullet-kind is in scope; the
+   *firing* mechanism stays open (§7 Q2).
+6. Hostiles do not require `CActor`-style AI — confirmed: `CHostile`
+   has no pathfinder, no target, no aggro; `update()` is timer +
+   rectangle math (plus greedy chase for monster-kind, §7 Q1).
 7. Attr band `0xd8-0xdf` is a good start; more bands get pegged later
    if needed — not this plan's problem.
-8. **Ini grammar identical to `bosses.ini`: `[name_of_trap]` sections
-   with a `type 0xd8` key line.** v7's `[0xNN]`-as-type fork was
-   rejected; no per-file syntax divergence.
+8. **Ini grammar identical to `bosses.ini`: `[name_of_hostile]`
+   sections with a `type 0xd8` key line**, plus a `kind` key (v9).
+   v7's `[0xNN]`-as-type fork was rejected; no per-file syntax
+   divergence.
+9. **Scope (v9, 2026-12-16): a hostile is a bullet, a trap or a
+   monster** (`kind` key: `trap` (default) | `bullet` | `monster`).
+   One family, one ini, one sheet, one class — the kind selects
+   behavior, not machinery.
+10. **Sizes (v9, 2026-12-16): all multiples of 8 px.** `TILE_SIZE =
+    16` (`src/engine.h:66`), so a half-tile is 8 px and every
+    dimension — hitbox, sprite cell, motion step — is an integer
+    number of half-tiles. The 8-px grid is native, not a render
+    overlay: `m_x/m_y` are half-tile units (`GRANULAR_FACTOR = 2`,
+    the convention bosses proved — `BOSS_GRANULAR_FACTOR`,
+    `src/boss.h:141`).
+11. **Movement (v9, 2026-12-16): half-tile increments.** Every step
+    is ±1 on `m_x/m_y` (`CBoss::move`, `src/boss.cpp:314-335`). No
+    sub-grid interpolation in logic; `CActor`'s P3 pixel transit
+    (`src/actor.h:76-106`) is presentation-only and stays in
+    `CActor`'s domain.
+12. **Existing machinery untouched (compat).** `CActor` monsters and
+    bullets (`m_monsters`, `spawnBullet` `src/game_ai.cpp:142-169`,
+    `bulletSpec_t` `src/bossdata.h:233`) and `CBoss` stay as they
+    are; hostiles are a parallel family, not a replacement
+    (AGENTS.md: never remove compatibility layers).
 
 History: v1 tile premise wrong (tile hazards = `CActor` territory);
 v2 rode traps inside `CBoss`; v3/v5 sharing bases — rejected
 (maintainer: don't modify CBoss, flat hierarchy); v6 drew on `CActor`
 movement conventions — corrected (sibling class, wrong model); v7's
-`[0xNN]` section syntax and trap `bullet` line — both rejected here.
-Traps are **irregular-sized entities larger than 16×16 px on the
-half-tile grid** (`GRANULAR_FACTOR = 2` — the convention bosses
-proved). Out of scope, unchanged: attr-step stat traps
+`[0xNN]` section syntax and trap `bullet` line — both rejected; v8
+kept the flat minimal trap plan and deferred projectiles.
+**v9 (2026-12-16): reopened — scope enlarged traps → hostiles.**
+Hostiles are bullets, traps or monsters; varying sizes, all
+multiples of 8 px; motion in half-tile increments (rulings 9–11).
+The v8 projectile deferral is superseded; the firing mechanism stays
+open (Q2). Out of scope, unchanged: attr-step stat traps
 `ATTR_TRAP`/`ATTR_FREEZE_TRAP`/`ATTR_POISON_TRAP`
-(`src/attr.h:41-43`, `CGame::manageTrigger` `src/game.cpp:370-418`).
+(`src/attr.h:41-43`, `CGame::manageTrigger`).
 
-## 0. Ground (verified 2026-11-26)
+## 0. Ground (verified 2026-12-16 @ `b6ee0e9`)
 
 - Half-tile conventions to copy (not share) — all from **`CBoss`**,
   nothing from `CActor` (whose movement is full-tile and
-  pathfinding-driven): anchor/hitbox math `CBoss::canMove`/`move`
-  (`src/boss.cpp:160-240`), map solidity check `CBoss::isSolid` is a
-  3-line `TileDef` lookup (`src/boss.cpp:58-64`), 8-px render grid +
-  anchor rect (`src/gamemixin.cpp:1060-1117`, twin
-  `src/engine_hw.cpp:1087-1208`), aim-indexed frame selection from
-  `boss_seq_t` (`CBoss::currentFrame`).
+  pathfinding-driven, `ACTOR_GRANULAR_FACTOR = 1` `src/actor.h:319`):
+  footprint probe `CBoss::canMove` (`src/boss.cpp:183-312`,
+  newly-covered-tile scan :285-310), ±1 half-tile step
+  `CBoss::move` (`src/boss.cpp:314-335`), map solidity check
+  `CBoss::isSolid` is a 3-line `TileDef` lookup
+  (`src/boss.cpp:60-73`), 8-px render grid (`GRID_SIZE = 8`,
+  "bosses are drawn on a 8x8 grid overlayed on top of the regular
+  16x16 grid" — `src/engine_hw.cpp:1322-1324`; twin
+  `EngineSW::drawBossses` `src/engine_sw.cpp:1151`; shared
+  `Engine::planBossDraw` `src/engine.h:514` is `CBoss`-typed —
+  hostiles copy the anchor math, they never touch it, ruling 1).
+- `TILE_SIZE = 16` (`src/engine.h:66`) ⇒ half-tile = 8 px: rulings
+  10–11 are the boss grid read as a family-wide contract.
 - Repeat-hit throttling is free: `addHealth`'s `S_PLAYER_HURT`
-  invincibility window (`src/game.cpp:1034-1037`) — the same reliance
-  boss contact damage has.
-- Pump (`src/gamemixin.cpp:1529-1533`), spawn attr scan
-  (`CGame::spawnMonsters` `src/game.cpp:739-834`), free codes
+  invincibility window (`src/game.cpp:1290-1322`) — the same
+  reliance boss contact damage has.
+- Pump call site `game.manageBosses(m_ticks)`
+  (`src/gamemixin.cpp:424`); `manageBosses` body
+  (`src/game_ai.cpp:437`); expired-actor sweep pattern + iterator
+  hazard (`src/game.cpp:2314,2337`).
+- Spawn attr scan (`CGame::spawnMonsters` `src/game.cpp:836`;
+  container clears :838-841; boss branch :876-893), free codes
   `0xd8-0xdf` (`src/attr.h:38`).
-- Save: `CGame::read/write` version-gated per-class records
-  (`src/game.cpp:1447-1465,1594-1605`); new container ⇒
-  `ENGINE_VERSION` (`src/game.cpp:60`) + `tests/t_game.cpp`
-  `EXPECTED_VERSION` bump together (AGENTS.md).
-- Ini loader precedent: `src/bossdata.cpp` tokeniser (`:409-425`);
-  its duplicate *section-name* warning (`:908-910`) is exactly the
-  check `trapdata.cpp` gets right the first time.
+- Greedy chase precedent (monster-kind, no `CPath`): the boss
+  fallback movement in `handleBossPath` (`src/game_ai.cpp:199-228`).
+- Save: `CGame::read/write` version-gated per-class records (boss
+  record read `src/game.cpp:1731-1745` with `countWithinBudget` +
+  `MIN_BOSS_RECORD` :88, write :1923+; wire fields + bound checks
+  `CBoss::read` `src/boss.cpp:704-812`); `ENGINE_VERSION =
+  0x0201000b` (`src/game.cpp:82`) + mirrored `EXPECTED_VERSION`
+  (`tests/t_game.cpp:52`) — new container ⇒ both bump together
+  (AGENTS.md).
+- Ini loader precedent: `src/bossdata.cpp` INI helpers (`:407+`,
+  "mirror parse.py tokeniser"); its duplicate *section-name* warning
+  (`:1044`) is exactly the check `hostiledata.cpp` gets right the
+  first time.
+- Boot precedent: `loadBossData` (`src/engine_hw.cpp:240`).
+- Tests register explicitly (`add_test_suite`,
+  `tests/CMakeLists.txt`); CI runs plain `ctest`
+  (`.github/workflows/linux-tests.yml:47`) ⇒ a registered suite is
+  wired automatically. `src/` CMake is autogenerated — run
+  `python bin/refresh.py` after adding sources (AGENTS.md).
 
-## 1. traps.ini
+## 1. hostiles.ini
 
-**Grammar identical to `bosses.ini` (decision 8):** `[name_of_trap]`
+**Grammar identical to `bosses.ini` (decision 8):** `[name_of_hostile]`
 sections, `type 0xd8` key line, `name value key=value` tokens, `#`
-comments. Labels are comments-only (traps have no runtime name —
+comments. Labels are comments-only (hostiles have no runtime name —
 decision 3); they exist for authors and for LOGE messages. Type
 uniqueness is enforced on the **`type` key**, not the section name
 (the boss loader's duplicate-*section-name* warning at
-`src/bossdata.cpp:908-910` is the gap this loader closes).
-Cross-file type collisions with bosses are structurally impossible
-(disjoint bands, separate tables).
+`src/bossdata.cpp:1044` is the gap this loader closes). Cross-file
+type collisions with bosses are structurally impossible (disjoint
+bands, separate tables).
 
-Live file: `<prefix>/traps/traps.ini`. Doc sample
-`docs/spec/traps/traps.ini`. No `sheet` key (single shared trap sheet,
-§4). No `score`, `hp`, `show_details`, `is_goal`, `speed`, `distance`,
-`path`, `skill`, `bullet` (§7 for projectiles).
+Live file: `<prefix>/hostiles/hostiles.ini`. Doc sample
+`docs/spec/hostiles/hostiles.ini`. No `sheet` key (single shared
+hostile sheet, §4). No `score`, `hp`, `show_details`, `is_goal`,
+`distance`, `path`, `skill`, `bullet`.
+
+**Kinds (ruling 9):** `kind trap` (default when absent) | `kind
+bullet` | `kind monster`. Per-kind key table; a key foreign to the
+section's kind is rejected like a boss-only key (LOGE + row
+dropped):
+
+| key | trap | bullet | monster |
+|---|---|---|---|
+| `type` | required, band `0xd8-0xdf` | same | same |
+| `kind` | optional, default `trap` | optional | optional |
+| `speed_anime` | ✓ | ✓ | ✓ |
+| `damage` / `damage attack=N` | ✓ (attack = Strike) | ✓ | ✓ |
+| `hitbox x, y, w, h` | ✓ half-tile units | ✓ | ✓ |
+| `aims` | ✓ | ✓ | ✓ |
+| `idle N` | ✓ | ✓ | ✓ |
+| `attack N` | ✓ (Strike seq) | — | — |
+| `trigger` | ✓ (`proximity=` / `cycle=`) | — | — |
+| `motion` | ✓ (`axis=h/v range= speed=`) | — | — |
+| `speed N` | — (saw speed lives in `motion`) | ✓ ticks per half-tile step | ✓ same |
+| `ttl N` | — | ✓ ticks before despawn (default 64) | — |
+| `aim` | — | ✓ departure dir (default `up`) | — |
+
+All geometry is integer half-tiles ⇒ multiples of 8 px (ruling 10);
+sprite cells follow the same authoring rule (§4).
 
 ```ini
-# traps.ini — boss-grammar ini; types in the trap band 0xd8-0xdf
+# hostiles.ini — boss-grammar ini; types in the hostile band 0xd8-0xdf
 
 [spike_pit]
 type            0xd8
+kind            trap
 speed_anime     2
 damage          8 attack=24          # contact damage on Idle / Strike
 hitbox          0, 4, 4, 4           # half-tile units (boss convention)
@@ -91,6 +167,7 @@ attack          10
 
 [buzz_saw]
 type            0xd9
+kind            trap
 speed_anime     1
 damage          24 attack=24
 hitbox          1, 2, 2, 2
@@ -100,6 +177,7 @@ idle            8                    # the spin IS the idle seq
 
 [pop_up_spikes]
 type            0xda
+kind            trap
 speed_anime     2
 damage          0 attack=28          # harmless while retracted
 hitbox          0, 2, 4, 2
@@ -107,191 +185,285 @@ trigger         cycle=30             # periodic lunge: Strike = spikes out
 aims            1
 idle            2
 attack          4
+
+[dart]
+type            0xdb
+kind            bullet
+speed           1                    # ticks per half-tile step
+ttl             48                   # despawns mid-flight
+damage          16
+hitbox          0, 0, 1, 1           # 8x8 px
+aim             right                # map-authored departure dir
+aims            4                    # one idle frame set per direction
+idle            1
+
+[grunt]
+type            0xdc
+kind            monster
+speed           4                    # ticks per greedy chase step
+damage          16
+hitbox          0, 0, 2, 2           # 16x16 px footprint
+aims            2
+idle            4
 ```
 
-Loader (`src/trapdata.{h,cpp}`, ~200 lines; forked tokeniser, not the
-boss `Loader`):
+Loader (`src/hostiledata.{h,cpp}`, ~220 lines; forked tokeniser, not
+the boss `Loader`):
 
 ```cpp
-struct trapData_t
+struct hostileData_t
 {
     const char *name;               // section label, LOGE messages only
     uint8_t type;
+    uint8_t kind;                   // KIND_TRAP | KIND_BULLET | KIND_MONSTER
     int speed_anime;
     int damage, damage_attack;
-    hitbox_t hitbox;              // reuse existing struct
-    uint8_t trigger;              // NONE | PROXIMITY | CYCLE | STEP
-    uint8_t trigger_param;        // radius / period ticks
-    uint8_t motion_axis;          // NONE | H | V
+    hitbox_t hitbox;                // reuse existing struct; half-tile units
+    int speed;                      // bullet/monster: ticks per half-tile step
+    int16_t ttl;                    // bullet: despawn ticks
+    JoyAim aim;                     // bullet: map-authored departure dir
+    uint8_t trigger;                // trap: NONE | PROXIMITY | CYCLE | STEP
+    uint8_t trigger_param;          // radius / period ticks
+    uint8_t motion_axis;            // trap: NONE | H | V
     int16_t motion_range; uint8_t motion_speed;
     int aims;
     boss_seq_t idle, attack;      // reuse existing struct; base = cumulative frame offset
 };
-extern std::vector<trapData_t> g_trapData;
-const trapData_t *getTrapData(uint8_t type);
-int loadTrapData(const std::string &iniPath);   // missing file: LOGW, 0
-void freeTrapData();
+extern std::vector<hostileData_t> g_hostileData;
+const hostileData_t *getHostileData(uint8_t type);
+int loadHostileData(const std::string &iniPath);   // missing file: LOGW, 0
+void freeHostileData();
 ```
 
-Validation: `type` required and must fall in `ATTR_TRAPSPAWN_MIN..MAX`
+Validation: `type` required and must fall in `ATTR_HOSTILE_MIN..MAX`
+(new `#define`s `0xd8`/`0xdf`, avoiding legacy `ATTR_TRAP 0xeb`)
 (else LOGE + section dropped); **duplicate `type` across sections →
 LOGE naming both sections + lines, later row dropped**
 (maintainer-requested detection; a first-match lookup must never
-silently shadow a second declaration); `motion` + `trigger` mutex;
-boss-only keys (`score`, `hp`, `bullet`, ...) → LOGE + row dropped.
+silently shadow a second declaration); `kind` ∈ {trap, bullet,
+monster} (unknown → LOGE + drop); the per-kind key table above
+enforced (foreign keys, boss-only keys `score`, `hp`, `bullet`, ...
+→ LOGE + row dropped); `motion` + `trigger` mutex (trap); `hitbox`
+w/h ≥ 1 half-tile, positions/dimensions bounds-checked like the boss
+loader's sanity caps; missing file = LOGW + empty table, success.
 
-## 2. `CTrap : public ISprite` (`src/trap.{h,cpp}`, ~150 lines)
+## 2. `CHostile : public ISprite` (`src/hostile.{h,cpp}`, ~180 lines)
 
 `ISprite` is the abstract interface (`src/isprite.h:27`); `CActor`
-and `CBoss` are its existing concrete implementors; `CTrap` is a
+and `CBoss` are its existing concrete implementors; `CHostile` is a
 third peer implementing the same pure-virtual surface with its own
-half-tile members.
+half-tile members. One class, three kinds — the kind lives in
+`m_data->kind`, is never serialized, and is re-derived on load.
 
 ```cpp
-class CTrap : public ISprite
+class CHostile : public ISprite
 {
 public:
-    enum TrapState : uint8_t { Idle, Strike, Done, MAX_STATES = Done };
-    CTrap() = default;
-    CTrap(int16_t x, int16_t y, const trapData_t *data);
+    enum HostileState : uint8_t { Idle, Strike, Done, MAX_STATES = Done };
+    CHostile() = default;
+    CHostile(int16_t x, int16_t y, const hostileData_t *data);
     // ISprite: full override set. x/y/pos/type/setAim/getAim from own
     // members; getGranularFactor() = 2; isBoss() -> false;
-    // getTTL() -> NoTTL; distance() = CBoss formula (4 lines).
-    // canMove/move: own half-tile step + map-solid check copied from
-    // CBoss::isSolid pattern (map.at -> TileDef type lookup); traps
-    // only ever aim along their motion axis.
+    // getTTL(): bullet -> m_ttl, else NoTTL; distance() = CBoss
+    // formula (4 lines). canMove/move: own half-tile step + map-solid
+    // check copied from the CBoss::isSolid pattern (ground TileDef
+    // lookup only — no actor occupancy, §7 Q3); the canMove probe is
+    // the CBoss newly-covered-tile pattern (src/boss.cpp:285-310)
+    // with footprint = hitbox.
     void update(const uint32_t ticks, const CActor &player);
     bool isDone() const { return m_state == Done; }
     bool read(IFile &); bool write(IFile &);
-    const trapData_t *data() const { return m_data; }
+    const hostileData_t *data() const { return m_data; }
     int currentFrame() const;   // idle/attack seq base + aim*len + ptr
 private:
-    const trapData_t *m_data = nullptr;
-    int16_t m_x = 0, m_y = 0;   // half-tile
+    const hostileData_t *m_data = nullptr;
+    int16_t m_x = 0, m_y = 0;   // half-tile units (ruling 10)
     uint8_t m_aim = 0;
     int m_framePtr = 0;
-    TrapState m_state = Idle;
-    int8_t m_dir = 1;           // sweep direction
-    int16_t m_steps = 0;        // half-tiles traveled this sweep
-    uint16_t m_cool = 0;        // cycle countdown
+    HostileState m_state = Idle;
+    int8_t m_dir = 1;           // sweep direction (trap motion)
+    int16_t m_steps = 0;        // half-tiles traveled this sweep (trap)
+    uint16_t m_cool = 0;        // cycle countdown (trap)
+    int16_t m_ttl = 0;          // bullet remaining ticks (NoTTL = -1)
 };
 ```
 
-`update()` per tick (~50 lines, no AI, no pathfinding, no CPath
-member):
+`update()` per tick (~60 lines total, no AI member, no pathfinder,
+no CPath):
 
-- **animate** on `speed_anime` divisor; `Strike` seq wraps → `Idle`
-  and reload `m_cool`; `Idle` seq loops.
-- **motion** (if axis): every `motion_speed` ticks aim = `m_dir` along
-  axis; `canMove`/`move` or flip; flip at `motion_range`.
-- **trigger**: `PROXIMITY`: `distance(player) <= trigger_param` →
-  `Strike` (aim at player, lunge-style quadrant math); `CYCLE`:
-  `m_cool` expiry → `Strike` (periodic lunge, e.g. pop-up spikes);
-  `STEP` deferred (§7).
-- **contact**: rect-overlap of `m_data->hitbox` (at `m_x/m_y`,
-  half-tile units, same anchor convention) against the player's tile
-  → `addHealth(-(Strike ? damage_attack : damage))`; repeat hits
-  throttled by `S_PLAYER_HURT`. 0-damage traps inert. Damage fires
-  from the rect only — no per-frame JSON boxes yet (§7).
+- **all kinds — animate** on `speed_anime` divisor; `Strike` seq
+  wraps → `Idle` and reload `m_cool`; `Idle` seq loops.
+- **all kinds — contact**: rect-overlap of `m_data->hitbox` (at
+  `m_x/m_y`, half-tile units, same anchor convention) against the
+  player's tile → `addHealth(-(Strike ? damage_attack : damage))`;
+  repeat hits throttled by `S_PLAYER_HURT`. 0-damage hostiles
+  inert. Damage fires from the rect only — no per-frame JSON boxes
+  yet (§7).
+- **trap**: as v8 — motion sweep (every `motion_speed` ticks, aim =
+  `m_dir` along axis, `canMove`/`move` or flip, flip at
+  `motion_range`); `PROXIMITY`: `distance(player) <= trigger_param`
+  → `Strike` (lunge-style quadrant math); `CYCLE`: `m_cool` expiry
+  → `Strike` (periodic lunge, e.g. pop-up spikes); `STEP` deferred.
+- **bullet**: every `speed` ticks, step 1 half-tile along `m_aim`
+  (`canMove`/`move`); wall block or `m_ttl` expiry → `Done`
+  (despawn; `manageHostiles` swap-erases `Done` rows each pump —
+  expired-sentinel pattern, iterator hazard `src/game.cpp:2337`).
+  No trigger, no motion keys.
+- **monster**: every `speed` ticks, greedy axis-chase — dominant
+  tile-space axis first (`m_x/2` vs `player.x()`), other axis on
+  block, stay when both blocked (`handleBossPath` fallback pattern,
+  `src/game_ai.cpp:199-228`, minus the lunge guard: a hostile
+  parked on the player is dealing contact damage, which is the
+  point). `Done` never fires. The brain is open question Q1.
 
 ## 3. CGame integration (the only edits to existing files)
 
-1. **Boot** `src/engine_hw.cpp:236`: `loadTrapData(prefix +
-   "traps/traps.ini")` after `loadBossData`.
-2. **Spawn** `CGame::spawnMonsters` (`src/game.cpp:762+`): new
-   `RANGE(attr, ATTR_TRAPSPAWN_MIN, ATTR_TRAPSPAWN_MAX)` branch (new
-   `#define`s `0xd8`/`0xdf`, avoiding legacy `ATTR_TRAP 0xeb`) →
-   `getTrapData(attr)` → `m_traps.emplace_back(tile*2...)`; unknown →
-   LOGW + ignored; attr consumed; `m_traps.clear()` beside the others
-   (`:741-744`). Member `std::vector<CTrap> m_traps` + `traps()` /
-   `getTraps()` accessors per repo test convention.
-3. **Pump**: `manageTraps(ticks)` (`src/game_ai.cpp`, next to
-   `manageBosses`) → per trap `update()`; called at the pump
-   (`src/gamemixin.cpp:1529`).
-4. **Render**: new `drawTraps()` per renderer (`gamemixin` +
-   `engine_hw`), modeled on each renderer's `drawBossses` body minus
-   hp-bar/mirroring/sheet branches: single trap `CFrameSet`, 8-px
-   anchor rect, skip `isDone()`. Two small copies — existing
-   double-render convention.
-5. **Save/load** `CGame::read/write`: new trap block after bosses.
-   Record: `type u8 | x i16 | y i16 | framePtr u16 | state u8 | aim u8
-   | dir i8 | steps i16 | cool u16` = **13 bytes**; `read` re-derives
-   `m_data` via `getTrapData(type)` (fail → LOGE + reject, same join
-   as `src/boss.cpp:483`), bounds-checked (`dir ∈ {±1}`, `steps ≤
-   range`, `state < MAX_STATES`); `MIN_TRAP_RECORD = 13` beside
-   `MIN_BOSS_RECORD` (`src/game.cpp:64-66`). **Same commit:
-   `ENGINE_VERSION` bump (`src/game.cpp:60`) + `EXPECTED_VERSION`
-   mirror (`tests/t_game.cpp`)**; previous version still loads (no
-   trap block), version-gated per existing pattern; no back-compat
-   removal (AGENTS.md).
+1. **Boot** (`src/engine_hw.cpp:240` area): `loadHostileData(prefix
+   + "hostiles/hostiles.ini")` after `loadBossData`.
+2. **Spawn** `CGame::spawnMonsters` (`src/game.cpp:862+` attr
+   scan): new `RANGE(attr, ATTR_HOSTILE_MIN, ATTR_HOSTILE_MAX)`
+   branch → `getHostileData(attr)` →
+   `m_hostiles.emplace_back(pos.x * 2, pos.y * 2, data)` (map cell
+   → half-tile origin, boss-branch pattern `src/game.cpp:881-884`);
+   unknown type → LOGW + ignored; attr consumed (cell stripped to
+   ground, boss-branch pattern); `m_hostiles.clear()` beside the
+   others (`src/game.cpp:838-841`). Member
+   `std::vector<CHostile> m_hostiles` + `hostiles()` accessor per
+   repo test convention.
+3. **Pump**: `manageHostiles(ticks)` (`src/game_ai.cpp`, next to
+   `manageBosses` :437) → per hostile `update()`, `Done` rows
+   swap-erased; called at the pump beside `manageBosses`
+   (`src/gamemixin.cpp:424`).
+4. **Render**: new `drawHostiles()` per renderer (`engine_hw.cpp`
+   + `engine_sw.cpp`, beside each `drawBossses` :1313 / :1151),
+   modeled on each body minus hp-bar/mirroring/walkbox/telegraph
+   branches: one tile from `m_hostileSheet`, 8-px anchor rect
+   (hitbox-derived; `planBossDraw` math copied, not shared — ruling
+   1), skip `isDone()`. Two small copies — existing double-render
+   convention.
+5. **Save/load** `CGame::read/write`: new hostile block after
+   bosses. Uniform record across kinds: `type u8 | framePtr u16 | x
+   i16 | y i16 | state u8 | aim u8 | dir i8 | steps i16 | cool u16
+   | ttl i16` = **16 bytes**; `kind` is re-derived via
+   `getHostileData(type)` (never serialized — the join fails → LOGE
+   + reject, same as `CBoss::read` `src/boss.cpp:750-756`); bullet
+   `ttl` is the only kind-specific live field (trap/monster store
+   0). Bound checks per the `CBoss::read` pattern (`src/boss.cpp:704-812`):
+   `framePtr` within seq length, `x/y` ≤ map·2, `state <
+   MAX_STATES`, `aim < TOTAL_AIMS` (`AIM_NONE` legal, boss
+   precedent), `dir ∈ {±1}`, `|steps| ≤ range`, `ttl ≥ 0`.
+   `MIN_HOSTILE_RECORD = 16` beside `MIN_BOSS_RECORD`
+   (`src/game.cpp:88`) + `countWithinBudget` gate (boss pattern
+   `src/game.cpp:1731-1736`). **Same commit: `ENGINE_VERSION` bump
+   (`src/game.cpp:82`, `0x0201000b` → next free) + `EXPECTED_VERSION`
+   mirror (`tests/t_game.cpp:52`)**; previous version still loads
+   (no hostile block), version-gated per existing pattern; no
+   back-compat removal (AGENTS.md).
 
 ## 4. Assets
 
-**One** new trap sheet: manifest entry + `m_trapSheet` in both
+**One** new hostile sheet: manifest entry + `m_hostileSheet` in both
 renderers, loaded like sheets 0-2 (`engine_hw.cpp` boot,
-`ASSET_SHEET*` pattern). `trapData_t` frame bases are assigned at load
-per section (cumulative frame counts within the trap sheet) — the ini
-lists only frame counts, so trap art order on the sheet is a loader
-detail, not an authoring burden. Sheet membership is then implicit in
-the frame-id range — same trick bosses use to share one physical
-strip across sheets 0-2 (`docs/spec/bosses/bosses.ini:15`). Deferred
-alternative: reuse an existing sheet index if the artist packs traps
-onto sheets 0-2.
+`ASSET_SHEET*` pattern). `hostileData_t` frame bases are assigned at
+load per section (cumulative frame counts within the sheet) — the
+ini lists only frame counts, so hostile art order on the sheet is a
+loader detail, not an authoring burden. **Authoring rule (ruling
+10): sheet cells are multiples of 8 px** (8/16/24/32 — the varying
+sizes of ruling 9 live here and in `hitbox`). Sheet membership is
+then implicit in the frame-id range — same trick bosses use to share
+one physical strip across sheets 0-2 (`docs/spec/bosses/bosses.ini`).
+Deferred alternative: reuse an existing sheet index if the artist
+packs hostiles onto sheets 0-2.
 
 ## 5. Rollout
 
-1. `trapdata` + band `#define`s + tests. Nothing queries it — no
-   behavior change.
-2. `CTrap` + spawn + `manageTraps` + `PROXIMITY` + contact damage +
-   `drawTraps` + save/load + version bump. First playable spike pit.
-3. Saw `motion`; `CYCLE` trigger (`pop_up_spikes`).
+1. `hostiledata` + band `#define`s + tests. Nothing queries it — no
+   behavior change. (Phases 1–2 are trap-only: unblocked regardless
+   of the §7 rulings.)
+2. `CHostile` + spawn + `manageHostiles` + **trap kind** + contact
+   damage + `drawHostiles` + save/load + version bump. First
+   playable spike pit.
+3. **bullet kind**: flight + `ttl` + wall despawn + `Done` sweep
+   (the map-authored `aim` key makes it testable without a firing
+   source; Q2 owns the firing mechanism).
+4. **monster kind**: greedy chase — lands when Q1 is ruled (the
+   machinery is the boss fallback pattern; a parametric-only ruling
+   shrinks this phase to `motion`-key reuse).
 
 ## 6. Tests & docs
 
-- `tests/unit/t_trapdata.cpp`: fixture ini — values, band validation,
-  duplicate-`type`-key drop (two sections, same type), rejected keys
-  (`bullet`, `score`, ...), `motion`+`trigger` mutex, missing file =
-  empty + success.
-- `tests/unit/t_trap.cpp`: proximity → `Strike` → wrap → `Idle`; saw
-  trace (flip at range, flip at wall); `CYCLE` period → `Strike`;
-  contact damage only when rects overlap, 0-damage inert; record
-  round-trip mid-sweep.
-- `tests/t_game.cpp`: save+load with a live trap; `EXPECTED_VERSION`
-  mirror; old-version save loads.
-- Spec `docs/spec/gamespec/trap-content.md` + compliance mirror
-  (SHA256 checkpoint per docs rules).
+- `tests/unit/t_hostiledata.cpp`: fixture ini — values, band
+  validation, duplicate-`type`-key drop (two sections, same type),
+  `kind` parse + default (`trap`), per-kind key rejection (foreign
+  keys, boss-only keys `bullet`, `score`, ...), `motion`+`trigger`
+  mutex, missing file = empty + success.
+- `tests/unit/t_hostile.cpp`: trap — proximity → `Strike` → wrap →
+  `Idle`; saw trace (flip at range, flip at wall); `CYCLE` period →
+  `Strike`; contact damage only when rects overlap, 0-damage inert.
+  bullet — half-tile straight steps at `speed` cadence; wall →
+  `Done`; `ttl` expiry → `Done`; contact. monster — greedy step
+  toward player (dominant axis, blocked fallback), stay at wall;
+  contact. Record round-trip mid-sweep / mid-flight.
+- Suite registration: `add_test_suite(t_hostiledata ...)` /
+  `add_test_suite(t_hostile ...)` in `tests/CMakeLists.txt`; CI
+  needs no edit (plain `ctest`, `.github/workflows/linux-tests.yml`).
+  `python bin/refresh.py` after adding `src/` files.
+- `tests/t_game.cpp`: save+load with live hostiles (one per kind);
+  `EXPECTED_VERSION` mirror; old-version save loads.
+- Trace goldens do not move until authored content uses the band
+  (nothing does yet — determinism_harness H1 goldens stay valid).
+- Spec `docs/spec/hostiles/` (ini sample + README) indexed from
+  `docs/spec/README.md` + compliance mirror (SHA256 checkpoint per
+  docs rules — flip only after build + ctest, never before).
 
-## 7. Deferred (each needs its own decision, not this plan)
+## 7. Deferred & open questions (rulings needed; phases 1–2 do not wait)
 
+- **Q1 — monster-kind brain.** Proposed: greedy axis-chase (§2, no
+  `CPath`). v4's "never pathfind" was a *trap* ruling; whether it
+  extends to monsters is unruled. Alternatives: parametric-only
+  (reuse `motion` keys), or boss-style path algos (`CPath` member —
+  heaviest, contradicts ruling 6 as written).
+- **Q2 — bullet source.** Proposed initial: map-authored only (the
+  `aim` key), which keeps phase 3 standalone. The dart-hole case (v8
+  §7): a `fire`-style key on trap kinds emitting bullet-kind
+  hostiles toward the player — decide the mechanism when an author
+  needs it. Existing boss/tile bullet machinery (`spawnBullet` /
+  `bulletSpec_t`) is untouched either way (ruling 12); convergence
+  is a later, separate decision.
+- **Q3 — occupancy.** Proposed: hostiles block nothing and appear in
+  no occupancy query (contact-damage model, like bosses today;
+  `canMove` checks ground solidity only). Monster-kind walking
+  through monsters/player may want `findMonsterAt` in the solid
+  check later; v8 already deferred trap blocking.
+- **Q4 — monster hp/score.** Proposed: none in the initial cut
+  (ruling 3, family-wide). Destructible hostiles need hp + blast
+  interaction (v8 §7) — own decision when needed.
 - Per-frame JSON hitboxes for strike reach (contact stays main-rect
-  until an authored trap needs more — then reuse `getHitboxes` keying
-  with a trap sheet offset).
-- Destructible traps (hp + blast interaction; note: **no score** per
-  ruling even then).
+  until an authored hostile needs more — then reuse `getHitboxes`
+  keying with a hostile sheet offset).
 - `STEP` trigger (player inside MAIN rect — 3 lines from contact
   check; ship when needed).
-- Projectile traps (dart holes): no `bullet` key per ruling. When an
-  author needs one, decide the mechanism then — reuse the shared
-  `spawnBullet` (`src/game_ai.cpp:96-121`) with a trap-side
-  `bulletSpec_t` member (bosses route the same POD through
-  `skill BULLET` slots; traps need no skill-slot machinery).
-- Second trap sheet → sheet index in ini + renderer branch.
-- More trap types than 8 → peg another attr band (maintainer-approved
-  path; the trap loader band-checks against the widened range, and
-  any pegged band must stay disjoint from the boss band and every
-  other attr consumer).
-- Traps blocking player movement (contact model today, like bosses).
+- Second hostile sheet → sheet index in ini + renderer branch.
+- More hostile types than 8 → peg another attr band (maintainer-
+  approved path; the loader band-checks against the widened range,
+  and any pegged band must stay disjoint from the boss band and
+  every other attr consumer).
 - Aims-3 mirroring.
 
 ## 8. Skipped on purpose
 
 - Any `CBoss` change (maintainer ruling); shared helpers/views/
-  extraction — the copied patterns are a handful of lines each.
-- `CActor`-derived movement/AI reuse — `CActor` is a sibling class of
-  `CBoss`, not a base; its full-tile pathfinding movement is the
-  wrong model for traps (v6 wording error, corrected).
+  extraction — `Engine::planBossDraw` stays `CBoss`-typed; the
+  copied patterns are a handful of lines each.
+- `CActor`-derived movement/AI reuse — `CActor` is a sibling class
+  of `CBoss`, not a base; its full-tile pathfinding movement and
+  16-px-quantized px anchor (`m_px = m_x << 4`, `src/actor.h:268`)
+  are the wrong model for 8-px-grid hostiles (v6 wording error,
+  corrected).
+- Replacing existing `CActor` monsters/bullets — compat (ruling 12,
+  AGENTS.md).
 - Tile-sized hazards — `CActor` territory.
-- Pathfinding — ruling; motion is parametric only.
-- Score, hp bars, name details — ruled out.
-- `bullet` / `skill` keys in traps.ini — ruled out (v8); projectiles
-  deferred (§7).
+- Pathfinding — ruling (trap kind); monster-kind brain per Q1.
+- Score, hp bars, name details — ruled out (monster hp per Q4).
+- Sub-half-tile motion interpolation — ruling 11; presentation-only
+  transit stays in `CActor`'s P3 domain.

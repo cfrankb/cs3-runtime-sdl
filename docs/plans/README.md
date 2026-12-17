@@ -351,12 +351,20 @@ ARCHIVED 2026-12-15, now at archive/test-coverage-todo.md — Tiers 1–7 all
 complete; live state tracking belongs to the compliance docs (#9 shares this move).
 
 ## 27. `traps-ini-plan.md`
-- blob `4cb5eebcd3ca` @ HEAD `1986a69` (2026-12-15 snapshot)
-PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
-- Verified zero implementation: no `src/trap.{h,cpp}`, no `trapdata`, no
-  `ATTR_TRAPSPAWN`, no `traps.ini`, no `tests/unit/t_trap*.cpp`, no
-  `docs/spec/traps/`.
-- **Action:** go/no-go decision.
+- blob `3f8411a2f1bb` @ HEAD `b6ee0e9` (2026-12-16 snapshot, v9 scope
+  enlargement)
+Reopened 2026-12-16: scope enlarged traps → **hostiles** — a family
+covering bullet | trap | monster kinds (`kind` key in `hostiles.ini`),
+one ini/sheet/class; all geometry integer half-tiles (multiples of
+8 px, `TILE_SIZE=16`), motion in half-tile increments (`CBoss::move`
+pattern). v8's projectile deferral superseded; firing mechanism,
+monster brain, occupancy and monster hp stay open (plan §7 Q1–Q4).
+Filename keeps its traps-ini heritage.
+- Re-verified zero implementation 2026-12-16: no `src/hostile*`, no
+  `src/trap*`, no `ATTR_HOSTILE`/`ATTR_TRAPSPAWN`, no `hostiles.ini`,
+  no `tests/unit/t_hostile*`, no `docs/spec/hostiles/`.
+- **Action:** go/no-go on v9 scope. Phases 1–2 (loader + trap kind)
+  are unblocked; phases 3–4 await the Q1/Q2 rulings.
 
 ## Decision queue (everything blocked on maintainer)
 
@@ -384,7 +392,8 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
    design calls (C1 pre-drop telegraph, boulder-slam shake, `drawKeys()`
    pulse) + `glibc-debug` install for the valgrind pass — gates
    #12/#14/#15 cluster.
-10. traps-ini go/no-go — gates #27.
+10. hostiles v9 go/no-go + plan §7 Q1–Q4 rulings (monster brain,
+    bullet source, occupancy, monster hp) — gates #27.
 11. FX_TARGET_MARK reuse vs new telegraph art — gates #25.
 12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by
     the plan's DEPRECATED ruling 2026-12-15 (both gated P4/P5, which
