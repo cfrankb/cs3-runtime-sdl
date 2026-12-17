@@ -301,6 +301,12 @@ struct bossData_t
                           // margin quads, derived once by loadBossData
     int walkQuadCount = 0;
     bool showWalkbox = false; // bosses.ini draw_walkbox debug overlay
+    // bosses.ini hide_corps: true (default) fades the boss out after the
+    // death animation (legacy behavior); false parks a Corpse on the last
+    // death frame, still drawn. Zero-length death seqs always fade (no
+    // frame to park on). Static ini data, never serialized -> no
+    // ENGINE_VERSION bump.
+    bool hide_corps = true;
     // draw/hit anchor: the declared hitbox line, or — walkbox-only case
     // (no primary hitbox) — the static walkbox line itself, so the anchor
     // stays at one position in every frame (plan arachine-hurtbox §4)

@@ -1024,3 +1024,111 @@ bool test_boss_anchor_shift()
     g_hitboxCount = savedCount;
     return ok;
 }
+
+/*
+ * hide_corps: false parks a Corpse on the last death frame (still drawn,
+ * done for level completion); the default true fades to Hidden as before;
+ * a zero-length death seq always fades (no frame to park on). Also pins
+ * the idle frame-loop wrap the Death-branch refactor touched.
+ */
+bool test_boss_corps()
+{
+    bossData_t d{};
+    d.name = "corps";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 1;
+    d.idle.lenght = 2;
+    d.death.base = 8;
+    d.death.lenght = 3;
+    d.hide_corps = false;
+
+    CBoss boss(20, 20, &d);
+    if (!boss.sustainDamage(boss.hp()))
+    {
+        LOGE("corps: lethal hit did not report justDied");
+        return false;
+    }
+    if (boss.state() != CBoss::BossState::Death || boss.currentFrame() != d.death.base)
+    {
+        LOGE("corps: expected Death on frame %d; got state %d frame %d", d.death.base,
+             static_cast<int>(boss.state()), boss.currentFrame());
+        return false;
+    }
+
+    // 3-frame death seq: two ticks advance, the third parks on the last
+    // frame as a Corpse
+    boss.animate();
+    boss.animate();
+    if (boss.state() != CBoss::BossState::Death)
+    {
+        LOGE("corps: death animation ended too early");
+        return false;
+    }
+    const int parked = d.death.base + d.death.lenght - 1;
+    boss.animate();
+    if (boss.state() != CBoss::BossState::Corpse || boss.currentFrame() != parked)
+    {
+        LOGE("corps: expected Corpse on frame %d; got state %d frame %d", parked,
+             static_cast<int>(boss.state()), boss.currentFrame());
+        return false;
+    }
+
+    // the corpse holds: further animate ticks and damage are no-ops
+    boss.animate();
+    boss.animate();
+    if (boss.state() != CBoss::BossState::Corpse || boss.currentFrame() != parked)
+    {
+        LOGE("corps: corpse moved after parking");
+        return false;
+    }
+    if (boss.sustainDamage(1) || boss.hp() != 0)
+    {
+        LOGE("corps: corpse took damage");
+        return false;
+    }
+    // done for level completion, but still drawn
+    if (!boss.isDone() || boss.isHidden())
+    {
+        LOGE("corps: corpse must be isDone() and not isHidden()");
+        return false;
+    }
+
+    // default hide_corps true: the legacy fade
+    bossData_t dt = d;
+    dt.hide_corps = true;
+    CBoss fade(20, 20, &dt);
+    fade.sustainDamage(fade.hp());
+    fade.animate();
+    fade.animate();
+    fade.animate();
+    if (fade.state() != CBoss::BossState::Hidden || !fade.isDone() || !fade.isHidden())
+    {
+        LOGE("corps: default must fade to Hidden");
+        return false;
+    }
+
+    // zero-length death seq: no frame to park on, always fades
+    bossData_t dz = d;
+    dz.death.lenght = 0;
+    CBoss silent(20, 20, &dz);
+    silent.sustainDamage(silent.hp());
+    if (silent.state() != CBoss::BossState::Hidden)
+    {
+        LOGE("corps: zero-length death seq must fade to Hidden");
+        return false;
+    }
+
+    // regression pin: non-death loops still wrap (idle 2 frames, Patrol)
+    CBoss pacer(20, 20, &d);
+    pacer.animate(); // frame 1
+    pacer.animate(); // frame 2 -> wraps to 0
+    if (pacer.state() != CBoss::BossState::Patrol || pacer.currentFrame() != d.idle.base)
+    {
+        LOGE("corps: patrol loop did not wrap");
+        return false;
+    }
+
+    return true;
+}

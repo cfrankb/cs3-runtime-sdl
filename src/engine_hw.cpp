@@ -1327,8 +1327,8 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
     for (size_t bi = 0; bi < bosses.size(); ++bi)
     {
         const CBoss &boss = bosses[bi];
-        // don't draw completed bosses
-        if (boss.isDone())
+        // don't draw hidden bosses (Corpses stay drawn: hide_corps false)
+        if (boss.isHidden())
             continue;
 
         TileSet *tileset = nullptr;

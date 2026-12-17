@@ -457,7 +457,8 @@ void CGame::manageBosses(const uint32_t ticks)
                 m_pendingFx[k].glowCaster != static_cast<int16_t>(bi))
                 continue;
             const bool out = boss.state() == CBoss::BossState::Hidden ||
-                             boss.state() == CBoss::BossState::Death;
+                             boss.state() == CBoss::BossState::Death ||
+                             boss.state() == CBoss::BossState::Corpse;
             pendingFx_t &tell = m_pendingFx[k];
             if (!out && tell.ticks > 0)
                 break; // current phase still running
@@ -491,8 +492,9 @@ void CGame::manageBosses(const uint32_t ticks)
         if (speed_anime == 0 || (ticks % speed_anime) == 0)
             boss.animate();
 
-        // ignore dead bosses
-        if (boss.state() == CBoss::BossState::Death)
+        // ignore dead bosses (Corpse: parked, animate() no-ops on it)
+        if (boss.state() == CBoss::BossState::Death ||
+            boss.state() == CBoss::BossState::Corpse)
             continue;
 
         // SPECIAL1 lunge telegraph plan S2: a pending tell belongs to the

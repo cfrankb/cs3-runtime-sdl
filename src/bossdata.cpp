@@ -686,6 +686,10 @@ namespace
             // Engine::planBossDraw); loaded-only, never serialized
             std::string dwb = get("draw_walkbox");
             d.showWalkbox = (dwb == "true" || dwb == "1");
+            // corpse behavior after the death animation: absent key keeps
+            // the legacy fade; "false"/"0" parks a Corpse instead
+            const std::string hc = get("hide_corps");
+            d.hide_corps = !(hc == "false" || hc == "0");
             d.color_hp = resolveColor(get("color_hp"));
             d.color_name = resolveColor(get("color_name"));
             d.aims = toInt(get("aims"), "aims");
@@ -1179,7 +1183,7 @@ namespace
                     item == "hurt_sound" || item == "death_sound" ||
                     item == "is_goal" || item == "distance_marker" ||
                     item == "show_details" || item == "draw_walkbox" ||
-                    item == "aims" || item == "mirror")
+                    item == "hide_corps" || item == "aims" || item == "mirror")
                 {
                     if (e.size() < 2)
                     {

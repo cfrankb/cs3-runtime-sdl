@@ -26,3 +26,4 @@ bool test_boss_park_guard();
 bool test_boss_frame_walkbox();
 bool test_boss_frame_anchor();
 bool test_boss_anchor_shift();
+bool test_boss_corps();

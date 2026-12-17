@@ -54,7 +54,11 @@ public:
         Hurt,
         Death,
         Hidden,
-        MAX_STATES = Hidden
+        // bosses.ini hide_corps false: the death animation finished but the
+        // corpse stays drawn on the last death frame instead of fading.
+        // Appended after Hidden: old saves (state <= Hidden) load unchanged.
+        Corpse,
+        MAX_STATES = Corpse
     };
     // BUG-C6: the 3-arg ctor derefs data (speed/maxHp/solidCheck); callers
     // must pass a live getBossData() entry. Default construction only exists
@@ -86,8 +90,11 @@ public:
     // `phase switch at` thresholds (descending); 1 when none declared
     int phase() const;
     bool sustainDamage(const int lostHP);
+    // renderers skip on isHidden(): a Corpse boss is still drawn
     bool isHidden() const { return m_state == Hidden; }
-    bool isDone() const { return m_state == Hidden; }
+    // level-completion predicate: Hidden OR Corpse both count done, the
+    // Corpse is entered on the exact tick the legacy Hidden fade did
+    bool isDone() const { return m_state == Hidden || m_state == Corpse; }
     bool isGoal() const { return m_bossData->is_goal; }
     Pos worldPos() const
     {

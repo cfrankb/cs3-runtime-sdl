@@ -953,3 +953,47 @@ bool test_bossdata_walkbox()
     freeBossData();
     return ok;
 }
+
+// hide_corps (bosses.ini): absent key keeps the legacy fade (true);
+// "false"/"0" parks a corpse (false); "true" is explicit.
+bool test_bossdata_hide_corps()
+{
+    namespace fs = std::filesystem;
+    const std::string dir = "tests/out/bd_corps";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    {
+        std::ofstream out(dir + "/bosses.ini");
+        out << "[HcDefault]\ntype 30\nhp 5\nhitbox 6, 4, 6, 8\n"
+            << "[HcFalse]\ntype 31\nhp 5\nhide_corps false\nhitbox 6, 4, 6, 8\n"
+            << "[HcZero]\ntype 32\nhp 5\nhide_corps 0\nhitbox 6, 4, 6, 8\n"
+            << "[HcTrue]\ntype 33\nhp 5\nhide_corps true\nhitbox 6, 4, 6, 8\n";
+    }
+
+    freeBossData();
+    if (loadBossData(dir, dir) != 0)
+    {
+        LOGE("hide_corps: fixture load failed");
+        return false;
+    }
+
+    bool ok = true;
+    auto check = [&ok](int type, bool want, const char *what)
+    {
+        const bossData_t *b = getBossData(type);
+        if (!b || b->hide_corps != want)
+        {
+            LOGE("hide_corps: %s hide_corps=%d want %d", what, b ? b->hide_corps : -1,
+                 want);
+            ok = false;
+        }
+    };
+    check(30, true, "absent key");
+    check(31, false, "'false'");
+    check(32, false, "'0'");
+    check(33, true, "'true'");
+
+    freeBossData();
+    return ok;
+}

@@ -394,6 +394,9 @@ const boss_seq_t *CBoss::getCurrentSeq() const
     case BossState::Death:
         return &m_bossData->death;
 
+    case BossState::Corpse:
+        return &m_bossData->death; // parked on the last death frame
+
     default:
         return nullptr;
     }
@@ -401,6 +404,9 @@ const boss_seq_t *CBoss::getCurrentSeq() const
 
 void CBoss::animate()
 {
+    if (m_state == BossState::Corpse)
+        return; // corpse: hold the last death frame forever
+
     const boss_seq_t *seq = getCurrentSeq();
     if (seq == nullptr)
     {
@@ -426,7 +432,18 @@ void CBoss::animate()
         else if (m_state == BossState::Attack)
             m_state = BossState::Chase;
         else if (m_state == BossState::Death)
-            m_state = BossState::Hidden;
+        {
+            if (m_bossData->hide_corps)
+            {
+                m_state = BossState::Hidden;
+            }
+            else
+            {
+                // hide_corps false: park on the last death frame as a corpse
+                m_framePtr = maxFrames - 1;
+                m_state = BossState::Corpse;
+            }
+        }
     }
 }
 
@@ -609,12 +626,12 @@ int CBoss::phase() const
 bool CBoss::sustainDamage(const int lostHP)
 {
     // Dead-boss gate (bug report 2026-12-13: post-death barrel blast must not
-    // retrigger the hurt/death animation): a boss already dying (Death) or
-    // faded out (Hidden with 0 hp) is immune — no state change, no pain or
-    // death voice, no justDied payout for the callers. Alive-Hidden bosses
-    // keep taking blast damage (maintainer ruling 2026-11-18, t_game_ai
-    // "hidden boss blast").
-    if (m_state == Death || (m_state == Hidden && m_hp == 0))
+    // retrigger the hurt/death animation): a boss already dying (Death),
+    // parked as a corpse (Corpse) or faded out (Hidden with 0 hp) is immune —
+    // no state change, no pain or death voice, no justDied payout for the
+    // callers. Alive-Hidden bosses keep taking blast damage (maintainer
+    // ruling 2026-11-18, t_game_ai "hidden boss blast").
+    if (m_state == Death || m_state == Corpse || (m_state == Hidden && m_hp == 0))
         return false;
     bool justDied = false;
     m_hp = std::max(m_hp - std::max(lostHP, 0), 0); // a negative lostHP must not heal past maxHp (audit 332)
