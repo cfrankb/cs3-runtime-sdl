@@ -1327,7 +1327,7 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
     for (size_t bi = 0; bi < bosses.size(); ++bi)
     {
         const CBoss &boss = bosses[bi];
-        // don't draw hidden bosses (Corpses stay drawn: hide_corps false)
+        // don't draw hidden bosses (Corpses stay drawn: show_corps)
         if (boss.isHidden())
             continue;
 

@@ -1,18 +1,23 @@
 # Adding a bosses.ini key
 
 Recurring ritual for a new per-boss scalar key in `data/bosses/bosses.ini`
-(e.g. `hide_corps`, `draw_walkbox`, `distance_marker`). Reference
-implementation: `hide_corps` (2026-12-16).
+(e.g. `show_corps`, `draw_walkbox`, `distance_marker`). Reference
+implementation: `show_corps` (2026-12-16).
+
+**Check the real `data/bosses/bosses.ini` FIRST** — it is the shipped
+artifact (untracked, private asset repo) and may already carry the key.
+`show_corps true` sat in the Beholder/Arachine rows while the first
+implementation parsed a differently-named `hide_corps`: the data loaded
+with `Warning: unknown field` and the feature did nothing. The code's key
+name must match the data's, not the other way round.
 
 1. **Field**: add to `bossData_t` in `src/bossdata.h` with an in-class
    default matching the legacy behavior when the key is absent. Comment the
    semantics + "static ini data, never serialized" when it is load-only.
 2. **Parse**: in `BossAccum::build()` (`src/bossdata.cpp`), read via
-   `get("key")` next to the sibling bools. Bool convention here is
-   opt-in (`== "true" || == "1"`) or opt-out (`!(v == "false" || v == "0")`
-   for default-true keys) — pick whichever keeps the absent-key default,
-   and warn (`LOGW`) on garbage only when a wrong value would be silently
-   dangerous.
+   `get("key")` next to the sibling bools. The ini bool convention is
+   opt-in (`== "true" || == "1"`, absent = false/legacy); warn (`LOGW`) on
+   garbage only when a wrong value would be silently dangerous.
 3. **Parser**: add the key to the scalar-key `if`-chain in the ini line
    tokenizer (`src/bossdata.cpp`, `item == "..." || ...`) or unknown-field
    warnings will fire and the value never lands.
@@ -27,7 +32,7 @@ implementation: `hide_corps` (2026-12-16).
    `CActor`/`CMap`/`CLayer`/`CBoss` *member* change does — see AGENTS.md.
 6. **Tests**: ini parse fixture in `tests/unit/t_bossdata.cpp` (walkbox
    pattern: `tests/out/<dir>` + `loadBossData(dir, dir)` + `freeBossData()`)
-   covering absent/false/true tokens; behavior test in `tests/unit/t_boss.cpp`
+   covering absent/true/1/false tokens; behavior test in `tests/unit/t_boss.cpp`
    with a manual `bossData_t` (no asset repo needed). Register both in
    `tests/CMakeLists.txt` (list + generated main table) and the unit
    headers.

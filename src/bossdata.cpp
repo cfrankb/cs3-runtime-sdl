@@ -687,9 +687,9 @@ namespace
             std::string dwb = get("draw_walkbox");
             d.showWalkbox = (dwb == "true" || dwb == "1");
             // corpse behavior after the death animation: absent key keeps
-            // the legacy fade; "false"/"0" parks a Corpse instead
-            const std::string hc = get("hide_corps");
-            d.hide_corps = !(hc == "false" || hc == "0");
+            // the legacy fade; "true"/"1" parks a Corpse instead
+            const std::string sc = get("show_corps");
+            d.show_corps = (sc == "true" || sc == "1");
             d.color_hp = resolveColor(get("color_hp"));
             d.color_name = resolveColor(get("color_name"));
             d.aims = toInt(get("aims"), "aims");
@@ -1183,7 +1183,7 @@ namespace
                     item == "hurt_sound" || item == "death_sound" ||
                     item == "is_goal" || item == "distance_marker" ||
                     item == "show_details" || item == "draw_walkbox" ||
-                    item == "hide_corps" || item == "aims" || item == "mirror")
+                    item == "show_corps" || item == "aims" || item == "mirror")
                 {
                     if (e.size() < 2)
                     {

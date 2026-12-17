@@ -1167,7 +1167,7 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
     for (size_t bi = 0; bi < bosses.size(); ++bi)
     {
         const CBoss &boss = bosses[bi];
-        // don't process hidden bosses (Corpses stay drawn: hide_corps false)
+        // don't process hidden bosses (Corpses stay drawn: show_corps)
         if (boss.isHidden())
             continue;
 

@@ -1026,8 +1026,8 @@ bool test_boss_anchor_shift()
 }
 
 /*
- * hide_corps: false parks a Corpse on the last death frame (still drawn,
- * done for level completion); the default true fades to Hidden as before;
+ * show_corps: true parks a Corpse on the last death frame (still drawn,
+ * done for level completion); the default false fades to Hidden as before;
  * a zero-length death seq always fades (no frame to park on). Also pins
  * the idle frame-loop wrap the Death-branch refactor touched.
  */
@@ -1042,7 +1042,7 @@ bool test_boss_corps()
     d.idle.lenght = 2;
     d.death.base = 8;
     d.death.lenght = 3;
-    d.hide_corps = false;
+    d.show_corps = true;
 
     CBoss boss(20, 20, &d);
     if (!boss.sustainDamage(boss.hp()))
@@ -1095,9 +1095,9 @@ bool test_boss_corps()
         return false;
     }
 
-    // default hide_corps true: the legacy fade
+    // show_corps absent (default): the legacy fade
     bossData_t dt = d;
-    dt.hide_corps = true;
+    dt.show_corps = false;
     CBoss fade(20, 20, &dt);
     fade.sustainDamage(fade.hp());
     fade.animate();
@@ -1127,6 +1127,31 @@ bool test_boss_corps()
     if (pacer.state() != CBoss::BossState::Patrol || pacer.currentFrame() != d.idle.base)
     {
         LOGE("corps: patrol loop did not wrap");
+        return false;
+    }
+
+    // Beholder shape (real bosses.ini 0xb3): aims 4, 5-frame death seq —
+    // the parked frame must stay inside the aim's own death block
+    bossData_t db{};
+    db.name = "beh";
+    db.type = 0;
+    db.hp = 2;
+    db.speed = 1;
+    db.aims = 4;
+    db.death.base = 10;
+    db.death.lenght = 5;
+    db.show_corps = true;
+    CBoss beh(20, 20, &db);
+    beh.setAim(AIM_LEFT); // aimSlot: AIM_LEFT % 4
+    beh.sustainDamage(beh.hp());
+    for (int i = 0; i < db.death.lenght; ++i)
+        beh.animate();
+    const int want = db.death.base + db.death.lenght * (static_cast<int>(AIM_LEFT) % 4) +
+                     db.death.lenght - 1;
+    if (beh.state() != CBoss::BossState::Corpse || beh.currentFrame() != want)
+    {
+        LOGE("corps: Beholder shape expected Corpse on frame %d; got state %d frame %d",
+             want, static_cast<int>(beh.state()), beh.currentFrame());
         return false;
     }
 

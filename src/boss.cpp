@@ -433,15 +433,15 @@ void CBoss::animate()
             m_state = BossState::Chase;
         else if (m_state == BossState::Death)
         {
-            if (m_bossData->hide_corps)
+            if (m_bossData->show_corps)
             {
-                m_state = BossState::Hidden;
+                // show_corps: park on the last death frame as a corpse
+                m_framePtr = maxFrames - 1;
+                m_state = BossState::Corpse;
             }
             else
             {
-                // hide_corps false: park on the last death frame as a corpse
-                m_framePtr = maxFrames - 1;
-                m_state = BossState::Corpse;
+                m_state = BossState::Hidden;
             }
         }
     }

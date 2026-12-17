@@ -54,7 +54,7 @@ public:
         Hurt,
         Death,
         Hidden,
-        // bosses.ini hide_corps false: the death animation finished but the
+        // bosses.ini show_corps: the death animation finished but the
         // corpse stays drawn on the last death frame instead of fading.
         // Appended after Hidden: old saves (state <= Hidden) load unchanged.
         Corpse,
