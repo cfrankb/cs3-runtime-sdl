@@ -37,3 +37,10 @@ Rules this implies:
    include graph or declared surface must be mirrored in `sync.sh` and
    flagged as an editor-side follow-up, since the editor build cannot be
    compiled or grepped from this machine.
+
+Data contract (authored content, not a synced file): **`bulletSpec_t` /
+skill ini keys** — fields `{tile, algo, sound, ttl}` + parser keys
+`tile= algo= sound= ttl=` are a contract with authored boss inis (dev +
+private trees). Ini-loaded, never serialized — the ENGINE_VERSION rule
+misses it; a rename drops authored attacks silently. Record any surface
+change here (F4, ruled 2026-12-16).

@@ -94,7 +94,8 @@ in `src/`). Each task stated independently shippable; Task 4 needs the
 - **Action:** decide execute vs park.
 
 ## 4. `arachine-hurtbox-walkbox-plan.md`
-- blob `448c478f1066` @ HEAD `ecf1ad5` (2026-12-15 snapshot, D3 reconcile)
+- blob `4d32b12208ac` @ HEAD `172bc43` (2026-12-16 snapshot, re-hash
+  after b0dc8f6 frameWalkBox note)
 Partially implemented: §1, §3, §4 in tree (2026-12-11); **§2 landed
 2026-12-15** — D1 ruled, `MAX_HITBOX_PER_FRAME` 4 → 8, 9-box clamp
 fixture, ctest 138/138 green. **D3 text conflict reconciled
@@ -116,22 +117,10 @@ brief; substance folded into #4 + the resolved walkbox-anchor bug doc before
 the move.
 
 ## 6. `bullet-retire-followups-plan.md`
-- blob `23a9c44ec6c7` @ HEAD `209fafb` (2026-12-16 snapshot, F1 parked +
-  F3 ruled)
-Self-declared parked backlog: "nothing here is load-bearing until a driver
-appears." No item struck.
-- F1 per-skill `damage=` — **parked 2026-12-16** (maintainer ruling):
-  premise wrong — per-bullet damage is already built in (slot `tile` →
-  actor carries tile identity → `addHealth(def.health)` on contact);
-  different tiles already deal different damage.
-- F2 spec-mirror ini migration — open decide: port mirror harness vs freeze
-  as legacy oracle.
-- F3 flag mirror — **ruled 2026-12-16**: PROXIMITY_ATTACK ≡ SPECIAL1,
-  presence of either activates the attack animation; equivalence lives in
-  the lunge gate (landed + pinned), mirror unbuilt.
-- F4 `docs/shared-surface.md` row for `bulletSpec_t`.
-- **Action:** file's own rule is "archive when all resolved or rejected" —
-  formally reject the dead ones.
+- blob `dd10cb38b628` @ HEAD `172bc43` (2026-12-16 snapshot, final)
+ARCHIVED 2026-12-16, now at archive/bullet-retire-followups-plan.md — all
+items resolved: F1 parked (premise wrong), F2 ignored (out of scope), F3
+ruled + landed (flag ≡ slot lunge gate), F4 shared-surface row added.
 
 ## 7. `camera-movement-improvements-plan.md`
 - blob `65f09c943972` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -400,11 +389,9 @@ PROPOSED (v8, 2026-11-26), maintainer rulings encoded, 3-phase rollout.
 12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by
     the plan's DEPRECATED ruling 2026-12-15 (both gated P4/P5, which
     landed); re-raise as a fresh finding if residue ever matters.
-13. bullet-retire F1–F4 formal reject/keep — F1 `damage=` **parked
-    2026-12-16** (premise wrong — tile damage already per-bullet);
-    F3 **ruled + landed 2026-12-16** (flag ≡ slot lunge gate, mirror
-    unbuilt); F2/F4 dispositions still open. The file's own "archive when
-    all resolved or rejected" rule gates #6.
+13. ~~bullet-retire F1–F4 formal reject/keep~~ — all resolved
+    2026-12-16 (F1 parked, F2 ignored, F3 ruled + landed, F4 row added);
+    file moved to `docs/plans/archive/`.
 
 ## Immediate archive candidates (no pending mandatory work)
 

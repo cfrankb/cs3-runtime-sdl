@@ -1,10 +1,11 @@
 # Plan: follow-ups to the `bullet` keyword retirement
 
 Date: 2026-11-25
-Status: proposed — all items are deferred work from
+Status: resolved 2026-12-16 — all four items closed (F1 parked, F2
+ignored, F3 ruled + landed, F4 row landed); archived per the file's own
+rule. Original scope: deferred work from
 `docs/plans/archive/skill-bullet-payload-plan.md` (§6 out-of-scope + the
-retirement §8). None block current behavior; nothing here is load-bearing
-until a driver appears.
+retirement §8).
 
 ## F1 — `damage=` per skill slot
 
@@ -75,6 +76,13 @@ fire (the keyword now warns as unknown). Known copies:
 No runtime-code change; only touch this when the mirror harness is
 scheduled for an update anyway.
 
+**Disposition 2026-12-16 (maintainer ruling — resolved, ignored):**
+`docs/spec/bosses/*` is out of scope — ignore it. No port to the slot
+dialect, no maintenance, runtime divergence is not a concern (the
+mirror's C++ parser has zero `skill`/slot support). The `private/` trees
+stay maintainer-owned; the archived §8 migration table is the recipe if
+ever wanted. No repo-side action remains for F2.
+
 ## F3 — loader-side flag mirror for SPECIAL1 proximity
 
 The retirement gated `BOSS_FLAG_PROXIMITY_ATTACK` lunges on the
@@ -113,6 +121,12 @@ key set there so accidental surface changes get caught like the frame
 contract. Cheap version: a `docs/shared-surface.md` row for
 `bulletSpec_t` / skill ini keys. Do alongside the next bossdata change,
 not as its own commit.
+
+**Disposition 2026-12-16 (maintainer ruling — landed):** the row was
+added to `docs/shared-surface.md` on ruling day (overriding the "fold
+into the next bossdata change" timing): field set + parser key set
+recorded as an authored-content contract the ENGINE_VERSION rule does
+not cover.
 
 ## Verification (when any item lands)
 
