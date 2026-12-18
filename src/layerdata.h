@@ -31,6 +31,7 @@ struct layerdata_t
     uint8_t flags;
 };
 
+// tile quadrand
 const uint8_t GranualarUL = 1; // TOP LEFT
 const uint8_t GranualarUR = 2; // TOP RIGHT
 const uint8_t GranualarDL = 4; // BOTTOM LEFT

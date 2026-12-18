@@ -1,17 +1,21 @@
 # Plan — hostiles.ini: irregular hostiles on the half-tile grid (CHostile, minimal)
 
-Status: **PROPOSED** (v9, 2026-12-16 — reopened; scope enlarged
-traps → hostiles per maintainer ruling). The filename keeps its
-traps-ini heritage. Maintainer rulings this plan encodes:
+Status: **PROPOSED** (v11, 2026-12-16 — reopened; scope enlarged
+traps → hostiles, type space split by residency, savegame
+serialization + monster vitals confirmed, per maintainer
+rulings). The filename keeps its traps-ini heritage. Maintainer
+rulings this plan encodes:
 
 1. **Do not modify `CBoss`** — no member extraction, no delegates, no
    shared-view refactor. Hostiles are standalone.
 2. Hierarchy stays flat: `ISprite → CActor | CBoss | CHostile`
    (`CActor` is the sibling class, not a base — hostiles do not reuse
    `CActor`'s tile-based movement).
-3. **No score, no details** in the initial cut (no hp bars, no name
-   overlay, no hp/destructibility). Family-wide for now; monster-kind
-   hp is open question Q4 (§7).
+3. **No details** in the initial cut (no hp bars, no name
+   overlay) — family-wide. v10's "no score / no hp / no
+   destructibility" is **amended by v11**: monster-kind has
+   health + points (ruling 15); trap/bullet kinds stay
+   scoreless and indestructible.
 4. **Hostiles initially share ONE sprite sheet** — no
    sheet-generalization work; one new sheet asset.
 5. Trap-kind moves parametrically (lateral saws) and **never
@@ -48,6 +52,34 @@ traps-ini heritage. Maintainer rulings this plan encodes:
     `bulletSpec_t` `src/bossdata.h:233`) and `CBoss` stay as they
     are; hostiles are a parallel family, not a replacement
     (AGENTS.md: never remove compatibility layers).
+13. **Type space (v10, 2026-12-16): `type` is `uint16_t`, split by
+    residency.** Map-resident hostiles — placed on map cells — take
+    typeIDs in the lower `0x80-0xff` range: the map attr byte is
+    `uint8_t` (`CMap::getAttr` `src/map.h:88`), so residents must
+    fit it, and below `0x80` is passage-attr territory
+    (`PASSAGE_ATTR_MIN/MAX` `src/attr.h:20-21`), not hostile space.
+    Non-resident hostiles — runtime-only (fired/emitted, §7 Q2) —
+    take typeIDs `>= 0x100`: unrepresentable in an attr byte,
+    therefore collision-free with every attr consumer by
+    construction, and never spawned from the map. The initial
+    pinned resident band stays `0xd8-0xdf` (ruling 7); pinning
+    further bands within `0x80-0xff` extends resident capacity.
+14. **Serialization (v10, 2026-12-16): every hostile on the current
+    map is serialized and deserialized with the savegame** — all
+    kinds, both residency tiers, in the version-gated record block
+    (§3.5); the wire `type` field is `u16` so non-resident types
+    round-trip untruncated.
+15. **Monster vitals (v11, 2026-12-16): monster-kind hostiles have
+    health and points.** `hp` + `score` ini keys (monster-kind
+    only; trap/bullet sections still reject both — the per-kind
+    table), current hp tracked on the sprite, payout via
+    `CGame::addPoints` on death (`src/game.cpp:1521-1530`, auto
+    bonus lives; boss-death pattern `src/game_ai.cpp:406-408`).
+    Damage surface = the world's two existing damage pathways —
+    `burnTile` fire-column (`src/game_ai.cpp:1166`) and
+    `blastRadius` blast (`:1270`) — which today reach bosses only;
+    monster-kind hostiles join both through their flat hitbox
+    rect. Q4 is answered by this ruling.
 
 History: v1 tile premise wrong (tile hazards = `CActor` territory);
 v2 rode traps inside `CBoss`; v3/v5 sharing bases — rejected
@@ -62,6 +94,18 @@ The v8 projectile deferral is superseded; the firing mechanism stays
 open (Q2). Out of scope, unchanged: attr-step stat traps
 `ATTR_TRAP`/`ATTR_FREEZE_TRAP`/`ATTR_POISON_TRAP`
 (`src/attr.h:41-43`, `CGame::manageTrigger`).
+**v10 (2026-12-16): `type` widened to `uint16_t`; ID space split by
+residency — map residents `0x80-0xff` (attr-byte width),
+non-residents `>= 0x100` (runtime-only)** (ruling 13); wire record
+type field u8 → u16, record 16 → 17 bytes; savegame serialization
+of every live hostile confirmed as a hard requirement (ruling 14).
+**v11 (2026-12-16): monster-kind vitals ruled — health + points
+(ruling 15, Q4 answered):** `hp`/`score` keys (monster-kind only),
+`sustainDamage` mirroring `CBoss`, damage through the existing
+`burnTile`/`blastRadius` pathways, `addPoints` payout on death;
+wire record 17 → 19 bytes (hp u16). Ruling 3 amended: "no
+details" (hp bars/names) stays family-wide; trap/bullet stay
+scoreless and indestructible.
 
 ## 0. Ground (verified 2026-12-16 @ `b6ee0e9`)
 
@@ -89,9 +133,34 @@ open (Q2). Out of scope, unchanged: attr-step stat traps
   hazard (`src/game.cpp:2314,2337`).
 - Spawn attr scan (`CGame::spawnMonsters` `src/game.cpp:836`;
   container clears :838-841; boss branch :876-893), free codes
-  `0xd8-0xdf` (`src/attr.h:38`).
+  `0xd8-0xdf` (`src/attr.h:38`). The map attr byte is `uint8_t`
+  (`CMap::getAttr` `src/map.h:88`) — the structural reason the
+  resident tier caps at `0xff`; its upper half is shared with other
+  consumers (IDLE `0xe0-0xe9`, legacy traps `0xea-0xec`, MSG
+  `0xf0-0xff` — `src/attr.h:39-46`), so the spawn gate stays
+  band-pinned, never a `0x80-0xff` catch-all.
+- `ISprite::type()` is a legacy `uint8_t` surface
+  (`src/isprite.h:33`) with zero polymorphic call sites (every
+  `.type()` consumer in `src/` is `CActor`- or `CMenuItem`-typed;
+  `CBoss::type()` is only called on the concrete `CBoss`) —
+  hostiles live in their own vector, so `CHostile` satisfies the
+  override nominally; the authoritative type is `m_data->type` (§2).
 - Greedy chase precedent (monster-kind, no `CPath`): the boss
   fallback movement in `handleBossPath` (`src/game_ai.cpp:199-228`).
+- Damage + payout precedents (ruling 15): the world's damage
+  pathways are `burnTile` (`src/game_ai.cpp:1166-1214`; fire
+  damage from `skillForFx(FX_FIRE_COLUMN)`; boss loop :1200-1213)
+  and `blastRadius` (`:1270-1379`; per-boss max damage across
+  `blastPositions` :1362-1378) — CActor mobs die one-shot from
+  both (:1191-1197, :1330-1352). Boss hp surface:
+  `CBoss::sustainDamage` (`src/boss.cpp:626-643` — death gate,
+  clamp, justDied), wire hp u16 + `checkBound`
+  (`src/boss.cpp:774-777`), ini `hp`/`score` keys
+  (`src/bossdata.h:261,263`); boss `maxHp()` skill-scales the ini
+  hp (`src/boss.cpp:605`) — boss-only, hostile hp stays the ini
+  value verbatim. Payout: `justDied → addPoints(data()->score)`
+  (`src/game_ai.cpp:406-408`); `addPoints` auto bonus lives
+  (`src/game.cpp:1521-1530`).
 - Save: `CGame::read/write` version-gated per-class records (boss
   record read `src/game.cpp:1731-1745` with `countWithinBudget` +
   `MIN_BOSS_RECORD` :88, write :1923+; wire fields + bound checks
@@ -113,19 +182,31 @@ open (Q2). Out of scope, unchanged: attr-step stat traps
 ## 1. hostiles.ini
 
 **Grammar identical to `bosses.ini` (decision 8):** `[name_of_hostile]`
-sections, `type 0xd8` key line, `name value key=value` tokens, `#`
-comments. Labels are comments-only (hostiles have no runtime name —
-decision 3); they exist for authors and for LOGE messages. Type
+sections, `type 0xd8` key line (1–4 hex digits — residents
+`0x80-0xff`, non-residents `>= 0x100`, ruling 13), `name value
+key=value` tokens, `#` comments. Labels are comments-only
+(hostiles have no runtime name — decision 3); they exist for
+authors and for LOGE messages. Type
 uniqueness is enforced on the **`type` key**, not the section name
 (the boss loader's duplicate-*section-name* warning at
 `src/bossdata.cpp:1044` is the gap this loader closes). Cross-file
 type collisions with bosses are structurally impossible (disjoint
 bands, separate tables).
 
+**ID space (ruling 13):** `type < 0x80` is not hostile space
+(passage-attr territory). `0x80-0xff` = **map-resident**: the ID
+must fall in a pinned hostile attr band (initially `0xd8-0xdf`,
+ruling 7) so the spawn scan can claim it from the `uint8_t` map
+attr. `>= 0x100` = **non-resident**: runtime-only (fired/emitted
+bullets, §7 Q2) — unrepresentable in an attr byte, hence
+collision-free with every attr consumer by construction, and never
+spawned from the map.
+
 Live file: `<prefix>/hostiles/hostiles.ini`. Doc sample
 `docs/spec/hostiles/hostiles.ini`. No `sheet` key (single shared
-hostile sheet, §4). No `score`, `hp`, `show_details`, `is_goal`,
-`distance`, `path`, `skill`, `bullet`.
+hostile sheet, §4). No `show_details`, `is_goal`, `distance`,
+`path`, `skill`, `bullet`; `hp`/`score` exist but monster-kind
+only (ruling 15) — trap/bullet sections still reject them.
 
 **Kinds (ruling 9):** `kind trap` (default when absent) | `kind
 bullet` | `kind monster`. Per-kind key table; a key foreign to the
@@ -134,7 +215,7 @@ dropped):
 
 | key | trap | bullet | monster |
 |---|---|---|---|
-| `type` | required, band `0xd8-0xdf` | same | same |
+| `type` | required u16 — resident: pinned band `0xd8-0xdf`; non-resident: `>= 0x100` | same | same |
 | `kind` | optional, default `trap` | optional | optional |
 | `speed_anime` | ✓ | ✓ | ✓ |
 | `damage` / `damage attack=N` | ✓ (attack = Strike) | ✓ | ✓ |
@@ -147,6 +228,8 @@ dropped):
 | `speed N` | — (saw speed lives in `motion`) | ✓ ticks per half-tile step | ✓ same |
 | `ttl N` | — | ✓ ticks before despawn (default 64) | — |
 | `aim` | — | ✓ departure dir (default `up`) | — |
+| `hp N` | — | — | ✓ max hp, default 1 (ini value verbatim — no skill scaling) |
+| `score N` | — | — | ✓ points awarded on death, default 0 |
 
 All geometry is integer half-tiles ⇒ multiples of 8 px (ruling 10);
 sprite cells follow the same authoring rule (§4).
@@ -197,11 +280,25 @@ aim             right                # map-authored departure dir
 aims            4                    # one idle frame set per direction
 idle            1
 
+[spark]
+type            0x100                # non-resident: runtime-only, can
+                                     # never be map-placed (ruling 13);
+                                     # no firing source yet — Q2
+kind            bullet
+speed           2
+ttl             24
+damage          8
+hitbox          0, 0, 1, 1
+aims            4
+idle            1
+
 [grunt]
 type            0xdc
 kind            monster
 speed           4                    # ticks per greedy chase step
 damage          16
+hp              24                   # ruling 15: hp pool (fire/blast)
+score           50                   # addPoints payout on death
 hitbox          0, 0, 2, 2           # 16x16 px footprint
 aims            2
 idle            4
@@ -214,10 +311,11 @@ the boss `Loader`):
 struct hostileData_t
 {
     const char *name;               // section label, LOGE messages only
-    uint8_t type;
+    uint16_t type;                  // ruling 13: resident 0x80-0xff / non-resident >= 0x100
     uint8_t kind;                   // KIND_TRAP | KIND_BULLET | KIND_MONSTER
     int speed_anime;
     int damage, damage_attack;
+    int hp, score;                  // monster-only (ruling 15); defaults 1 / 0
     hitbox_t hitbox;                // reuse existing struct; half-tile units
     int speed;                      // bullet/monster: ticks per half-tile step
     int16_t ttl;                    // bullet: despawn ticks
@@ -230,22 +328,27 @@ struct hostileData_t
     boss_seq_t idle, attack;      // reuse existing struct; base = cumulative frame offset
 };
 extern std::vector<hostileData_t> g_hostileData;
-const hostileData_t *getHostileData(uint8_t type);
+const hostileData_t *getHostileData(uint16_t type);
 int loadHostileData(const std::string &iniPath);   // missing file: LOGW, 0
 void freeHostileData();
 ```
 
-Validation: `type` required and must fall in `ATTR_HOSTILE_MIN..MAX`
-(new `#define`s `0xd8`/`0xdf`, avoiding legacy `ATTR_TRAP 0xeb`)
-(else LOGE + section dropped); **duplicate `type` across sections →
+Validation: `type` required, parsed as `uint16_t` (1–4 hex digits),
+tier-checked (ruling 13): `< 0x80` → LOGE + dropped (passage-attr
+territory); `0x80-0xff` → resident, must fall in a pinned hostile
+band (`ATTR_HOSTILE_MIN..MAX`, new `#define`s `0xd8`/`0xdf`,
+avoiding legacy `ATTR_TRAP 0xeb`) else LOGE + dropped (those codes
+belong to other consumers); `>= 0x100` → non-resident, accepted
+as-is. **duplicate `type` across sections →
 LOGE naming both sections + lines, later row dropped**
 (maintainer-requested detection; a first-match lookup must never
 silently shadow a second declaration); `kind` ∈ {trap, bullet,
 monster} (unknown → LOGE + drop); the per-kind key table above
-enforced (foreign keys, boss-only keys `score`, `hp`, `bullet`, ...
-→ LOGE + row dropped); `motion` + `trigger` mutex (trap); `hitbox`
-w/h ≥ 1 half-tile, positions/dimensions bounds-checked like the boss
-loader's sanity caps; missing file = LOGW + empty table, success.
+enforced (foreign keys — `hp`/`score` on a trap/bullet section,
+`bullet` anywhere, ... → LOGE + row dropped); `motion` + `trigger`
+mutex (trap); `hitbox` w/h ≥ 1 half-tile, positions/dimensions
+bounds-checked like the boss loader's sanity caps, `hp` ≥ 1,
+`score` ≥ 0; missing file = LOGW + empty table, success.
 
 ## 2. `CHostile : public ISprite` (`src/hostile.{h,cpp}`, ~180 lines)
 
@@ -262,8 +365,13 @@ public:
     enum HostileState : uint8_t { Idle, Strike, Done, MAX_STATES = Done };
     CHostile() = default;
     CHostile(int16_t x, int16_t y, const hostileData_t *data);
-    // ISprite: full override set. x/y/pos/type/setAim/getAim from own
-    // members; getGranularFactor() = 2; isBoss() -> false;
+    // ISprite: full override set. x/y/pos/setAim/getAim from own
+    // members; type() returns static_cast<uint8_t>(m_data->type) —
+    // the legacy u8 surface (src/isprite.h:33) satisfied nominally:
+    // zero polymorphic callers reach hostiles (§0) and the
+    // authoritative type is m_data->type (u16); widening ISprite
+    // would touch the CActor/CBoss overrides (rulings 1, 12).
+    // getGranularFactor() = 2; isBoss() -> false;
     // getTTL(): bullet -> m_ttl, else NoTTL; distance() = CBoss
     // formula (4 lines). canMove/move: own half-tile step + map-solid
     // check copied from the CBoss::isSolid pattern (ground TileDef
@@ -272,6 +380,10 @@ public:
     // with footprint = hitbox.
     void update(const uint32_t ticks, const CActor &player);
     bool isDone() const { return m_state == Done; }
+    bool sustainDamage(int lostHP);  // monster-only (ruling 15): mirrors
+    // CBoss::sustainDamage (src/boss.cpp:626-643) — Done gate (a dead
+    // hostile is immune, no second payout), clamp at 0, true on death;
+    // trap/bullet: always false. The caller pays addPoints on true.
     bool read(IFile &); bool write(IFile &);
     const hostileData_t *data() const { return m_data; }
     int currentFrame() const;   // idle/attack seq base + aim*len + ptr
@@ -285,8 +397,13 @@ private:
     int16_t m_steps = 0;        // half-tiles traveled this sweep (trap)
     uint16_t m_cool = 0;        // cycle countdown (trap)
     int16_t m_ttl = 0;          // bullet remaining ticks (NoTTL = -1)
+    int16_t m_hp = 0;           // monster current hp (ruling 15; wire u16)
 };
 ```
+
+The ctor seeds `m_hp = m_data->hp` for monster-kind — the ini
+value verbatim (the boss's skill-scaled `maxHp()`,
+`src/boss.cpp:605`, is boss-only); trap/bullet keep 0.
 
 `update()` per tick (~60 lines total, no AI member, no pathfinder,
 no CPath):
@@ -314,7 +431,9 @@ no CPath):
   block, stay when both blocked (`handleBossPath` fallback pattern,
   `src/game_ai.cpp:199-228`, minus the lunge guard: a hostile
   parked on the player is dealing contact damage, which is the
-  point). `Done` never fires. The brain is open question Q1.
+  point). `Done` fires only on death — hp exhaustion via
+  `sustainDamage` (ruling 15, §3 item 6) — never from the chase.
+  The brain is open question Q1.
 
 ## 3. CGame integration (the only edits to existing files)
 
@@ -322,9 +441,13 @@ no CPath):
    + "hostiles/hostiles.ini")` after `loadBossData`.
 2. **Spawn** `CGame::spawnMonsters` (`src/game.cpp:862+` attr
    scan): new `RANGE(attr, ATTR_HOSTILE_MIN, ATTR_HOSTILE_MAX)`
-   branch → `getHostileData(attr)` →
+   branch → `getHostileData(attr)` (the `uint8_t` attr widens into
+   the u16 type space as-is — residents only; non-resident types
+   `>= 0x100` never appear in an attr, ruling 13) →
    `m_hostiles.emplace_back(pos.x * 2, pos.y * 2, data)` (map cell
    → half-tile origin, boss-branch pattern `src/game.cpp:881-884`);
+   the gate stays band-pinned — never a `0x80-0xff` catch-all:
+   IDLE/legacy-trap/MSG attrs share the upper half (§0).
    unknown type → LOGW + ignored; attr consumed (cell stripped to
    ground, boss-branch pattern); `m_hostiles.clear()` beside the
    others (`src/game.cpp:838-841`). Member
@@ -341,24 +464,50 @@ no CPath):
    (hitbox-derived; `planBossDraw` math copied, not shared — ruling
    1), skip `isDone()`. Two small copies — existing double-render
    convention.
-5. **Save/load** `CGame::read/write`: new hostile block after
-   bosses. Uniform record across kinds: `type u8 | framePtr u16 | x
-   i16 | y i16 | state u8 | aim u8 | dir i8 | steps i16 | cool u16
-   | ttl i16` = **16 bytes**; `kind` is re-derived via
+5. **Save/load** `CGame::read/write` — **ruling 14: every hostile
+   on the current map is serialized and deserialized with the
+   savegame**, all kinds, both residency tiers. New hostile block
+   after bosses. Uniform record across kinds: `type u16 | framePtr
+   u16 | x i16 | y i16 | state u8 | aim u8 | dir i8 | steps i16 |
+   cool u16 | hp u16 | ttl i16` = **19 bytes** (type widened u8 →
+   u16 so non-resident types `>= 0x100` round-trip untruncated,
+   ruling 13; hp u16 added v11, ruling 15); `kind` is re-derived via
    `getHostileData(type)` (never serialized — the join fails → LOGE
-   + reject, same as `CBoss::read` `src/boss.cpp:750-756`); bullet
-   `ttl` is the only kind-specific live field (trap/monster store
-   0). Bound checks per the `CBoss::read` pattern (`src/boss.cpp:704-812`):
+   + reject, same as `CBoss::read` `src/boss.cpp:750-756`); `ttl`
+   is bullet-only and `hp` monster-only live state (each other
+   kind stores 0). Bound checks per the `CBoss::read` pattern
+   (`src/boss.cpp:704-812`):
    `framePtr` within seq length, `x/y` ≤ map·2, `state <
    MAX_STATES`, `aim < TOTAL_AIMS` (`AIM_NONE` legal, boss
-   precedent), `dir ∈ {±1}`, `|steps| ≤ range`, `ttl ≥ 0`.
-   `MIN_HOSTILE_RECORD = 16` beside `MIN_BOSS_RECORD`
+   precedent), `dir ∈ {±1}`, `|steps| ≤ range`, `ttl ≥ 0`,
+   `type` joins `getHostileData`, `hp`: monster-kind ≤ `m_data->hp`
+   after the join (u16 `checkBound` pattern `src/boss.cpp:774-777`),
+   trap/bullet always written 0 / ignored on read.
+   `MIN_HOSTILE_RECORD = 19` beside `MIN_BOSS_RECORD`
    (`src/game.cpp:88`) + `countWithinBudget` gate (boss pattern
    `src/game.cpp:1731-1736`). **Same commit: `ENGINE_VERSION` bump
    (`src/game.cpp:82`, `0x0201000b` → next free) + `EXPECTED_VERSION`
    mirror (`tests/t_game.cpp:52`)**; previous version still loads
    (no hostile block), version-gated per existing pattern; no
-   back-compat removal (AGENTS.md).
+   back-compat removal (AGENTS.md). Hostiles not yet spawned are
+   map attr data — the map's own serialization carries them; the
+   record block covers live `m_hostiles` only (boss/monster
+   pattern).
+6. **Monster-vitals pathways (ruling 15)** — `burnTile`
+   (`src/game_ai.cpp:1166`; boss loop :1200-1213) and
+   `blastRadius` (`:1270`; boss loop :1362-1378) each gain a
+   monster-kind hostile loop beside their boss loop: hitbox rect
+   (half-tile conversion — the §2 contact-damage math) vs the
+   fire tile / each `blastPos_t` position, per-hostile max
+   damage across positions (boss pattern `:1373`) →
+   `sustainDamage`; `justDied` → `addPoints(data()->score)` +
+   `spawnFx(FX_SFX_EXPLOSION0)` (mob-death cue `:1193-1195`
+   minus the voice — hostiles have no tileID to key
+   `monsterVoiceFor` on). Dead rows ride the `manageHostiles`
+   sweep (§3 item 3) — no `deletedMonsters`-style immediate
+   erase (hostiles are not CActors). Boss-only flags
+   (`BOSS_FLAG_FIRE_IMMUNE`) do not apply: every monster-kind
+   hostile burns.
 
 ## 4. Assets
 
@@ -386,29 +535,47 @@ packs hostiles onto sheets 0-2.
 3. **bullet kind**: flight + `ttl` + wall despawn + `Done` sweep
    (the map-authored `aim` key makes it testable without a firing
    source; Q2 owns the firing mechanism).
-4. **monster kind**: greedy chase — lands when Q1 is ruled (the
-   machinery is the boss fallback pattern; a parametric-only ruling
-   shrinks this phase to `motion`-key reuse).
+4. **monster kind**: vitals (hp/score + `burnTile`/`blastRadius`
+   pathways — ruled, ruling 15; ships independently of Q1) + greedy
+   chase brain — lands when Q1 is ruled (the machinery is the boss
+   fallback pattern; a parametric-only ruling shrinks the chase to
+   `motion`-key reuse).
 
 ## 6. Tests & docs
 
-- `tests/unit/t_hostiledata.cpp`: fixture ini — values, band
-  validation, duplicate-`type`-key drop (two sections, same type),
-  `kind` parse + default (`trap`), per-kind key rejection (foreign
-  keys, boss-only keys `bullet`, `score`, ...), `motion`+`trigger`
-  mutex, missing file = empty + success.
+- `tests/unit/t_hostiledata.cpp`: fixture ini — values, ID-space
+  validation (ruling 13: `0x50` dropped as passage territory,
+  `0xb2` dropped as out-of-band resident, `0xd8` resident
+  accepted, `0x100` + `0x1234` non-resident accepted, `0xd8` +
+  `0x1d8` distinct despite the shared low byte), duplicate-`type`-
+  key drop (two sections, same u16 type), `kind` parse + default
+  (`trap`), per-kind key rejection (foreign keys — `hp`/`score` on
+  a trap/bullet section, `bullet` anywhere, ...), monster `hp`/
+  `score` parse + defaults (1 / 0) + bounds (`hp` ≥ 1, `score` ≥ 0
+  — ruling 15), `motion`+`trigger` mutex, missing file
+  = empty + success.
 - `tests/unit/t_hostile.cpp`: trap — proximity → `Strike` → wrap →
   `Idle`; saw trace (flip at range, flip at wall); `CYCLE` period →
   `Strike`; contact damage only when rects overlap, 0-damage inert.
   bullet — half-tile straight steps at `speed` cadence; wall →
   `Done`; `ttl` expiry → `Done`; contact. monster — greedy step
   toward player (dominant axis, blocked fallback), stay at wall;
-  contact. Record round-trip mid-sweep / mid-flight.
+  contact; vitals (ruling 15) — `sustainDamage` clamp + death gate
+  (no second payout after hp 0), `justDied` exactly once,
+  trap/bullet no-op false. Record round-trip mid-sweep / mid-flight,
+  including a non-resident type (`>= 0x100`) exercising the u16
+  wire field and a damaged monster (hp < initial) exercising the
+  hp u16 field.
+- Pathway coverage (`burnTile`/`blastRadius` → `sustainDamage` →
+  `addPoints` payout, ruling 15) in `tests/unit/t_game_ai.cpp` —
+  the existing game fixture already covers boss blasts there
+  (`src/game_ai.cpp:1361` comment).
 - Suite registration: `add_test_suite(t_hostiledata ...)` /
   `add_test_suite(t_hostile ...)` in `tests/CMakeLists.txt`; CI
   needs no edit (plain `ctest`, `.github/workflows/linux-tests.yml`).
   `python bin/refresh.py` after adding `src/` files.
-- `tests/t_game.cpp`: save+load with live hostiles (one per kind);
+- `tests/t_game.cpp`: save+load with live hostiles (one per kind,
+  plus one non-resident type — ruling 14 round-trip);
   `EXPECTED_VERSION` mirror; old-version save loads.
 - Trace goldens do not move until authored content uses the band
   (nothing does yet — determinism_harness H1 goldens stay valid).
@@ -422,32 +589,50 @@ packs hostiles onto sheets 0-2.
   `CPath`). v4's "never pathfind" was a *trap* ruling; whether it
   extends to monsters is unruled. Alternatives: parametric-only
   (reuse `motion` keys), or boss-style path algos (`CPath` member —
-  heaviest, contradicts ruling 6 as written).
+  heaviest, contradicts ruling 6 as written). CPath caveat: the
+  algos are granularity-agnostic (`findPath` scales map bounds by
+  `getGranularFactor()`, `src/ai_path.cpp:460-463` — factor 2 =
+  half-tile grid), but `followPath` dispatches on `isBoss()`/
+  `CActor` cast (`:1704-1742`); a `CHostile` answering
+  `isBoss()=false` fails safe (LOGE + Blocked), so CPath use is an
+  explicit followPath decision, not free.
 - **Q2 — bullet source.** Proposed initial: map-authored only (the
   `aim` key), which keeps phase 3 standalone. The dart-hole case (v8
   §7): a `fire`-style key on trap kinds emitting bullet-kind
   hostiles toward the player — decide the mechanism when an author
   needs it. Existing boss/tile bullet machinery (`spawnBullet` /
   `bulletSpec_t`) is untouched either way (ruling 12); convergence
-  is a later, separate decision.
+  is a later, separate decision. Fired/emitted hostiles are the
+  canonical non-resident consumers: typeIDs `>= 0x100` (ruling
+  13), no attr band needed — the resident dart (`0xdb`) stays the
+  map-authored variant.
 - **Q3 — occupancy.** Proposed: hostiles block nothing and appear in
   no occupancy query (contact-damage model, like bosses today;
   `canMove` checks ground solidity only). Monster-kind walking
   through monsters/player may want `findMonsterAt` in the solid
   check later; v8 already deferred trap blocking.
-- **Q4 — monster hp/score.** Proposed: none in the initial cut
-  (ruling 3, family-wide). Destructible hostiles need hp + blast
-  interaction (v8 §7) — own decision when needed.
+- ~~**Q4 — monster hp/score.**~~ **Ruled (v11, ruling 15):**
+  monster-kind has hp + score (§1 keys, §2 `sustainDamage`, §3
+  item 6 pathways). Trap/bullet stay scoreless and indestructible.
+  v8's "destructible hostiles need hp + blast interaction" is
+  absorbed: blast = `blastRadius` pathway, fire = `burnTile`
+  pathway.
 - Per-frame JSON hitboxes for strike reach (contact stays main-rect
   until an authored hostile needs more — then reuse `getHitboxes`
   keying with a hostile sheet offset).
 - `STEP` trigger (player inside MAIN rect — 3 lines from contact
   check; ship when needed).
 - Second hostile sheet → sheet index in ini + renderer branch.
-- More hostile types than 8 → peg another attr band (maintainer-
-  approved path; the loader band-checks against the widened range,
-  and any pegged band must stay disjoint from the boss band and
-  every other attr consumer).
+- More hostile types than 8 → peg another attr band within
+  `0x80-0xff` (maintainer-approved path; the loader band-checks
+  against the widened range, and any pegged band must stay
+  disjoint from every other attr consumer — ruling 13); beyond
+  that, non-resident types (`>= 0x100`) cost no attr codes at all.
+- Other damage surfaces for monster-kind (ice-cube splash
+  `src/game_ai.cpp:396-408`, player contact…) — ruling 15 covers
+  `burnTile`/`blastRadius` only; extend when an author needs more.
+- Death voice cue — hostiles carry no tileID, so `monsterVoiceFor`
+  has no species key; FX-only for now.
 - Aims-3 mirroring.
 
 ## 8. Skipped on purpose
@@ -460,10 +645,21 @@ packs hostiles onto sheets 0-2.
   16-px-quantized px anchor (`m_px = m_x << 4`, `src/actor.h:268`)
   are the wrong model for 8-px-grid hostiles (v6 wording error,
   corrected).
+- `CEntity` mid-layer {CBoss, CHostile, player} under `ISprite` —
+  rejected (2026-12-18 audit): the player is a `CActor`
+  (`src/game.h:337`, granularity 1, identity-stamped), so the group
+  spans branches and crosses its own tile/half-tile axis (1 vs 2
+  vs 2); the traits that could justify it (hp, sub-tile motion) cut
+  across class boundaries. If a polymorphic "damageable" need ever
+  arises: a small interface, not a tree layer — today's pathways
+  are per-kind loops over typed vectors (ruling 15).
 - Replacing existing `CActor` monsters/bullets — compat (ruling 12,
   AGENTS.md).
 - Tile-sized hazards — `CActor` territory.
 - Pathfinding — ruling (trap kind); monster-kind brain per Q1.
-- Score, hp bars, name details — ruled out (monster hp per Q4).
+- hp bars / name details — ruled out family-wide (ruling 3, as
+  amended). Monster hp/score ruled **in** (ruling 15, v11);
+  trap/bullet kinds stay scoreless and indestructible — no hp
+  pool for them (YAGNI until an author needs one).
 - Sub-half-tile motion interpolation — ruling 11; presentation-only
   transit stays in `CActor`'s P3 domain.

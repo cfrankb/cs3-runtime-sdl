@@ -233,11 +233,12 @@ cluster (#12/#14/#15) open.
   never run; manual dual-backend playtest remains with maintainer.
 - §4 open design calls: C1 pre-drop telegraph (build or close),
   boulder-slam shake (hook or close), `drawKeys()` pulse. Crusher
-  stroke-end sound **supplied + wired 2026-12-16** (fresh-search
-  audition picked SFXMint `rock-break-07`; full arc in §4).
+  stroke-end sound supplied + wired 2026-12-16, **muted again
+  2026-12-18** on playtest feedback (reversal knock reads
+  distracting; shake stays, full arc in §4).
 - §5 registered-but-unwired ids: `SOUND_WATER_TICK` (WEIRD_04/05
-  audition pending). `SOUND_CRUSHER_IMPACT` wired 2026-12-16 (append-only
-  history kept in §5).
+  audition pending). `SOUND_CRUSHER_IMPACT` muted 2026-12-18
+  (append-only history kept in §5).
 - **Action:** maintainer playtest lap + §4 rulings + `glibc-debug`.
 
 ## 16. `level-transition-fx-plan.md`
@@ -351,20 +352,50 @@ ARCHIVED 2026-12-15, now at archive/test-coverage-todo.md — Tiers 1–7 all
 complete; live state tracking belongs to the compliance docs (#9 shares this move).
 
 ## 27. `traps-ini-plan.md`
-- blob `3f8411a2f1bb` @ HEAD `b6ee0e9` (2026-12-16 snapshot, v9 scope
-  enlargement)
+- blob `7dcc964914d7` @ HEAD `74c5e47` (2026-12-16 snapshot, v11
+  monster vitals + Q1 CPath caveat + §8 CEntity rejection)
 Reopened 2026-12-16: scope enlarged traps → **hostiles** — a family
 covering bullet | trap | monster kinds (`kind` key in `hostiles.ini`),
 one ini/sheet/class; all geometry integer half-tiles (multiples of
 8 px, `TILE_SIZE=16`), motion in half-tile increments (`CBoss::move`
-pattern). v8's projectile deferral superseded; firing mechanism,
-monster brain, occupancy and monster hp stay open (plan §7 Q1–Q4).
+pattern). v10: `type` widened to `uint16_t`, ID space split by
+residency — map residents `0x80-0xff` (pinned band `0xd8-0xdf`,
+ruling 7), non-residents `>= 0x100` (runtime-only, collision-free
+with the `uint8_t` map attr by construction); every live hostile
+serialized with the savegame (wire record 17 bytes, type u16,
+`MIN_HOSTILE_RECORD` + version bump). v11: monster-kind vitals
+ruled (ruling 15) — `hp`/`score` keys (monster-kind only),
+`sustainDamage` mirroring `CBoss`, damage through the existing
+`burnTile`/`blastRadius` pathways, `addPoints` payout on death;
+wire record 19 bytes (hp u16).
+v8's projectile deferral superseded; firing mechanism, monster
+brain and occupancy stay open (plan §7 Q1–Q3).
 Filename keeps its traps-ini heritage.
 - Re-verified zero implementation 2026-12-16: no `src/hostile*`, no
   `src/trap*`, no `ATTR_HOSTILE`/`ATTR_TRAPSPAWN`, no `hostiles.ini`,
   no `tests/unit/t_hostile*`, no `docs/spec/hostiles/`.
-- **Action:** go/no-go on v9 scope. Phases 1–2 (loader + trap kind)
-  are unblocked; phases 3–4 await the Q1/Q2 rulings.
+- **Action:** go/no-go on v11 scope. Phases 1–2 (loader + trap kind)
+  are unblocked; phases 3–4 await the Q1/Q2 rulings (phase 4's
+  vitals are ruled and ship regardless).
+
+## 28. `draw-order-plan.md`
+- blob `5e39b65607e0` @ HEAD `74c5e47` (2026-12-18 snapshot, splintered
+  off the hostiles-fold discussion as its own plan)
+Splintered 2026-12-18 by maintainer ruling: entity draw order / depth is
+its own plan. **RULED (design) — implementation future.** No depth
+sorting exists today (zero sort calls in `src/`; Z is pure call order —
+`drawViewPortDynamic` `engine_hw.cpp:967`, player discrete slot
+:1021-1038, boss pass `drawBossses` :1094/def :1313 last). Ruled draw
+order when depth ships: floor tiles first → other tiles, actors, player
+→ **boss + hostile sorted by incremental absolute higher bound Y
+(`y + height`)**, bottom-edge painter's key. Pixel draw positions
+(`pxDrawX/pxDrawY`) already exist as the common space bridging tile-space
+`CActor` (×16) and granule-space `CEntity` family (×8). Next
+consideration: composite structures (arch, statues, 2+ tiles).
+- **Action:** none blocking — future plan. Its §2 constraints (uniform
+  `CEntity` draw positions, `gatherActors` sort seam, common pixel-Y
+  key) apply to the CEntity-fold implementation now. When depth work
+  starts: rule composite-structure participation + actor/player sort.
 
 ## Decision queue (everything blocked on maintainer)
 
@@ -392,8 +423,8 @@ Filename keeps its traps-ini heritage.
    design calls (C1 pre-drop telegraph, boulder-slam shake, `drawKeys()`
    pulse) + `glibc-debug` install for the valgrind pass — gates
    #12/#14/#15 cluster.
-10. hostiles v9 go/no-go + plan §7 Q1–Q4 rulings (monster brain,
-    bullet source, occupancy, monster hp) — gates #27.
+10. hostiles v11 go/no-go + plan §7 Q1–Q3 rulings (monster brain,
+    bullet source, occupancy) — gates #27.
 11. FX_TARGET_MARK reuse vs new telegraph art — gates #25.
 12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by
     the plan's DEPRECATED ruling 2026-12-15 (both gated P4/P5, which

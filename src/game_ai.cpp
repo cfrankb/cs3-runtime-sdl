@@ -1103,9 +1103,12 @@ void CGame::handleCrusher(CActor &actor, const bool speeds[])
             // 2026-12-06). The 2026-12-07 candidates (rock-fall, metal
             // clank, stone knock) read wrong against the cycle; the
             // fresh-search pick (sfxmint rock-break-07, CC0) wired
-            // 2026-12-16 on the maintainer's ear. Lane telegraph stays
-            // a deferred design call.
-            playSound(SOUND_CRUSHER_IMPACT);
+            // 2026-12-16 on the maintainer's ear; muted again
+            // 2026-12-18 — playtest: the knock fires on every reversal
+            // of every crusher and reads distracting. Uncomment to
+            // restore (id/cfg line kept, append-only). Lane telegraph
+            // stays a deferred design call.
+            // playSound(SOUND_CRUSHER_IMPACT);
         }
     }
     actor.setAim(aim);

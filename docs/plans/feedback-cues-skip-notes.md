@@ -26,7 +26,7 @@ call site — `grep -rn "TODO" src/ data/game.cfg` lands on each swap site
 | Event (call site) | Ships today | Real asset when supplied | Prerequisite |
 |---|---|---|---|
 | A3 lever pull — `CGame::move()` `TYPE_SWITCH` branch | `SOUND_LEVER_PULL` (`slam_01.ogg`, CC0) + `FX_DUST_PUFF` | — | confirmed 2026-12-07 |
-| C1 crusher stroke-end — `CGame::handleCrusher()` reversal block | phase-1 shake + `SOUND_CRUSHER_IMPACT` (`sfxmint-rock-break-07.ogg`, CC0 sfxmint) wired 2026-12-16 — earlier candidates (rock-fall, metal clank, `bfh1_rock_hit_01` knock) ruled wrong; fresh search + maintainer audition settled it (§4) | — | supplied + wired 2026-12-16 |
+| C1 crusher stroke-end — `CGame::handleCrusher()` reversal block | phase-1 shake + `SOUND_CRUSHER_IMPACT` (`sfxmint-rock-break-07.ogg`, CC0 sfxmint) wired 2026-12-16, **muted again 2026-12-18** (playtest: reversal knock reads distracting; shake-only ships) — earlier candidates (rock-fall, metal clank, `bfh1_rock_hit_01` knock) ruled wrong; fresh search + maintainer audition settled it (§4) | — | supplied + wired 2026-12-16; muted 2026-12-18 |
 | C2 plain trap — `CGame::manageTrigger()` `ATTR_TRAP` | `SOUND_TRAP_SNAP` (`bfh1_wood_breaking_02.ogg`, CC0, supplied 2026-12-06) + smoke (per-design) | — | confirmed 2026-12-07 |
 | C2 freeze trap — `manageTrigger()` `ATTR_FREEZE_TRAP` | `SOUND_FREEZE_SHATTER` (`bfh1_glass_breaking_01.ogg`, CC0) + `FX_ICE_SPIKES` (per-design) | — | confirmed 2026-12-07 |
 | C3 water entry — `CGame::move()` success path | wade steps alternate `SOUND_WEIRD_04`/`SOUND_WEIRD_05` (`weird_04/05.ogg`, CC0 rubberduck) on destination-cell parity (pseudo-random per tile, deterministic); `FX_WATER_SPLASH` (entry) / `FX_WATER_BUBBLES` (wading) unchanged; `SOUND_WATER_TICK` (`plop_01.ogg`) retired from the call to §5 | — | trial 2026-12-09 (replaces the confirmed 2026-12-07 plop — replay the §6 water row after audition) |
@@ -156,12 +156,14 @@ the player **and** on vamplant capture of a monster, both with the
 
 ## 5. Asset ids registered but unwired (kept for §1/§4 swaps)
 
-- `SOUND_CRUSHER_IMPACT` — **WIRED 2026-12-16**: id/cfg line is
-  append-only (kept; the earlier `bfh1_rock_hit_01.ogg` value was
-  superseded on the same line by `sfxmint-rock-break-07.ogg` after
-  the 2026-12-07 candidates were ruled wrong and the fresh-search
-  audition picked the replacement). `playSound` call in
-  `handleCrusher()` uncommented; §4 carries the full arc.
+- `SOUND_CRUSHER_IMPACT` — **MUTED AGAIN 2026-12-18**: wired
+  2026-12-16 (id/cfg line append-only; the earlier `bfh1_rock_hit_01.ogg`
+  value was superseded on the same line by `sfxmint-rock-break-07.ogg`
+  after the 2026-12-07 candidates were ruled wrong and the fresh-search
+  audition picked the replacement), then commented out in
+  `handleCrusher()` on playtest feedback — the knock fires on every
+  reversal of every crusher and reads distracting. Shake stays; restore
+  is one uncomment. §4 carries the full arc.
 - `SOUND_WATER_TICK` (cfg: `plop_01.ogg`) — superseded in the wade call
   by the `SOUND_WEIRD_04/05` parity trial (2026-12-09, §1 C3 row); id
   and cfg line kept (append-only), confirmed plop restorable in one
