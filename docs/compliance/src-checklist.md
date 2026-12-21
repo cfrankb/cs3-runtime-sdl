@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-21 |
-| Git HEAD | 8f0e3ac |
+| Git HEAD | b5fb854 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -37,11 +37,11 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `6d1e6013b434bf90` — covered by t_engine
-- [x] `src/engine.h` `bedd2429562decee` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `090af3bad2f25519` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
-- [ ] `src/engine_hw.h` `45e261e93f376366`
-- [x] `src/engine_sw.cpp` `56b236967bcba17a` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `540c3a8d45b1fb48` — covered by t_gamemixin
+- [x] `src/engine.h` `29e641aa961f68d3` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `e37674f0f6dd13c7` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.h` `19e5a9863c4c2a74`
+- [x] `src/engine_sw.cpp` `3856a54ee59cfe58` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.h` `cd0a6295153925b3` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
@@ -51,7 +51,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `d67bce2b0dad3395` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `710ff9b93da2831b` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.h` `e313ab37395d72c2` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
 - [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats

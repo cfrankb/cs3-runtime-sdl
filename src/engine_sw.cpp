@@ -578,9 +578,11 @@ void EngineSW::drawScreen(CFrame &bitmap)
     const visualCues_t visualcues{
         .diamondShimmer = game.goalCount() < m_visualStates.rGoalCount,
         .livesShimmer = game.lives() > m_visualStates.rLives,
+        .bombShimmer = game.bombs() > m_visualStates.rBombs,
     };
     m_visualStates.rGoalCount = game.goalCount();
     m_visualStates.rLives = game.lives();
+    m_visualStates.rBombs = game.bombs();
 
     // draw game status
     drawGameStatus(bitmap, visualcues);
@@ -1573,6 +1575,41 @@ void EngineSW::drawSugarMeter(CFrame &bitmap, const int bx)
     }
 }
 
+void EngineSW::drawBombMeter(CFrame &bitmap, const int bx, const bool shimmer)
+{
+    // R15 / Phase 4 (docs/plans/new_feature_bomb.md): mirror of
+    // EngineHW::drawBombMeter -- icon + xN count right after the sugar
+    // cubes, same Y_STATUS band. bitmap.at() throws outside the frame
+    // (heart precedent): skip the readout when the window is too narrow
+    // for the icon -- REC! shifts the chain right at MIN_WIDTH_FULL.
+    constexpr const uint8_t bombIcon[8] = {
+        0x60, // spark
+        0x20, // fuse
+        0x1E, // body top
+        0x3F, // body
+        0x3F, // body
+        0x3F, // body
+        0x1E, // body bottom
+        0x00,
+    };
+    CGame &game = *m_game;
+    const Color color = shimmer ? YELLOW : WHITE;
+    const int x = bx * (int)FONT_SIZE + (int)CGame::MAX_SUGAR_RUSH_LEVEL * 5 + 2;
+    if (x + (int)FONT_SIZE > bitmap.width())
+        return;
+    for (uint32_t row = 0; row < FONT_SIZE; ++row)
+    {
+        for (uint32_t col = 0; col < FONT_SIZE; ++col)
+        {
+            if (bombIcon[row] & (1 << col))
+                bitmap.at(x + col, Y_STATUS + row) = color;
+        }
+    }
+    char tmp[8];
+    snprintf(tmp, sizeof(tmp), "x%.1d", game.bombs());
+    drawFont(bitmap, x + FONT_SIZE, Y_STATUS, tmp, color);
+}
+
 void EngineSW::drawHealthBar(CFrame &bitmap, const bool isPlayerHurt)
 {
     // poison green (docs/plans/poison-damage-plan.md phase 5): lowest
@@ -1689,7 +1726,10 @@ void EngineSW::drawGameStatus(CFrame &bitmap, const visualCues_t &visualcues)
             drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, "PLAY", WHITE, DARKGREEN);
         }
         if (getWidth() >= MIN_WIDTH_FULL)
+        {
             drawSugarMeter(bitmap, bx);
+            drawBombMeter(bitmap, bx, visualcues.bombShimmer);
+        }
     }
 }
 

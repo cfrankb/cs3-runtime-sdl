@@ -380,9 +380,11 @@ void EngineHW::drawScreen()
     const visualCues_t visualcues{
         .diamondShimmer = game.goalCount() < m_visualStates.rGoalCount,
         .livesShimmer = game.lives() > m_visualStates.rLives,
+        .bombShimmer = game.bombs() > m_visualStates.rBombs,
     };
     m_visualStates.rGoalCount = game.goalCount();
     m_visualStates.rLives = game.lives();
+    m_visualStates.rBombs = game.bombs();
 
     // draw game status
     drawGameStatus(visualcues);
@@ -523,7 +525,10 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
         }
                 */
         if (getWidth() >= MIN_WIDTH_FULL)
+        {
             drawSugarMeter(bx);
+            drawBombMeter(bx, visualcues.bombShimmer);
+        }
     }
 }
 
@@ -603,6 +608,48 @@ void EngineHW::drawSugarMeter(const int bx)
                 --m_visualStates.sugarCubes[i];
         }
     }
+}
+
+void EngineHW::drawBombMeter(const int bx, const bool shimmer)
+{
+    // R15 / Phase 4 (docs/plans/new_feature_bomb.md): the bomb readout
+    // continues the status chain right after the sugar cubes -- icon +
+    // xN count, same Y_STATUS band. Source-local bitmask drawn in the
+    // heart-glyph bit-loop language: the bomb.png sprite is packed in
+    // the .obl sheets at TILE_SIZE and has no cheap HUD path. SDL clips
+    // off-screen rects, so no width guard (the SW mirror guards
+    // bitmap.at, which throws).
+    constexpr const uint8_t bombIcon[8] = {
+        0x60, // spark
+        0x20, // fuse
+        0x1E, // body top
+        0x3F, // body
+        0x3F, // body
+        0x3F, // body
+        0x1E, // body bottom
+        0x00,
+    };
+    CGame &game = *m_game;
+    const SDL_Color color = shimmer ? SColor::YELLOW : SColor::WHITE;
+    const int x = bx * (int)FONT_SIZE + (int)CGame::MAX_SUGAR_RUSH_LEVEL * 5 + 2;
+    for (uint32_t row = 0; row < FONT_SIZE; ++row)
+    {
+        for (uint32_t col = 0; col < FONT_SIZE; ++col)
+        {
+            if (bombIcon[row] & (1 << col))
+            {
+                const SDL_FRect pix{
+                    .x = SCALEF * (x + col),
+                    .y = SCALEF * (Y_STATUS + row),
+                    .w = SCALEF,
+                    .h = SCALEF};
+                drawRect(m_renderer, pix, color, true);
+            }
+        }
+    }
+    char tmp[8];
+    snprintf(tmp, sizeof(tmp), "x%.1d", game.bombs());
+    m_font.drawText(m_renderer, tmp, color, &SColor::BLACK, (x + FONT_SIZE) * SCALE, Y_STATUS * SCALE, SCALE, SCALE);
 }
 
 void EngineHW::drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled)

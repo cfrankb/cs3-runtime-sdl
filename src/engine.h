@@ -289,6 +289,7 @@ public:
     {
         int rGoalCount = 0;
         int rLives = 0;
+        int rBombs = 0;
         int rSugar = 0;
         int sugarFx = 0;
         uint8_t sugarCubes[SUGAR_CUBES] = {};
@@ -323,6 +324,7 @@ public:
     {
         bool diamondShimmer = false;
         bool livesShimmer = false;
+        bool bombShimmer = false;
     };
 
     struct message_t

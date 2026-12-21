@@ -1,17 +1,17 @@
 # new feature: bomb
 
-Status: **PHASE 3 COMPLETE (2026-12-21) — Phase 1 approved ("implement
-first milestone"); Phases 2-3 implemented per spec.** Rulings R1-R18
+Status: **PHASE 4 COMPLETE (2026-12-21) — Phase 1 approved ("implement
+first milestone"); Phases 2-4 implemented per spec.** Rulings R1-R18
 recorded below (round 3 closed Q2a; round 4: wild-bomb chain-arming +
 stat name `S_BOMB`; round 5: maintainer directives — every new
 constant lives in `valstore.json`, fuse timer matched to the fuse
 animation at 66 ticks, `mapzutil -r` checks mapz files); facts
 complete against `src/`; implementation steps and work estimate added
-per the instructions below. Phase 0 complete; Phase 1 (constants +
-counter + pickup), Phase 2 (bomb actor + throw + fuse/detonation +
-blast chain-arm) and Phase 3 (pickup sparkle + R18b chain-arm
-respawn) implemented and verified — 151/151 ctest green. Phases 4-5
-await go-aheads (Phase 6 is external).
+per the instructions below. Phase 0 complete; Phases 1-4 implemented
+and verified — 151/151 ctest green: constants + counter + pickup;
+bomb actor + throw + fuse/detonation + blast chain-arm; pickup
+sparkle + R18b chain-arm respawn; HUD bomb meter in both renderers.
+Phase 5 awaits go-ahead (Phase 6 is external).
 
 ## instructions
 
@@ -486,9 +486,16 @@ awaits maintainer approval.
   delay while the entity occupies the cell, so the tile returns after
   its explosion). Tests: `testBombPickup` sparkle check +
   `testBombChainRespawn` (arm → hold → explode → restore).
-- **Phase 4 — UI (S-M).** `drawBombs()` per R15 (proposal below):
-  icon + count 0-9 next to the sugar meter; **both** EngineHW and
-  EngineSW.
+- **Phase 4 — UI (S-M). DONE 2026-12-21.** Landed as
+  `drawBombMeter()` in both engines (proposal below, deviations noted
+  there): icon + `xN` count continuing the status chain right after
+  the sugar cubes, same `Y_STATUS` band, inside the existing
+  `MIN_WIDTH_FULL` gate; pickup shimmer via a new `bombShimmer` cue
+  (`bombs() > rBombs`, increase direction, like lives) with `rBombs`
+  mirrored in both `visualStates_t` structs. No new unit test: the
+  repo has zero renderer-draw tests (t_engine.cpp is a dispatch
+  stub); verified by build (0 warnings) + 151/151 ctest + manual
+  smoke (suggested to maintainer).
 - **Phase 5 — tests + compliance (M).**
   - `tests/unit/t_game_ai.cpp`: bomb suite mirroring `testBarrelBlast` /
     `testBarrelFuse` — pickup inc + cap at 9; use spawns lit actor; fuse
@@ -538,3 +545,11 @@ doctrine ruling + the input/placement design calls.
   wants them.
 - Shimmer/cue on pickup: reuse the diamond/lives shimmer pattern
   (`visualcues`) so the counter change is noticed.
+- **Landed 2026-12-21 with two deviations:** (1) the icon is a
+  source-local 8×8 bitmask (spark + fuse + round body) drawn in the
+  heart-glyph bit-loop language — `bomb.png` is packed in the `.obl`
+  sheets at TILE_SIZE (16px) with no cheap HUD path, and there is no
+  in-repo tooling to add a glyph to `bitfont.bin`; (2) the count text
+  is lowercase `xN` and the helper is named `drawBombMeter` to match
+  `drawSugarMeter`. SW guards `bitmap.at` bounds (REC! shifts the
+  chain right at MIN_WIDTH_FULL); HW relies on SDL clipping.

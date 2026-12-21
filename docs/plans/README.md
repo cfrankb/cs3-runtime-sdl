@@ -398,7 +398,7 @@ consideration: composite structures (arch, statues, 2+ tiles).
   starts: rule composite-structure participation + actor/player sort.
 
 ## 29. `new_feature_bomb.md`
-- blob `e804fa0018a3` @ HEAD `8f0e3ac` (2026-12-21 Phase-3-complete snapshot)
+- blob `08519cbcab0c` @ HEAD `b5fb854` (2026-12-21 Phase-4-complete snapshot; phase 4 uncommitted in working tree)
 Analysis pass 2026-12-21 per the file's instructions: facts completed
 against `src/` (tile def, barrel template, fx/sound assets, counter
 precedents, input reality), flaws + 10 questions, phased implementation
@@ -466,7 +466,20 @@ along, Phase 3 keeps chain-arm queueing + sparkle fx); cap denial in
  the cell, so the tile returns after its explosion. Tests:
  `testBombPickup` sparkle check + `testBombChainRespawn` (arm → hold →
  explode → restore). 151/151 ctest green.
-- **Action:** phases 4-5 await maintainer go-ahead.
+ **Phase 4 landed 2026-12-21** (per-spec; two documented deviations —
+ source-local 8×8 bitmask icon instead of a `bomb.png` glyph, which
+ is `.obl`-packed at TILE_SIZE with no cheap HUD path, and
+ `drawBombMeter` naming to match `drawSugarMeter`): bomb meter in
+ **both** engines right after the sugar cubes in the `Y_STATUS`
+ band — HW pixel loop + `m_font.drawText`, SW heart-style bit loop +
+ `drawFont` (with a `bitmap.at` bounds guard; REC! shifts the SW
+ chain right); pickup shimmer via new `bombShimmer` cue (increase
+ direction, like lives) + `rBombs` in both `visualStates_t` structs.
+ No renderer-draw tests exist to extend (t_engine.cpp is a dispatch
+ stub) — verified by build (0 warnings) + 151/151 ctest; manual
+ smoke suggested to the maintainer.
+- **Action:** phase 5 (save/load round-trip test + compliance) awaits
+  maintainer go-ahead.
 
 ## Decision queue (everything blocked on maintainer)
 
