@@ -398,7 +398,7 @@ consideration: composite structures (arch, statues, 2+ tiles).
   starts: rule composite-structure participation + actor/player sort.
 
 ## 29. `new_feature_bomb.md`
-- blob `e58e4e9c3508` @ HEAD `56cc8ba` (2026-12-21 Phase-1-complete snapshot)
+- blob `de9a72379126` @ HEAD `4278363` (2026-12-21 Phase-2-complete snapshot)
 Analysis pass 2026-12-21 per the file's instructions: facts completed
 against `src/` (tile def, barrel template, fx/sound assets, counter
 precedents, input reality), flaws + 10 questions, phased implementation
@@ -440,7 +440,24 @@ along, Phase 3 keeps chain-arm queueing + sparkle fx); cap denial in
 `move()` (locked-door bump pattern); death reset; `testBombPickup`
 (+ `resetWorld` harness fix: player stamped `TYPE_PLAYER` like
 `loadLevel` does). `ENGINE_VERSION` untouched; 151/151 ctest green.
-- **Action:** phases 2-5 await maintainer go-ahead.
+ **Phase 2 landed 2026-12-21** (per-spec, no new rulings): `TYPE_BOMB =
+ 0x19` appended (enum append only — no struct change, `ENGINE_VERSION`
+ untouched); `CGame::throwBomb(dir)` (canMove probe, max
+ `ID_BOMB_THROW_RANGE`, zero-step refusal keeps the counter, born armed
+ TTL 66 + `FX_BOMB_FUSE_LIT`, placeholder throw sound `SOUND_SHOOT3` —
+ TBD); mixin input hook (release-gated `Key_Space`/`BUTTON_B`, held-aim
+ dir with faced-aim fallback — throws unrecorded during recording,
+ playback-gated; wire v0 has no free bit, v1 = `ENGINE_VERSION`-class,
+ rejected); `handleBomb` (explosion + dust + flash/shake, `blastRadius`
+ −20 center-inclusive, no residue); `blastRadius` TYPE_BOMB no-op branch
+ + map-side `TILES_BOMB` chain-arm (R18a/R18, armed entities flushed
+ after the dispatch loop via a threaded `newMonsters` vector — no
+ iterator invalidation); `isPushable(TYPE_BOMB)` stays false. Tests
+ `testBombThrow`/`testBombFuse`/`testBombBlast` (chain-arm + barrel
+ chain-light + full-damage splash). 151/151 ctest green. Open flag:
+ `burnTile` fire columns don't interact with bombs (design question,
+ R2 addendum).
+- **Action:** phases 3-5 await maintainer go-ahead.
 
 ## Decision queue (everything blocked on maintainer)
 

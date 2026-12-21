@@ -218,6 +218,12 @@ protected:
     // consumed (guards keys held over from the level-exit transition)
     bool m_summaryKeyReleased = true;
 
+    // bomb throw (docs/plans/new_feature_bomb.md R2): release-gated edge for
+    // Key_Space / BUTTON_B -- both inputs are held-state snapshots (SDL key
+    // repeats re-latch m_keyStates[Key_Space]; nothing in MODE_PLAY clears
+    // it), so a hold must throw exactly once (m_summaryKeyReleased pattern)
+    bool m_bombThrowReleased = true;
+
     // single-home the gather types (P5c): the mixin used to redeclare
     // mirrors of Engine::cameraContext_t / Engine::sprite_t; EngineSW's
     // using-aliases then resolve to the same types as the base.

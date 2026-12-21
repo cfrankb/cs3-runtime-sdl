@@ -117,6 +117,12 @@ public:
     // CMap/CLayer are untouched, the engine gates its own map after every ingest
     size_t sanitiseMapTiles();
     bool move(const JoyAim dir);
+    // bomb throw action (docs/plans/new_feature_bomb.md R10/R17): consumes
+    // one S_BOMB and slides the bomb tile-by-tile in dir (canMove probe,
+    // capped at ID_BOMB_THROW_RANGE); zero steps = refuse WITHOUT consuming.
+    // The landing cell spawns an armed TYPE_BOMB actor (R11: fuse lit at
+    // creation, TTL = ID_BOMB_FUSE_TICKS)
+    void throwBomb(const JoyAim dir);
     void manageMonsters(const uint32_t ticks);
     // actor freeze mechanic (M1, docs/plans/actor_freeze_concept.md):
     // hub freezes one type-gated mob + snapshots its held anim frame;
@@ -380,11 +386,21 @@ private:
     void handleCrusher(CActor &actor, const bool speeds[]);
     void handleIceCube(CActor &actor);
     void handleBullet(CActor &actor, const TileDef &def, const int i, const bulletData_t &bullet, std::set<int, std::greater<int>> &deletedMonsters);
-    void handleBarrel(CActor &actor, const TileDef &def, const int i, std::set<int, std::greater<int>> &deletedMonsters);
+    // newMonsters threads chain-spawned actors out of the dispatch loop
+    // (the loop holds CActor& into m_monsters; emplacing during it would
+    // invalidate references on reallocation -- see manageMonsters' flush)
+    void handleBarrel(CActor &actor, const TileDef &def, const int i, std::vector<CActor> &newMonsters,
+                      std::set<int, std::greater<int>> &deletedMonsters);
+    // bomb detonation (bomb plan Phase 2): mirrors handleBarrel minus the
+    // residue tile and the respawn queue (the thrown bomb's cell is plain
+    // ground; the R18b chain-arm restore queues in Phase 3)
+    void handleBomb(CActor &actor, const int i, std::vector<CActor> &newMonsters,
+                    std::set<int, std::greater<int>> &deletedMonsters);
     void handleEgg(CActor &actor, const TileDef &def);
     bool pushChain(const int x, const int y, const JoyAim aim);
     bool fuseBarrel(const Pos &pos);
-    void blastRadius(const Pos &pos, const size_t radius, const int damage, std::set<int, std::greater<int>> &deletedMonsters);
+    void blastRadius(const Pos &pos, const size_t radius, const int damage, std::vector<CActor> &newMonsters,
+                     std::set<int, std::greater<int>> &deletedMonsters);
     // boss-phases plan M5: single-tile burn at a fire-column strike landing
     // (monsters/bosses only; player damage rides the fx hitbox pass)
     void burnTile(const Pos &pos);

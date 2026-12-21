@@ -826,7 +826,11 @@ void CGame::manageMonsters(const uint32_t ticks)
         }
         else if (actor.type() == TYPE_BARREL)
         {
-            handleBarrel(actor, def, i, deletedMonsters);
+            handleBarrel(actor, def, i, newMonsters, deletedMonsters);
+        }
+        else if (actor.type() == TYPE_BOMB)
+        {
+            handleBomb(actor, i, newMonsters, deletedMonsters);
         }
         else if (actor.type() == TYPE_EGG)
         {
@@ -1281,7 +1285,8 @@ void CGame::freezeTile(const Pos &pos)
     freezeActor(m_monsters[id], getValStore(ID_FREEZE_TIMER));
 }
 
-void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, std::set<int, std::greater<int>> &deletedMonsters)
+void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, std::vector<CActor> &newMonsters,
+                        std::set<int, std::greater<int>> &deletedMonsters)
 {
     // compute blast radius
     std::vector<int> index;
@@ -1343,6 +1348,12 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                         // light other barrels
                         fuseBarrel({x, y});
                     }
+                    else if (actor.type() == TYPE_BOMB)
+                    {
+                        // R18a (docs/plans/new_feature_bomb.md): an armed bomb
+                        // caught by another blast is a no-op -- its fuse is
+                        // already lit (no double-lighting)
+                    }
                     else if (actor.type() == TYPE_MONSTER ||
                              actor.type() == TYPE_DRONE ||
                              actor.type() == TYPE_VAMPLANT ||
@@ -1364,6 +1375,23 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                         deletedMonsters.emplace(id);
                         spawnFx(FX_SFX_EXPLOSION6, x, y);
                     }
+                }
+
+                // R18 (docs/plans/new_feature_bomb.md): a wild TILES_BOMB tile
+                // caught by the blast chain-arms like a barrel chain: remove
+                // the tile, spawn an armed entity at the cell (fuse lit,
+                // TTL = full fuse). No occupancy guard needed: grid actors
+                // only stand on TYPE_BACKGROUND ground (canMove admits
+                // nothing else for non-bullet/non-moveable types) and
+                // TILES_BOMB is TYPE_PICKUP ground, so the two checks cannot
+                // collide. The R18b ground-restore respawn queue is Phase 3.
+                if (m_map.at(x, y) == TILES_BOMB)
+                {
+                    m_map.set(x, y, TILES_BLANK);
+                    newMonsters.emplace_back(Pos{x, y}, TYPE_BOMB, AIM_UP);
+                    CActor &wild = newMonsters.back();
+                    wild.setTileID(TILES_BOMB); // identity travels with the actor (P0)
+                    wild.setTTL(getValStore(ID_BOMB_FUSE_TICKS));
                 }
             }
         }
@@ -1417,7 +1445,8 @@ void CGame::handleEgg(CActor &actor, const TileDef &def)
     }
 }
 
-void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::set<int, std::greater<int>> &deletedMonsters)
+void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::vector<CActor> &newMonsters,
+                         std::set<int, std::greater<int>> &deletedMonsters)
 {
     if (actor.decTTL() == 0)
     {
@@ -1437,7 +1466,34 @@ void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::se
         // viewport shake for the blast (feedback-cues phase 1, G1)
         m_gameStats->set(S_SHAKE_TIMER, 4);
         m_gameStats->set(S_SHAKE_MAGNITUDE, 2);
-        blastRadius(pos, 2, def.health, deletedMonsters);
+        blastRadius(pos, 2, def.health, newMonsters, deletedMonsters);
+    }
+}
+
+void CGame::handleBomb(CActor &actor, const int i, std::vector<CActor> &newMonsters,
+                       std::set<int, std::greater<int>> &deletedMonsters)
+{
+    if (actor.decTTL() == 0)
+    {
+        // if bomb is exploding
+        const Pos pos = actor.pos();
+        spawnFx(FX_BOMB_EXPLOSION, pos.x, pos.y);
+        spawnFx(FX_DUST_PUFF, pos.x, pos.y);
+        deletedMonsters.emplace(i);
+        // no residue tile (Phase 2 keeps it minimal) and no queueRespawn:
+        // the thrown bomb's cell is plain ground (the canMove probe gate),
+        // and the R18b chain-arm restore queues in Phase 3
+        playSound(SOUND_EXPLOSION1);
+        // 2 ticks, not 1: same paint-skipped-tick budget as the barrel blast
+        // (see handleBarrel's S_FLASH comment)
+        m_gameStats->set(S_FLASH, 2);
+        // viewport shake for the blast (feedback-cues phase 1, G1)
+        m_gameStats->set(S_SHAKE_TIMER, 4);
+        m_gameStats->set(S_SHAKE_MAGNITUDE, 2);
+        // R3: center included -- blastRadius checks the player splash before
+        // the center skip. Damage sign mirrors the ID_TRAP_DAMAGE precedent
+        // (valstore wire is uint16; the int16 cast recovers the negative)
+        blastRadius(pos, 2, static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), newMonsters, deletedMonsters);
     }
 }
 

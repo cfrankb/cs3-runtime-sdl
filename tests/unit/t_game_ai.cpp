@@ -54,6 +54,11 @@ namespace
     // scenario fails if it drifts (same pattern as BARREL_TTL)
     constexpr int BOMB_CAP = 9;
 
+    // mirrors the ID_BOMB_FUSE_TICKS / ID_BOMB_THROW_RANGE defaults in
+    // valstore.cpp; the throw/fuse/blast scenarios fail if they drift
+    constexpr int BOMB_FUSE = 66;
+    constexpr int BOMB_RANGE = 4;
+
     // mirrors GamePrivate::RESPAWN_DELAY in game_ai.cpp; 840 also passes the
     // (ticks & RESPAWN_SLICE) spawn gate
     constexpr int RESPAWN_DELAY = 30;
@@ -1086,6 +1091,207 @@ namespace
         if (g_game->stats().get(S_BOMB) != 0)
         {
             LOGE("bomb death reset: S_BOMB %d; expecting 0", g_game->stats().get(S_BOMB));
+            return false;
+        }
+        return true;
+    }
+
+    // ---------------- bomb: throw + detonation (Phase 2) ----------------
+
+    // docs/plans/new_feature_bomb.md R10/R11/R14/R17: a throw slides the bomb
+    // tile-by-tile up to ID_BOMB_THROW_RANGE (canMove probe), spawns an armed
+    // actor at the landing cell (fuse lit at creation); a throw that cannot
+    // step refuses WITHOUT consuming the counter.
+    bool testBombThrow()
+    {
+        resetWorld();
+        CMap &map = CGame::getMap();
+        g_game->stats().set(S_BOMB, 3);
+
+        // R10/R14: open lane left -> lands exactly ID_BOMB_THROW_RANGE away,
+        // counter decrements, the actor is born armed (full TTL, identity
+        // travels with the actor per P0), the fuse-lit cue fires and the
+        // landing cell stays plain ground (no residue tile)
+        g_game->throwBomb(AIM_LEFT);
+        if (g_game->stats().get(S_BOMB) != 2 || g_game->getMonsters().size() != 1)
+        {
+            LOGE("bomb throw: S_BOMB %d, %zu actor(s); expecting 2 and 1",
+                 g_game->stats().get(S_BOMB), g_game->getMonsters().size());
+            return false;
+        }
+        const int land = 11 - BOMB_RANGE;
+        const int at = g_game->findMonsterAt(land, 11);
+        if (at == CGame::INVALID ||
+            g_game->getMonster(at).getTTL() != BOMB_FUSE ||
+            g_game->getMonster(at).tileID() != TILES_BOMB ||
+            map.at(land, 11) != TILES_BLANK ||
+            g_game->getFx().empty() ||
+            g_game->getFx().back().effectID != FX_BOMB_FUSE_LIT)
+        {
+            LOGE("bomb throw: landing (%d,11) ttl %d tile 0x%.2x fx %zu",
+                 land,
+                 at == CGame::INVALID ? -999 : g_game->getMonster(at).getTTL(),
+                 map.at(land, 11), g_game->getFx().size());
+            return false;
+        }
+
+        // R17: adjacent obstacle -> zero steps -> refuse, counter NOT
+        // consumed (the static icecube blocks the lane)
+        spawn(tileOf(TYPE_ICECUBE), TYPE_ICECUBE, 10, 11, AIM_NONE);
+        g_game->throwBomb(AIM_LEFT);
+        if (g_game->stats().get(S_BOMB) != 2 || g_game->getMonsters().size() != 2)
+        {
+            LOGE("bomb throw refusal: S_BOMB %d, %zu actor(s); expecting 2 and 2",
+                 g_game->stats().get(S_BOMB), g_game->getMonsters().size());
+            return false;
+        }
+
+        // counter 0 -> refuse even on an open lane
+        g_game->getMonsters().clear();
+        g_game->rebuildMonsterGrid();
+        g_game->stats().set(S_BOMB, 0);
+        g_game->throwBomb(AIM_UP);
+        if (g_game->getMonsters().size() != 0)
+        {
+            LOGE("bomb throw at 0: %zu actor(s); expecting none", g_game->getMonsters().size());
+            return false;
+        }
+
+        // a wild TILES_BOMB (TYPE_PICKUP ground) blocks the probe: refuse,
+        // tile untouched
+        map.set(10, 11, TILES_BOMB);
+        g_game->stats().set(S_BOMB, 1);
+        g_game->throwBomb(AIM_LEFT);
+        if (g_game->getMonsters().size() != 0 ||
+            g_game->stats().get(S_BOMB) != 1 || map.at(10, 11) != TILES_BOMB)
+        {
+            LOGE("bomb throw wild block: %zu actor(s) S_BOMB %d tile 0x%.2x",
+                 g_game->getMonsters().size(), g_game->stats().get(S_BOMB), map.at(10, 11));
+            return false;
+        }
+        return true;
+    }
+
+    // R11/R14: the fuse expires after exactly ID_BOMB_FUSE_TICKS dispatches
+    // -> explosion cues (flash + shake), no residue tile, actor removed
+    bool testBombFuse()
+    {
+        resetWorld();
+        CMap &map = CGame::getMap();
+        g_game->stats().set(S_BOMB, 1);
+        g_game->throwBomb(AIM_LEFT); // lands at (7,11), TTL = BOMB_FUSE
+
+        for (int i = 0; i < BOMB_FUSE - 1; ++i) // burn down to ttl 1
+            g_game->manageMonsters(TICKS_ALL);
+        if (g_game->getMonsters().size() != 1)
+        {
+            LOGE("bomb fuse: detonated early (%zu actor(s))", g_game->getMonsters().size());
+            return false;
+        }
+
+        g_game->manageMonsters(TICKS_ALL); // ttl reaches 0: explodes
+
+        if (!g_game->getMonsters().empty() || map.at(7, 11) != TILES_BLANK)
+        {
+            LOGE("bomb fuse: cleanup (count %zu tile 0x%.2x); expecting none + blank ground",
+                 g_game->getMonsters().size(), map.at(7, 11));
+            return false;
+        }
+        // flash/shake mirror handleBarrel's blast budget (S_FLASH must
+        // survive a paint-skipped tick: value <2 dies in decTimers unseen)
+        if (g_game->getFx().empty() || g_game->stats().get(S_FLASH) < 2 ||
+            g_game->stats().get(S_SHAKE_TIMER) != 4 || g_game->stats().get(S_SHAKE_MAGNITUDE) != 2)
+        {
+            LOGE("bomb fuse: cues (fx %zu flash %d shake %d/%d)",
+                 g_game->getFx().size(), g_game->stats().get(S_FLASH),
+                 g_game->stats().get(S_SHAKE_TIMER), g_game->stats().get(S_SHAKE_MAGNITUDE));
+            return false;
+        }
+        return true;
+    }
+
+    // R3/R5/R18: the landing-cell blast deals full ID_BOMB_DAMAGE (-20) to
+    // the player one tile away (center-inclusive splash), kills the mob,
+    // melts the icecube, chain-lights the barrel (fuseBarrel) and chain-arms
+    // a wild TILES_BOMB tile (tile removed, armed entity at the cell with the
+    // full TTL -- flushed after the dispatch loop, not ticked that same tick)
+    bool testBombBlast()
+    {
+        resetWorld();
+        CMap &map = CGame::getMap();
+        g_game->addHealth(100); // health boots at 0; make the hit observable
+        // blank test map has no diamonds/goal boss -> level "completed" ->
+        // the addHealth above latched S_CLOSURE, which no-ops damage
+        // (same latch testBulletLOSTrack clears)
+        g_game->stats().set(S_CLOSURE, 0);
+        const int base = g_game->health();
+        g_game->stats().set(S_BOMB, 1);
+
+        // lane blocker at (9,11): the throw lands 1 step away at (10,11),
+        // putting the player at (11,11) inside the splash (manhattan 1 ->
+        // full damage). Victims: melt (9,11), mob kill (10,9), barrel chain
+        // (8,11), wild-tile arm (11,9) -- all within radius 2 of (10,11);
+        // (11,9) also stays OUTSIDE the later barrel blast box around
+        // (8,11) (x offset 3 > 2), so the survivor count stays clean
+        spawn(tileOf(TYPE_ICECUBE), TYPE_ICECUBE, 9, 11, AIM_NONE);
+        spawn(tileOf(TYPE_VAMPLANT), TYPE_VAMPLANT, 10, 9, AIM_NONE);
+        spawn(tileOf(TYPE_BARREL), TYPE_BARREL, 8, 11, AIM_UP);
+        map.set(11, 9, TILES_BOMB);
+        g_game->throwBomb(AIM_LEFT);
+
+        for (int i = 0; i < BOMB_FUSE; ++i) // the 66th dispatch: ttl 0 -> boom
+            g_game->manageMonsters(TICKS_ALL);
+
+        // R3: full ID_BOMB_DAMAGE at manhattan 1 (falloff: distance =
+        // manhattan/2 == 0 -> undivided damage)
+        if (g_game->health() != base - 20)
+        {
+            LOGE("bomb blast: health %d; expecting %d (base %d)",
+                 g_game->health(), base - 20, base);
+            return false;
+        }
+        // R18: wild tile chain-arm -- cell cleared, entity born armed with
+        // the FULL TTL (flushed after the loop: not decremented same tick)
+        const int wild = g_game->findMonsterAt(11, 9);
+        if (map.at(11, 9) != TILES_BLANK || wild == CGame::INVALID ||
+            g_game->getMonster(wild).getTTL() != BOMB_FUSE)
+        {
+            LOGE("bomb blast: wild arm tile 0x%.2x idx %d ttl %d",
+                 map.at(11, 9), wild,
+                 wild == CGame::INVALID ? -999 : g_game->getMonster(wild).getTTL());
+            return false;
+        }
+        // barrel chain-lit by the blast (fuseBarrel). The victims were spawned
+        // before the throw, so the barrel (index 2) dispatched BEFORE the bomb
+        // (index 3) on the boom tick: lit but not yet decremented -> full
+        // BARREL_TTL (a reordered spawn would shift this by one tick)
+        const int lit = g_game->findMonsterAt(8, 11);
+        if (lit == CGame::INVALID || g_game->getMonster(lit).getTTL() != BARREL_TTL)
+        {
+            LOGE("bomb blast: barrel ttl %d; expecting %d",
+                 lit == CGame::INVALID ? -999 : g_game->getMonster(lit).getTTL(), BARREL_TTL);
+            return false;
+        }
+        // survivors: the lit barrel + the chain-armed bomb only (mob killed,
+        // icecube melted)
+        if (g_game->getMonsters().size() != 2)
+        {
+            LOGE("bomb blast: survivors %zu; expecting 2 (barrel + chain-armed bomb)",
+                 g_game->getMonsters().size());
+            return false;
+        }
+
+        // burn the lit barrel down: ttl 20 reaches 0 on the BARREL_TTL-th
+        // extra dispatch, leaving its residue; its blast (radius 2 around
+        // (8,11)) cannot reach the chain-armed bomb at (11,9) (x offset 3)
+        for (int i = 0; i < BARREL_TTL; ++i)
+            g_game->manageMonsters(TICKS_ALL);
+        const int survivor = g_game->findMonsterAt(11, 9);
+        if (map.at(8, 11) != TILES_BARREL2EX || g_game->getMonsters().size() != 1 ||
+            survivor == CGame::INVALID)
+        {
+            LOGE("bomb blast: barrel residue 0x%.2x, %zu survivor(s), wild idx %d",
+                 map.at(8, 11), g_game->getMonsters().size(), survivor);
             return false;
         }
         return true;
@@ -2852,6 +3058,9 @@ bool test_game_ai()
         {testBarrelBlast, "barrel blast"},
         {testBarrelFuse, "barrel fuse"},
         {testBombPickup, "bomb pickup"},
+        {testBombThrow, "bomb throw"},
+        {testBombFuse, "bomb fuse"},
+        {testBombBlast, "bomb blast"},
         {testSpawns, "spawns"},
         {testSpawnsBlocked, "spawns blocked"},
         {testSpawnsPlayerBlocked, "spawns blocked by player"},

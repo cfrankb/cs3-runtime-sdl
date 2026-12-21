@@ -272,6 +272,7 @@ static const std::unordered_map<uint16_t, std::string> g_typesNames = {
     _S(TYPE_SWITCH),
     _S(TYPE_PUSHOVER),
     _S(TYPE_GHOST),
+    _S(TYPE_BOMB),
 };
 
 std::string get_tileNames(const uint16_t i)

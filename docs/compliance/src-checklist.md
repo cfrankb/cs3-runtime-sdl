@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-21 |
-| Git HEAD | 56cc8ba |
+| Git HEAD | 4278363 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -45,13 +45,13 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `9c7210d2c666fb17` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `4387728c350818f3` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `bb8a81db841f2348` — covered by t_game_ai
+- [x] `src/game.cpp` `6481b8b13539d4f0` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `bbef42114011eb51` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `0db6876b6faad54c` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `25ed90ffaa469ff6` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `f16f803d53cb83d5` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.cpp` `d67bce2b0dad3395` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `710ff9b93da2831b` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
 - [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
@@ -95,7 +95,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
 - [x] `src/sounds.h` `5eb2db4559ac082c` — covered by t_combatcues
-- [ ] `src/sprtypes.h` `3bc9923633583b30`
+- [ ] `src/sprtypes.h` `222b9d1daeaa806b`
 - [x] `src/statedata.cpp` `406688e893ab4afa` — covered by t_statedata
 - [x] `src/statedata.h` `489a6aa4d1ab8bea` — covered by t_statedata
 - [x] `src/states.cpp` `e224af3f495c6aa0` — covered by t_states, t_stateparser
@@ -108,7 +108,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/theme.h` `cac18f341241b32f`
 - [x] `src/tilesdata.cpp` `6da61cc63267b22b` — covered by t_tables
 - [x] `src/tilesdata.h` `8028d705bf4df5bb` — covered by t_tables
-- [ ] `src/tilesdebug.cpp` `cd78b74d91a780b1` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/tilesdebug.cpp` `73d051515015d0ba` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tilesdebug.h` `3c82e45296d77958` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)

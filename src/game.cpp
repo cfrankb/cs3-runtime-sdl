@@ -303,6 +303,54 @@ bool CGame::move(const JoyAim aim)
 }
 
 /**
+ * @brief throw a bomb in the given direction (R10/R17,
+ *        docs/plans/new_feature_bomb.md)
+ *
+ * Counter gate first: a throw that cannot step (obstacle adjacent) is
+ * refused WITHOUT consuming (R17). Travel mirrors the ice-push probe:
+ * tile-by-tile canMove steps capped at ID_BOMB_THROW_RANGE; the
+ * stack-local probe actor stays out of the monster grid, so canMove sees
+ * the world only (no self-block). translate() clamps at the map edge, so
+ * the probe can never step out of bounds.
+ *
+ * The landing cell spawns a static TYPE_BOMB actor, fuse lit at creation
+ * (R11, mirrors fuseBarrel's arm): TTL = ID_BOMB_FUSE_TICKS, which matches
+ * the FX_BOMB_FUSE_LIT cue length (11 frames x speed 6 = 66 ticks) -- the
+ * bomb detonates exactly as the fuse cue ends (R14).
+ *
+ * @param dir throw direction (held aim at press, fallback player faced aim)
+ */
+void CGame::throwBomb(const JoyAim dir)
+{
+    if (bombs() <= 0)
+        return;
+
+    CActor probe(m_player.pos(), TYPE_BOMB, dir);
+    Pos land = m_player.pos();
+    int steps = 0;
+    const int maxRange = getValStore(ID_BOMB_THROW_RANGE);
+    while (steps < maxRange && probe.canMove(dir))
+    {
+        land = translate(land, dir);
+        probe.move(land);
+        ++steps;
+    }
+    if (steps == 0)
+        return; // adjacent obstacle: refuse, counter NOT consumed (R17)
+
+    m_gameStats->dec(S_BOMB);
+    m_monsters.emplace_back(land, TYPE_BOMB, dir);
+    CActor &bomb = m_monsters.back();
+    bomb.setTileID(TILES_BOMB); // render identity travels with the actor (P0)
+    bomb.setTTL(getValStore(ID_BOMB_FUSE_TICKS)); // R11: born armed
+    updateMonsterGrid(bomb, static_cast<int>(m_monsters.size()) - 1);
+    spawnFx(FX_BOMB_FUSE_LIT, land.x, land.y);
+    // placeholder throw cue (R13 pattern): SOUND_SHOOT3 has zero play sites
+    // today; maintainer to confirm or replace
+    playSound(SOUND_SHOOT3);
+}
+
+/**
  * @brief player consumes tile at current position
  *
  */

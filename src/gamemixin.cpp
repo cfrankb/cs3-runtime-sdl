@@ -372,6 +372,35 @@ void CGameMixin::manageGamePlay()
         return;
     }
 
+    // R2 (docs/plans/new_feature_bomb.md): throw action -- Key_Space /
+    // BUTTON_B, both held-state snapshots, so the release gate turns a hold
+    // into exactly one throw per press. Gated off during playback: the wire
+    // v0 record packs 4 aim bits + a 4-bit run count with no free bit, so
+    // throws are live-only (R2 addendum) and replayed demos never throw.
+    const bool bombDown = m_keyStates[Key_Space] || m_buttonState[BUTTON_B];
+    if (!bombDown)
+    {
+        m_bombThrowReleased = true;
+    }
+    else if (m_bombThrowReleased && !m_recorder->isReading())
+    {
+        m_bombThrowReleased = false;
+        // R10: direction = held aim at press (first in AIM order); fallback
+        // the player's faced aim (AIM_NONE there -> throwBomb refuses safely)
+        JoyAim dir = AIM_NONE;
+        for (size_t i = 0; i < JOY_AIMS; ++i)
+        {
+            if (joyState[i])
+            {
+                dir = static_cast<JoyAim>(i);
+                break;
+            }
+        }
+        if (dir == AIM_NONE)
+            dir = m_game->playerConst().getAim();
+        m_game->throwBomb(dir);
+    }
+
     stepGamePlay(joyState);
 }
 

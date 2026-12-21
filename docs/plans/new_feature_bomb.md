@@ -1,14 +1,16 @@
 # new feature: bomb
 
-Status: **PHASE 1 COMPLETE (2026-12-21) — approved ("implement first
-milestone").** Rulings R1-R18 recorded below (round 3 closed Q2a;
-round 4: wild-bomb chain-arming + stat name `S_BOMB`; round 5:
-maintainer directives — every new constant lives in `valstore.json`,
-fuse timer matched to the fuse animation at 66 ticks, `mapzutil -r`
-checks mapz files); facts complete against `src/`; implementation
-steps and work estimate added per the instructions below. Phase 0
-complete; Phase 1 (constants + counter + pickup) implemented and
-verified — 151/151 ctest green. Phases 2-5 await go-aheads.
+Status: **PHASE 2 COMPLETE (2026-12-21) — Phase 1 approved ("implement
+first milestone"); Phase 2 implemented per spec.** Rulings R1-R18
+recorded below (round 3 closed Q2a; round 4: wild-bomb chain-arming +
+stat name `S_BOMB`; round 5: maintainer directives — every new
+constant lives in `valstore.json`, fuse timer matched to the fuse
+animation at 66 ticks, `mapzutil -r` checks mapz files); facts
+complete against `src/`; implementation steps and work estimate added
+per the instructions below. Phase 0 complete; Phase 1 (constants +
+counter + pickup) and Phase 2 (bomb actor + throw + fuse/detonation +
+blast chain-arm) implemented and verified — 151/151 ctest green.
+Phases 3-5 await go-aheads (Phase 6 is external).
 
 ## instructions
 
@@ -200,6 +202,26 @@ Renderer parity:
   by this plan, open to modification during testing. Plan pick: keyboard
   `Key_Space` (unconsumed in `MODE_PLAY`; menu paths keep their menu-state
   gating), gamepad `BUTTON_B` (east — free today). Tunable.
+  - **Phase 2 implementation addendum (2026-12-21):**
+    - Hook lives in `CGameMixin::manageGamePlay` (after the paused gate,
+      before `stepGamePlay`) — deliberately NOT inside `stepGamePlay`, so
+      the t_trace goldens are untouched. Release-gated one-shot per press
+      (SDL key repeat re-latches `Key_Space`; `m_buttonState` is a held
+      poll). Dir = first *held* aim in AIM order over the merged joy
+      state; fallback = the player's faced aim.
+    - **Recorder fidelity:** throws are unrecorded during recording and
+      gated off while `isReading()`. Wire v0 packs 4 aim bits + 4-bit run
+      count with no free bit; a wire v1 is an `ENGINE_VERSION`-class
+      change (rejected). Revisit only if trace fidelity ever demands it.
+    - **Throw sound: placeholder `SOUND_SHOOT3` — TBD.** Zero existing
+      play sites; maintainer to audition a pick (same pattern as the
+      pickup placeholder `SOUND_POWERUP`, R13).
+    - **Open design question (flagged, untouched in Phase 2):**
+      `burnTile` (boss fire columns, `src/game_ai.cpp:1184-1232`) has no
+      TYPE_BOMB branch — bombs there fall through silently (no crash), and
+      fire columns don't check map tiles, so a wild `TILES_BOMB` does not
+      chain-arm from fire. Should fire interact with bombs? Out of plan
+      scope; awaiting maintainer ruling.
 - **R3 — blast shape.** The blast radius includes the bomb's own tile:
   the center cell is not excluded; anything standing there (player
   included) takes full damage. Radius value stays 2 (pitch).
@@ -419,7 +441,7 @@ awaits maintainer approval.
     cell at cap, locked-door-style bump feedback
     (`src/game.cpp:226-236` pattern); the tile stays.
   - `resetStatsUponDeath()`: `m_gameStats->set(S_BOMB, 0)`.
-- **Phase 2 — bomb actor + throw action (M).**
+- **Phase 2 — bomb actor + throw action (M). DONE 2026-12-21**
   - `src/sprtypes.h`: append `TYPE_BOMB` (never insert; type u8 rides the
     actor wire record; enum-value append changes no struct layout → no
     `ENGINE_VERSION` bump, verify against the AGENTS.md data-structure
@@ -432,7 +454,7 @@ awaits maintainer approval.
     consumed), counter--, spawn a static `CActor(TYPE_BOMB)` at the
     landing cell with its fuse already lit (R11; no AI algo, mirrors
     barrel actors), TTL = `ID_BOMB_FUSE_TICKS`, `spawnFx(FX_BOMB_FUSE_LIT)`,
-    sound. Blocking is free via the actor-grid occupancy rule (R4) — no
+    sound (placeholder `SOUND_SHOOT3`, TBD — R2 addendum). Blocking is free via the actor-grid occupancy rule (R4) — no
     map-attr writes, no serialized-state change. Keep
     `isPushable(TYPE_BOMB)` false; render tileset `bomb.png` + the fuse
     overlay.
