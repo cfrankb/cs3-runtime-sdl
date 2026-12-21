@@ -81,3 +81,14 @@ Diegetic reductions of candidate systems:
 Ice cube push, exploding barrels, pressure pads + auto walls (shipped).
 Bombs: rejected by the provenance test; fuse-chains over barrels are the
 doctrinal replacement.
+
+## Ruling addendum (2026-12-21)
+
+Maintainer ruling on `docs/plans/new_feature_bomb.md`: the carried-weapon
+objection (guns/arrows/melee, and the bomb line above) targets damage the
+player **imports**; a bomb taken from a level-placed pickup tile is
+trap-family — the damage pre-exists in the room, the player adds only
+timing (fuse) and placement, exactly the barrel logic. Placed-bomb
+mechanics are therefore **admitted**, subject to the rulings recorded in
+the plan (center-tile blast, blocking cell, actor-based armed bomb).
+The "Bombs: rejected" line above stands for carried/stocked bombs only.

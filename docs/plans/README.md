@@ -397,6 +397,41 @@ consideration: composite structures (arch, statues, 2+ tiles).
   key) apply to the CEntity-fold implementation now. When depth work
   starts: rule composite-structure participation + actor/player sort.
 
+## 29. `new_feature_bomb.md`
+- blob `34f0497e0604` @ HEAD `28f337b` (2026-12-21 round-5 snapshot)
+Analysis pass 2026-12-21 per the file's instructions: facts completed
+against `src/` (tile def, barrel template, fx/sound assets, counter
+precedents, input reality), flaws + 10 questions, phased implementation
+steps and a ~3-4 dev-day estimate added. No code (plan forbids it pending
+approval). **Doctrine gate cleared 2026-12-21** (rulings R1-R7).
+**Round 2 (2026-12-21): Q1-Q10 all answered** — rulings R8-R16 recorded
+in the plan (portable-barrel principle; cap denies entry; use = throw,
+direction + action key, born armed; `S_BOMB_COUNT` on the GameStat
+shelf; tileDef score fixed + placeholder pickup sound; fuse/damage as
+valstore constants, 60 ticks / 20 dmg proposed; HUD icon + count next
+to the sugar meter in BOTH renderers; level placement + respawn via
+the existing spawn queue, ground-restore variant needed).
+**Round 3 (2026-12-21): Q2a answered** — R17: throw travels like an
+ice slide in the throw direction, stopped by the first solid obstacle
+(`canMove` probe — monsters stop it too), range a valstore constant
+`ID_BOMB_THROW_RANGE` (3-5 tiles, default 4 proposed).
+**Round 4 (2026-12-21): confirmations closed** — R18: wild
+`TILES_BOMB` tiles chain-arm via blast like barrels (tile → armed
+entity at the cell; respawn queued as for pickups); stat name settled
+as **`S_BOMB`** (mirrors `S_SUGAR` — bare-noun convention; improved
+from the `S_BOMB_COUNT` candidate on the maintainer's open
+invitation). No open questions.
+**Fact fixes (2026-12-21, maintainer):** `mapzutil` runs only in
+github-ci, `mapzutil -r` checks mapz files, and **the agent must not
+run it** — Phase 6 is maintainer + CI territory; the agent side ends
+at a ships-ready engine + playtest notes.
+**Round 5 (2026-12-21, maintainer directives):** every new game
+constant lives in `data/valstore.json` (runtime-tweakable, no
+rebuild); fuse timer matched to the `FX_BOMB_FUSE_LIT` animation —
+`frames × speed` = 66 ticks ≈ 2.75 s @ 24 Hz (`src/game.cpp:2393`;
+corrects an earlier wrong ≈1.8 s estimate); flaw #7 closed.
+- **Action:** maintainer approval of the plan; phases 1-5 unblock after.
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
@@ -432,6 +467,10 @@ consideration: composite structures (arch, statues, 2+ tiles).
 13. ~~bullet-retire F1–F4 formal reject/keep~~ — all resolved
     2026-12-16 (F1 parked, F2 ignored, F3 ruled + landed, F4 row added);
     file moved to `docs/plans/archive/`.
+14. Bomb feature: doctrine gate cleared 2026-12-21 (R1-R7); rulings
+    R8-R18 landed 2026-12-21 (rounds 2-4 — Q1-Q10 + Q2a answered,
+    confirmations closed, no open questions) — remaining: maintainer
+    approval of the plan — gates #29.
 
 ## Immediate archive candidates (no pending mandatory work)
 
