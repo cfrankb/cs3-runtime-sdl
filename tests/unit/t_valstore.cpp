@@ -43,6 +43,10 @@ bool test_valstore_defaults()
     ok = check("ID_SUGAR_RUSH_BASE_DELAY", getValStore(ID_SUGAR_RUSH_BASE_DELAY), 200) && ok;
     ok = check("ID_TRAP_DAMAGE (int16)",
                static_cast<int16_t>(getValStore(ID_TRAP_DAMAGE)), -16) && ok;
+    ok = check("ID_BOMB_CAP", getValStore(ID_BOMB_CAP), 9) && ok;
+    ok = check("ID_BOMB_FUSE_TICKS", getValStore(ID_BOMB_FUSE_TICKS), 66) && ok;
+    ok = check("ID_BOMB_DAMAGE (int16)", static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), -20) && ok;
+    ok = check("ID_BOMB_THROW_RANGE", getValStore(ID_BOMB_THROW_RANGE), 4) && ok;
     ok = check("unknown id", getValStore(ID_VALSTORE_COUNT), 0) && ok;
     return ok;
 }
@@ -86,5 +90,9 @@ bool test_valstore_file()
     ok = check("file ID_MSG_COUNTDOWN_DELAY", getValStore(ID_MSG_COUNTDOWN_DELAY), 144) && ok;
     ok = check("file ID_MONSTER_TELL_LEAD", getValStore(ID_MONSTER_TELL_LEAD), 8) && ok;
     ok = check("file ID_TELEGRAPH_TTL", getValStore(ID_TELEGRAPH_TTL), 18) && ok;
+    ok = check("file ID_BOMB_CAP", getValStore(ID_BOMB_CAP), 9) && ok;
+    ok = check("file ID_BOMB_FUSE_TICKS", getValStore(ID_BOMB_FUSE_TICKS), 66) && ok;
+    ok = check("file ID_BOMB_DAMAGE (int16)", static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), -20) && ok;
+    ok = check("file ID_BOMB_THROW_RANGE", getValStore(ID_BOMB_THROW_RANGE), 4) && ok;
     return ok;
 }

@@ -1,13 +1,14 @@
 # new feature: bomb
 
-Status: **READY FOR APPROVAL — all questions answered 2026-12-21.**
-Rulings R1-R18 recorded below (round 3 closed Q2a; round 4:
-wild-bomb chain-arming + stat name `S_BOMB`; round 5: maintainer
-directives — every new constant lives in `valstore.json`, fuse timer
-matched to the fuse animation at 66 ticks, `mapzutil -r` checks
-mapz files); facts complete against `src/`; implementation steps and
-work estimate added per the instructions below. Phase 0 complete. No
-code written pending maintainer approval of the plan.
+Status: **PHASE 1 COMPLETE (2026-12-21) — approved ("implement first
+milestone").** Rulings R1-R18 recorded below (round 3 closed Q2a;
+round 4: wild-bomb chain-arming + stat name `S_BOMB`; round 5:
+maintainer directives — every new constant lives in `valstore.json`,
+fuse timer matched to the fuse animation at 66 ticks, `mapzutil -r`
+checks mapz files); facts complete against `src/`; implementation
+steps and work estimate added per the instructions below. Phase 0
+complete; Phase 1 (constants + counter + pickup) implemented and
+verified — 151/151 ctest green. Phases 2-5 await go-aheads.
 
 ## instructions
 
@@ -367,12 +368,36 @@ awaits maintainer approval.
    bomb cell; self-damage only if they linger within radius 2 of the
    landing cell.
 
-## implementation steps (pending Phase 0 rulings — no code yet)
+## implementation steps
 
 - **Phase 0 — rulings: COMPLETE.** R1-R18 landed 2026-12-21 (rounds
   1-5, above). No open questions; the next gate is maintainer approval
   of this plan — no code until then.
-- **Phase 1 — constants + counter + pickup (S).**
+- **Phase 1 — constants + counter + pickup (S). DONE 2026-12-21**
+  (151/151 ctest; `ENGINE_VERSION` untouched — no wire change).
+  Decisions taken during implementation:
+  - respawn-delay question closed: **reuse `ID_RESPAWN_DELAY`** (no new
+    constant; the restore cadence should track actor respawns anyway).
+  - `ID_BOMB_DAMAGE` stored as **−20**, not +20: `blastRadius` takes a
+    negative health delta (the `ID_TRAP_DAMAGE` / barrel-health−20
+    convention), so Phase 2 passes it straight through.
+  - placeholder pickup sound: **`SOUND_POWERUP`** (R13 override of the
+    `FLAG_TREASURE`→`SOUND_BONUS` default; `SOUND_BONUS` stays the
+    level-report cue).
+  - the `manageSpawns` **ground-restore branch shipped with Phase 1**
+    (plan had it under Phase 3): queuing `TILES_BOMB` without the
+    branch would mis-spawn a `TYPE_PICKUP` actor — queue and branch
+    are inseparable. Phase 3 keeps: chain-arm queueing (R18b) + the
+    pickup-cell sparkle fx.
+  - harness fidelity fix: `t_game_ai` `resetWorld()` now stamps
+    `TYPE_PLAYER` on the player, mirroring `loadLevel`
+    (`src/game.cpp:652`) — the default-constructed harness player was
+    `TYPE_BACKGROUND`, which `canMove` only admits on background
+    cells (invisible until a scenario steps onto a pickup). Verified
+    no product code branches on the player's type first.
+  - test: `testBombPickup` (t_game_ai) — pickup inc + cell blank,
+    ground-restore respawn (tile back, no actor), cap denial
+    (bump feedback, tile stays), death reset via `restartLevel`.
   - `src/valstore.h` + `src/valstore.cpp`: `ID_BOMB_CAP` (9),
     `ID_BOMB_FUSE_TICKS` (default 66 ticks ≈ 2.75 s = the
     `FX_BOMB_FUSE_LIT` playback, R14 round 5),
@@ -424,12 +449,14 @@ awaits maintainer approval.
     armed; wild bombs are tiles, never entities).
   - Lit-bomb save/load rides the existing `m_monsters` serialization
     (type u8 + TTL) — no struct change.
-- **Phase 3 — pickup feedback + respawn wiring (S).** `spawnFx` at the
-  pickup cell (`FX_SFX_SPARKLE` or `FX_DUST_PUFF`) + placeholder sound
-  (R13). Respawn (R16): ground-restore variant of the spawn queue —
-  `manageSpawns` re-spawns actors today; bombs need the tile written
-  back to `TILES_BOMB` at the origin cell (same cell-free gating +
-  `ID_RESPAWN_DELAY`); chain-armed cells queue here too (R18b).
+- **Phase 3 — pickup feedback + respawn wiring (S).** Remaining after
+  Phase 1 pulled the respawn wiring forward: `spawnFx` at the pickup
+  cell (`FX_SFX_SPARKLE` or `FX_DUST_PUFF`). Done in Phase 1: the
+  placeholder sound (`SOUND_POWERUP`, R13) and the ground-restore
+  variant of the spawn queue — `manageSpawns` writes `TILES_BOMB`
+  back at the origin cell (same cell-free gating + `ID_RESPAWN_DELAY`)
+  instead of spawning an actor. Still Phase 3: chain-armed cells
+  queue here too (R18b).
 - **Phase 4 — UI (S-M).** `drawBombs()` per R15 (proposal below):
   icon + count 0-9 next to the sugar meter; **both** EngineHW and
   EngineSW.

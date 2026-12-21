@@ -63,6 +63,10 @@ enum ValStoreId : uint16_t
     ID_LEVEL_BONUS,
     ID_SCORE_LIFE,
     ID_MAX_LIVES,
+    ID_BOMB_CAP,
+    ID_BOMB_FUSE_TICKS,
+    ID_BOMB_DAMAGE,
+    ID_BOMB_THROW_RANGE,
     ID_VALSTORE_COUNT
 };
 

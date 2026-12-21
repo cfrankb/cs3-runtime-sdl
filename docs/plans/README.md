@@ -398,7 +398,7 @@ consideration: composite structures (arch, statues, 2+ tiles).
   starts: rule composite-structure participation + actor/player sort.
 
 ## 29. `new_feature_bomb.md`
-- blob `34f0497e0604` @ HEAD `28f337b` (2026-12-21 round-5 snapshot)
+- blob `e58e4e9c3508` @ HEAD `56cc8ba` (2026-12-21 Phase-1-complete snapshot)
 Analysis pass 2026-12-21 per the file's instructions: facts completed
 against `src/` (tile def, barrel template, fx/sound assets, counter
 precedents, input reality), flaws + 10 questions, phased implementation
@@ -430,7 +430,17 @@ constant lives in `data/valstore.json` (runtime-tweakable, no
 rebuild); fuse timer matched to the `FX_BOMB_FUSE_LIT` animation —
 `frames × speed` = 66 ticks ≈ 2.75 s @ 24 Hz (`src/game.cpp:2393`;
 corrects an earlier wrong ≈1.8 s estimate); flaw #7 closed.
-- **Action:** maintainer approval of the plan; phases 1-5 unblock after.
+**Phase 1 landed 2026-12-21** (maintainer: "implement first
+milestone"): 4 valstore constants (`ID_BOMB_CAP` 9, `ID_BOMB_FUSE_TICKS`
+66, `ID_BOMB_DAMAGE` −20 trap-convention, `ID_BOMB_THROW_RANGE` 4) +
+JSON ledger + mirror tests; `S_BOMB` stat + `bombs()` getter;
+`consume()` pickup branch (score 66, cell blank, counter up,
+ground-restore respawn queued — the `manageSpawns` tile branch came
+along, Phase 3 keeps chain-arm queueing + sparkle fx); cap denial in
+`move()` (locked-door bump pattern); death reset; `testBombPickup`
+(+ `resetWorld` harness fix: player stamped `TYPE_PLAYER` like
+`loadLevel` does). `ENGINE_VERSION` untouched; 151/151 ctest green.
+- **Action:** phases 2-5 await maintainer go-ahead.
 
 ## Decision queue (everything blocked on maintainer)
 

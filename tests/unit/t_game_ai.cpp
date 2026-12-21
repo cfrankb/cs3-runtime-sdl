@@ -50,6 +50,10 @@ namespace
     // mirrors the anonymous enum in game.cpp; the fuse scenario fails if it drifts
     constexpr int BARREL_TTL = 20;
 
+    // mirrors the ID_BOMB_CAP default in valstore.cpp; the cap-denial
+    // scenario fails if it drifts (same pattern as BARREL_TTL)
+    constexpr int BOMB_CAP = 9;
+
     // mirrors GamePrivate::RESPAWN_DELAY in game_ai.cpp; 840 also passes the
     // (ticks & RESPAWN_SLICE) spawn gate
     constexpr int RESPAWN_DELAY = 30;
@@ -90,6 +94,11 @@ namespace
         for (int i = 0; i < 128 && !g_game->pendingFx().empty(); ++i)
             g_game->tickFx();
         g_game->player().move(MAP_SIZE - 1, MAP_SIZE - 1);
+        // the real loadLevel stamps TYPE_PLAYER on the player (game.cpp);
+        // the default-constructed harness player is TYPE_BACKGROUND, which
+        // canMove only admits on background cells -- mirror reality so
+        // pickup/door entry exercises the player gates (bomb plan Phase 1)
+        g_game->player().setType(TYPE_PLAYER);
         g_game->rebuildMonsterGrid(); // flush stale entries of cleared actors
     }
 
@@ -1008,6 +1017,75 @@ namespace
         if (g_game->stats().get(S_FLASH) < 2)
         {
             LOGE("barrel fuse: S_FLASH %d; expecting >= 2", g_game->stats().get(S_FLASH));
+            return false;
+        }
+        return true;
+    }
+
+    // ---------------- bomb: pickup lifecycle (Phase 1) ----------------
+
+    // docs/plans/new_feature_bomb.md R9-R16: stepping on TILES_BOMB below
+    // the cap banks it (S_BOMB up, cell blanked, ground-restore respawn
+    // queued); at cap the cell denies entry locked-door style; the queued
+    // bomb respawns as a TILE (not an actor); death resets the counter.
+    bool testBombPickup()
+    {
+        resetWorld();
+        CMap &map = CGame::getMap();
+        map.set(10, 11, TILES_BOMB); // cell left of the parked player (11,11)
+
+        // R10: step on the tile -> counter up, ground blanked
+        if (!g_game->move(AIM_LEFT) ||
+            g_game->playerConst().pos() != Pos{10, 11} ||
+            g_game->stats().get(S_BOMB) != 1 || map.at(10, 11) != TILES_BLANK)
+        {
+            LOGE("bomb pickup: pos (%d,%d) S_BOMB %d tile 0x%.2x",
+                 g_game->playerConst().x(), g_game->playerConst().y(),
+                 g_game->stats().get(S_BOMB), map.at(10, 11));
+            return false;
+        }
+
+        // R16: the pickup respawns as a tile -- the player must leave the
+        // cell first (the free-cell gating holds the restore while the
+        // player stands on it)
+        g_game->move(AIM_RIGHT);
+        for (int i = 0; i < RESPAWN_DELAY; ++i) // burn the initial delay
+            g_game->manageSpawns(TICKS_ALL);
+        if (map.at(10, 11) != TILES_BLANK)
+        {
+            LOGE("bomb respawn: tile returned before the delay elapsed");
+            return false;
+        }
+        g_game->manageSpawns(TICKS_ALL); // delay reached 0: ground restored
+        if (map.at(10, 11) != TILES_BOMB || !g_game->getMonsters().empty())
+        {
+            LOGE("bomb respawn: tile 0x%.2x, %zu actors; expecting TILES_BOMB and none",
+                 map.at(10, 11), g_game->getMonsters().size());
+            return false;
+        }
+
+        // R9: at cap the cell denies entry -- no move (player stays at
+        // (11,11)), tile stays, counter stays, bump feedback fires like the
+        // locked-door pattern
+        g_game->stats().set(S_BOMB, BOMB_CAP);
+        if (g_game->move(AIM_LEFT) ||
+            g_game->playerConst().pos() != Pos{11, 11} ||
+            map.at(10, 11) != TILES_BOMB || g_game->stats().get(S_BOMB) != BOMB_CAP ||
+            g_game->stats().get(S_BUMP_TIMER) == 0)
+        {
+            LOGE("bomb cap: pos (%d,%d) tile 0x%.2x S_BOMB %d bump %d",
+                 g_game->playerConst().x(), g_game->playerConst().y(),
+                 map.at(10, 11), g_game->stats().get(S_BOMB),
+                 g_game->stats().get(S_BUMP_TIMER));
+            return false;
+        }
+
+        // R12: death resets the counter (restartLevel routes through
+        // resetStatsUponDeath)
+        g_game->restartLevel();
+        if (g_game->stats().get(S_BOMB) != 0)
+        {
+            LOGE("bomb death reset: S_BOMB %d; expecting 0", g_game->stats().get(S_BOMB));
             return false;
         }
         return true;
@@ -2773,6 +2851,7 @@ bool test_game_ai()
         {testBulletLOSTrack, "bullet LOS track"},
         {testBarrelBlast, "barrel blast"},
         {testBarrelFuse, "barrel fuse"},
+        {testBombPickup, "bomb pickup"},
         {testSpawns, "spawns"},
         {testSpawnsBlocked, "spawns blocked"},
         {testSpawnsPlayerBlocked, "spawns blocked by player"},

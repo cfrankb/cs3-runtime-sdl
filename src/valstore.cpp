@@ -70,6 +70,10 @@ namespace
         {ID_LEVEL_BONUS, "ID_LEVEL_BONUS", 500},
         {ID_SCORE_LIFE, "ID_SCORE_LIFE", 5000},
         {ID_MAX_LIVES, "ID_MAX_LIVES", 99},
+        {ID_BOMB_CAP, "ID_BOMB_CAP", 9},
+        {ID_BOMB_FUSE_TICKS, "ID_BOMB_FUSE_TICKS", 66},
+        {ID_BOMB_DAMAGE, "ID_BOMB_DAMAGE", static_cast<uint16_t>(-20)},
+        {ID_BOMB_THROW_RANGE, "ID_BOMB_THROW_RANGE", 4},
     };
 
     std::unordered_map<uint16_t, uint16_t> g_valStore = [] {

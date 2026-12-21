@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-16 |
-| Git HEAD | a372625 |
+| Date | 2026-12-21 |
+| Git HEAD | 56cc8ba |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -45,9 +45,9 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `c5a89be2a51786d8` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `c16009dd6a5c4279` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `c2689e7cf600acd4` — covered by t_game_ai
+- [x] `src/game.cpp` `9c7210d2c666fb17` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `4387728c350818f3` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `bb8a81db841f2348` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `25ed90ffaa469ff6` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
@@ -55,7 +55,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
 - [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
-- [x] `src/gamestats.h` `817562a90e18862b` — covered by t_gamestats
+- [x] `src/gamestats.h` `d8661b4ea07a82d4` — covered by t_gamestats
 - [x] `src/gameui.cpp` `00334bc49c514026` — covered by t_gameui
 - [x] `src/gameui.h` `846a0e2826e0a3f1` — covered by t_gameui
 - [ ] `src/isprite.h` `4207150543c2d9f5`
@@ -63,7 +63,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/layer.cpp` `7e9d13c49baa8dfc` — covered by t_map*
 - [x] `src/layer.h` `81babadc3ef344c7` — covered by t_map*
 - [x] `src/layerdata.cpp` `05f7b7360199f3f6` — covered by t_tables
-- [x] `src/layerdata.h` `ae9f27a2c8af60fb` — covered by t_tables
+- [x] `src/layerdata.h` `02cc01057e9a04f0` — covered by t_tables
 - [x] `src/level.cpp` `cf0211482c836b0f` — covered by t_level
 - [x] `src/level.h` `874516f8070fd532` — covered by t_level
 - [x] `src/logger.cpp` `8a953cf4a6759361` — covered by t_logger
@@ -113,8 +113,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.h` `0073af0fa470993b` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
-- [ ] `src/valstore.cpp` `85f5a71a4d422e14`
-- [ ] `src/valstore.h` `b2665552bc6a99df`
+- [ ] `src/valstore.cpp` `5e2a77367d8da6fb`
+- [ ] `src/valstore.h` `41200d3a6eaedfaf`
 
 ## src/shared/
 

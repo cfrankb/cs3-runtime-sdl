@@ -191,6 +191,20 @@ bool CGame::move(const JoyAim aim)
         // feedback cues (docs/plans/feedback-cues-phase2-plan.md): player-only
         // (monster AI never routes through move()), event-driven, no RNG
         const Pos dest = CGame::translate(m_player.pos(), aim);
+        // R9 (docs/plans/new_feature_bomb.md): at the bomb cap a TILES_BOMB
+        // cell denies entry like a locked door -- the tile stays until the
+        // counter drops below cap. Bump feedback mirrors the door pattern
+        // below (minus the key-glow mote: nothing to unlock, the bag is full)
+        if (m_player.tileAt(aim) == TILES_BOMB &&
+            bombs() >= static_cast<int>(getValStore(ID_BOMB_CAP)))
+        {
+            m_gameStats->set(S_BUMP_X, dest.x);
+            m_gameStats->set(S_BUMP_Y, dest.y);
+            // 6 ticks = ~3 visible paints, same budget as the door bump
+            m_gameStats->set(S_BUMP_TIMER, 6);
+            playSound(SOUND_DOOR_BUMP);
+            return false;
+        }
         if (getTileDef(m_player.tileAt(aim)).type == TYPE_DOOR)
         {
             // A1: canMove already gated the key; chime + sparkle on the door
@@ -298,7 +312,28 @@ void CGame::consume()
     const TileDef &def = getTileDef(pu);
     const auto &result = scanPos(m_player.pos(), JoyAim::AIM_NONE);
     const bool isWater = result.isWater || def.type == TYPE_SWAMP;
-    if (def.type == TYPE_PICKUP)
+    if (pu == TILES_BOMB)
+    {
+        // R10-R13 (docs/plans/new_feature_bomb.md): bomb = ammo. Score stays
+        // the tileDef's 66 (R13, no special case), the cell is blanked, the
+        // counter goes up (entry at cap was already denied by move(), R9),
+        // and the pickup queues the R16 ground-restore respawn -- bombs are
+        // the first *pickup* in the spawn queue, so manageSpawns writes the
+        // tile back instead of spawning an actor. Placeholder cue per R13
+        // (real asset later); the sparkle fx lands with Phase 3.
+        addPoints(def.score);
+        m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
+        m_gameStats->inc(S_BOMB);
+        m_spawns.push_back(spawn_t{
+            .tileID = TILES_BOMB,
+            .x = m_player.x(),
+            .y = m_player.y(),
+            .delay = getValStore(ID_RESPAWN_DELAY),
+            .attr = 0,
+            .active = 1});
+        playSound(SOUND_POWERUP);
+    }
+    else if (def.type == TYPE_PICKUP)
     {
         addPoints(def.score);
         m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
@@ -683,6 +718,7 @@ void CGame::resetStatsUponDeath()
     m_gameStats->set(S_SUGAR_LEVEL, 0);
     m_gameStats->set(S_SHIELD, 0);
     m_gameStats->set(S_BOAT, 0);
+    m_gameStats->set(S_BOMB, 0); // R12: carried bombs do not survive death
 }
 
 /**
@@ -2156,6 +2192,16 @@ bool CGame::isBonusItem(const uint8_t tileID)
 int CGame::sugar() const
 {
     return m_gameStats->get(S_SUGAR);
+}
+
+/**
+ * @brief current carried bomb count
+ *
+ * @return int
+ */
+int CGame::bombs() const
+{
+    return m_gameStats->get(S_BOMB);
 }
 
 /**

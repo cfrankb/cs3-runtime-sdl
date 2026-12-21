@@ -121,17 +121,28 @@ void CGame::manageSpawns(const uint32_t ticks)
             --spawn.active;
             spawn.delay = getValStore(ID_RESPAWN_DELAY);
 
-            const TileDef &def = getTileDef(spawn.tileID);
-            CActor actor(spawn.x, spawn.y, def.type, JoyAim::AIM_NONE);
-            actor.setTileID(spawn.tileID); // identity travels with the actor (P0)
+            if (spawn.tileID == TILES_BOMB)
+            {
+                // R16 (docs/plans/new_feature_bomb.md): the bomb is the
+                // first *pickup* to respawn -- ground-restore variant: the
+                // tile goes back, no actor (wild bombs are inert tiles,
+                // R11; the actor path below would spawn a TYPE_PICKUP)
+                m_map.set(spawn.x, spawn.y, TILES_BOMB);
+            }
+            else
+            {
+                const TileDef &def = getTileDef(spawn.tileID);
+                CActor actor(spawn.x, spawn.y, def.type, JoyAim::AIM_NONE);
+                actor.setTileID(spawn.tileID); // identity travels with the actor (P0)
 
-            // the stamp used to overwrite the cell's content here (e.g. a
-            // BARREL2EX explosion residue): clear the ground, the sprite
-            // carries the identity
-            m_map.set(spawn.x, spawn.y, TILES_BLANK);
-            m_monsters.emplace_back(std::move(actor));
-            int index = m_monsters.size() - 1;
-            updateMonsterGrid(m_monsters[index], index);
+                // the stamp used to overwrite the cell's content here (e.g. a
+                // BARREL2EX explosion residue): clear the ground, the sprite
+                // carries the identity
+                m_map.set(spawn.x, spawn.y, TILES_BLANK);
+                m_monsters.emplace_back(std::move(actor));
+                int index = m_monsters.size() - 1;
+                updateMonsterGrid(m_monsters[index], index);
+            }
             // F2: respawn ting alongside the sparkle
             playSound(SOUND_SPAWN_TING);
             spawnFx(FX_SFX_SPARKLE, spawn.x, spawn.y);

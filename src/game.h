@@ -161,6 +161,7 @@ public:
     void addPoison(const int amount); // adds to the S_POISON drain pool (see docs/plans/poison-damage-plan.md)
     bool isPoisoned() const;
     int sugar() const;
+    int bombs() const; // carried bomb count (S_BOMB; cap ID_BOMB_CAP)
     bool hasExtraSpeed() const;
     void setMapArch(CMapArch *arch);
     void setLevel(const int levelId);

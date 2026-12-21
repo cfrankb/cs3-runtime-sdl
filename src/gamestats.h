@@ -52,7 +52,8 @@ enum GameStat : uint16_t
     S_SHAKE_MAGNITUDE,   // amplitude in game px (1 unit = SCALE/2 screen px)
     S_BUMP_X,            // locked-door bump feedback cell
     S_BUMP_Y,
-    S_BUMP_TIMER,        // ticks of bump flash remaining
+    S_BUMP_TIMER, // ticks of bump flash remaining
+    S_BOMB,       // carried bomb count (cap: ID_BOMB_CAP)
 };
 
 class CGameStats
