@@ -398,7 +398,7 @@ consideration: composite structures (arch, statues, 2+ tiles).
   starts: rule composite-structure participation + actor/player sort.
 
 ## 29. `new_feature_bomb.md`
-- blob `de9a72379126` @ HEAD `4278363` (2026-12-21 Phase-2-complete snapshot)
+- blob `e804fa0018a3` @ HEAD `8f0e3ac` (2026-12-21 Phase-3-complete snapshot)
 Analysis pass 2026-12-21 per the file's instructions: facts completed
 against `src/` (tile def, barrel template, fx/sound assets, counter
 precedents, input reality), flaws + 10 questions, phased implementation
@@ -457,7 +457,16 @@ along, Phase 3 keeps chain-arm queueing + sparkle fx); cap denial in
  chain-light + full-damage splash). 151/151 ctest green. Open flag:
  `burnTile` fire columns don't interact with bombs (design question,
  R2 addendum).
-- **Action:** phases 3-5 await maintainer go-ahead.
+ **Phase 3 landed 2026-12-21** (per-spec, no new rulings): pickup-cell
+ `FX_SFX_SPARKLE` in the `consume()` bomb branch (matches the F2
+ respawn cue; `consume()` is the last fx spawner of a successful move);
+ R18b chain-armed cells queue the R16 ground-restore respawn —
+ `blastRadius` pushes the `spawn_t` beside the armed entity, and the
+ existing free-cell gating holds the delay while the entity occupies
+ the cell, so the tile returns after its explosion. Tests:
+ `testBombPickup` sparkle check + `testBombChainRespawn` (arm → hold →
+ explode → restore). 151/151 ctest green.
+- **Action:** phases 4-5 await maintainer go-ahead.
 
 ## Decision queue (everything blocked on maintainer)
 

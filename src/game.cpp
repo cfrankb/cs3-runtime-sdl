@@ -368,7 +368,7 @@ void CGame::consume()
         // and the pickup queues the R16 ground-restore respawn -- bombs are
         // the first *pickup* in the spawn queue, so manageSpawns writes the
         // tile back instead of spawning an actor. Placeholder cue per R13
-        // (real asset later); the sparkle fx lands with Phase 3.
+        // (real asset later); the sparkle matches the respawn cue (F2).
         addPoints(def.score);
         m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
         m_gameStats->inc(S_BOMB);
@@ -380,6 +380,7 @@ void CGame::consume()
             .attr = 0,
             .active = 1});
         playSound(SOUND_POWERUP);
+        spawnFx(FX_SFX_SPARKLE, m_player.x(), m_player.y());
     }
     else if (def.type == TYPE_PICKUP)
     {

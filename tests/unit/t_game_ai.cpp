@@ -1049,6 +1049,15 @@ namespace
                  g_game->stats().get(S_BOMB), map.at(10, 11));
             return false;
         }
+        // Phase 3: the pickup cell sparkles -- consume() is the last fx
+        // spawner of a successful move, so back() is the pickup cue
+        if (g_game->getFx().empty() || g_game->getFx().back().effectID != FX_SFX_SPARKLE)
+        {
+            LOGE("bomb pickup: fx %zu, back %d; expecting FX_SFX_SPARKLE",
+                 g_game->getFx().size(),
+                 g_game->getFx().empty() ? -1 : static_cast<int>(g_game->getFx().back().effectID));
+            return false;
+        }
 
         // R16: the pickup respawns as a tile -- the player must leave the
         // cell first (the free-cell gating holds the restore while the
@@ -1292,6 +1301,83 @@ namespace
         {
             LOGE("bomb blast: barrel residue 0x%.2x, %zu survivor(s), wild idx %d",
                  map.at(8, 11), g_game->getMonsters().size(), survivor);
+            return false;
+        }
+        return true;
+    }
+
+    // R18b (Phase 3): a chain-armed cell queues the R16 ground-restore
+    // respawn too -- the free-cell gating holds it (delay paused) while the
+    // armed entity occupies the cell, so the tile returns only after the
+    // chain bomb's explosion
+    bool testBombChainRespawn()
+    {
+        resetWorld();
+        CMap &map = CGame::getMap();
+        g_game->addHealth(100); // health boots at 0; the first blast must not kill
+        // blank test map has no diamonds/goal boss -> level "completed" ->
+        // the addHealth above latched S_CLOSURE, which no-ops damage
+        g_game->stats().set(S_CLOSURE, 0);
+        g_game->stats().set(S_BOMB, 1);
+
+        // wild tile at (8,11): the LEFT throw steps (10,11), (9,11) and is
+        // refused by the TYPE_PICKUP ground at (8,11) -> lands at (9,11);
+        // its blast box (radius 2) chain-arms (8,11) (offset 1). The parked
+        // player (11,11) sits at offset 2 of the FIRST blast (full damage,
+        // survives) but outside the chain blast box around (8,11) (offset 3)
+        map.set(8, 11, TILES_BOMB);
+        g_game->throwBomb(AIM_LEFT);
+        if (g_game->findMonsterAt(9, 11) == CGame::INVALID)
+        {
+            LOGE("bomb chain: throw did not land at (9,11)");
+            return false;
+        }
+
+        for (int i = 0; i < BOMB_FUSE; ++i) // the 66th dispatch: the first bomb booms
+            g_game->manageMonsters(TICKS_ALL);
+        const int armed = g_game->findMonsterAt(8, 11);
+        if (map.at(8, 11) != TILES_BLANK || armed == CGame::INVALID ||
+            g_game->getMonster(armed).getTTL() != BOMB_FUSE)
+        {
+            LOGE("bomb chain: arm (tile 0x%.2x idx %d ttl %d)", map.at(8, 11), armed,
+                 armed == CGame::INVALID ? -999 : g_game->getMonster(armed).getTTL());
+            return false;
+        }
+
+        // R18b gating: the queued ground-restore is HELD while the armed
+        // entity occupies the cell -- the delay must not burn, the tile must
+        // not return
+        for (int i = 0; i < RESPAWN_DELAY + 2; ++i)
+            g_game->manageSpawns(TICKS_ALL);
+        if (map.at(8, 11) != TILES_BLANK)
+        {
+            LOGE("bomb chain: tile returned while the armed entity held the cell (0x%.2x)",
+                 map.at(8, 11));
+            return false;
+        }
+
+        for (int i = 0; i < BOMB_FUSE; ++i) // the chain bomb explodes
+            g_game->manageMonsters(TICKS_ALL);
+        if (!g_game->getMonsters().empty())
+        {
+            LOGE("bomb chain: %zu actor(s) after the chain blast; expecting none",
+                 g_game->getMonsters().size());
+            return false;
+        }
+
+        // cell free again: the held respawn burns its delay, then restores
+        for (int i = 0; i < RESPAWN_DELAY; ++i)
+            g_game->manageSpawns(TICKS_ALL);
+        if (map.at(8, 11) != TILES_BLANK)
+        {
+            LOGE("bomb chain: tile returned before the delay elapsed (0x%.2x)", map.at(8, 11));
+            return false;
+        }
+        g_game->manageSpawns(TICKS_ALL); // delay reached 0: ground restored
+        if (map.at(8, 11) != TILES_BOMB || !g_game->getMonsters().empty())
+        {
+            LOGE("bomb chain: respawn (tile 0x%.2x, %zu actor(s)); expecting TILES_BOMB and none",
+                 map.at(8, 11), g_game->getMonsters().size());
             return false;
         }
         return true;
@@ -3061,6 +3147,7 @@ bool test_game_ai()
         {testBombThrow, "bomb throw"},
         {testBombFuse, "bomb fuse"},
         {testBombBlast, "bomb blast"},
+        {testBombChainRespawn, "bomb chain respawn"},
         {testSpawns, "spawns"},
         {testSpawnsBlocked, "spawns blocked"},
         {testSpawnsPlayerBlocked, "spawns blocked by player"},

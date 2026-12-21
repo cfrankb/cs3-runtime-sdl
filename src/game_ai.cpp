@@ -1384,7 +1384,7 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                 // only stand on TYPE_BACKGROUND ground (canMove admits
                 // nothing else for non-bullet/non-moveable types) and
                 // TILES_BOMB is TYPE_PICKUP ground, so the two checks cannot
-                // collide. The R18b ground-restore respawn queue is Phase 3.
+                // collide.
                 if (m_map.at(x, y) == TILES_BOMB)
                 {
                     m_map.set(x, y, TILES_BLANK);
@@ -1392,6 +1392,17 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                     CActor &wild = newMonsters.back();
                     wild.setTileID(TILES_BOMB); // identity travels with the actor (P0)
                     wild.setTTL(getValStore(ID_BOMB_FUSE_TICKS));
+                    // R18b: the chain-armed cell queues the R16 ground-restore
+                    // respawn too -- the free-cell gating in manageSpawns
+                    // holds it (delay paused) while the armed entity occupies
+                    // the cell, so the tile returns after its explosion
+                    m_spawns.push_back(spawn_t{
+                        .tileID = TILES_BOMB,
+                        .x = x,
+                        .y = y,
+                        .delay = getValStore(ID_RESPAWN_DELAY),
+                        .attr = 0,
+                        .active = 1});
                 }
             }
         }

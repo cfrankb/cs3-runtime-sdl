@@ -1,16 +1,17 @@
 # new feature: bomb
 
-Status: **PHASE 2 COMPLETE (2026-12-21) — Phase 1 approved ("implement
-first milestone"); Phase 2 implemented per spec.** Rulings R1-R18
+Status: **PHASE 3 COMPLETE (2026-12-21) — Phase 1 approved ("implement
+first milestone"); Phases 2-3 implemented per spec.** Rulings R1-R18
 recorded below (round 3 closed Q2a; round 4: wild-bomb chain-arming +
 stat name `S_BOMB`; round 5: maintainer directives — every new
 constant lives in `valstore.json`, fuse timer matched to the fuse
 animation at 66 ticks, `mapzutil -r` checks mapz files); facts
 complete against `src/`; implementation steps and work estimate added
 per the instructions below. Phase 0 complete; Phase 1 (constants +
-counter + pickup) and Phase 2 (bomb actor + throw + fuse/detonation +
-blast chain-arm) implemented and verified — 151/151 ctest green.
-Phases 3-5 await go-aheads (Phase 6 is external).
+counter + pickup), Phase 2 (bomb actor + throw + fuse/detonation +
+blast chain-arm) and Phase 3 (pickup sparkle + R18b chain-arm
+respawn) implemented and verified — 151/151 ctest green. Phases 4-5
+await go-aheads (Phase 6 is external).
 
 ## instructions
 
@@ -471,14 +472,20 @@ awaits maintainer approval.
     armed; wild bombs are tiles, never entities).
   - Lit-bomb save/load rides the existing `m_monsters` serialization
     (type u8 + TTL) — no struct change.
-- **Phase 3 — pickup feedback + respawn wiring (S).** Remaining after
-  Phase 1 pulled the respawn wiring forward: `spawnFx` at the pickup
-  cell (`FX_SFX_SPARKLE` or `FX_DUST_PUFF`). Done in Phase 1: the
+- **Phase 3 — pickup feedback + respawn wiring (S). DONE 2026-12-21.**
+  Remaining after Phase 1 pulled the respawn wiring forward: `spawnFx`
+  at the pickup cell — landed as `FX_SFX_SPARKLE` (matches the F2
+  respawn cue; `consume()` is the last fx spawner of a successful
+  move, so the cue is deterministic). Done in Phase 1: the
   placeholder sound (`SOUND_POWERUP`, R13) and the ground-restore
   variant of the spawn queue — `manageSpawns` writes `TILES_BOMB`
   back at the origin cell (same cell-free gating + `ID_RESPAWN_DELAY`)
-  instead of spawning an actor. Still Phase 3: chain-armed cells
-  queue here too (R18b).
+  instead of spawning an actor. Landed in Phase 3: chain-armed cells
+  queue here too (R18b — `blastRadius` pushes the ground-restore
+  `spawn_t` beside the armed entity; the free-cell gating holds the
+  delay while the entity occupies the cell, so the tile returns after
+  its explosion). Tests: `testBombPickup` sparkle check +
+  `testBombChainRespawn` (arm → hold → explode → restore).
 - **Phase 4 — UI (S-M).** `drawBombs()` per R15 (proposal below):
   icon + count 0-9 next to the sugar meter; **both** EngineHW and
   EngineSW.
