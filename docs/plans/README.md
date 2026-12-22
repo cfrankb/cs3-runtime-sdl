@@ -398,7 +398,7 @@ consideration: composite structures (arch, statues, 2+ tiles).
   starts: rule composite-structure participation + actor/player sort.
 
 ## 29. `new_feature_bomb.md`
-- blob `08519cbcab0c` @ HEAD `b5fb854` (2026-12-21 Phase-4-complete snapshot; phase 4 uncommitted in working tree)
+- blob `888d2856e355` @ HEAD `f4ac6fc` (2026-12-21 Phase-5-complete snapshot; phase 5 uncommitted in working tree)
 Analysis pass 2026-12-21 per the file's instructions: facts completed
 against `src/` (tile def, barrel template, fx/sound assets, counter
 precedents, input reality), flaws + 10 questions, phased implementation
@@ -478,8 +478,19 @@ along, Phase 3 keeps chain-arm queueing + sparkle fx); cap denial in
  No renderer-draw tests exist to extend (t_engine.cpp is a dispatch
  stub) — verified by build (0 warnings) + 151/151 ctest; manual
  smoke suggested to the maintainer.
-- **Action:** phase 5 (save/load round-trip test + compliance) awaits
-  maintainer go-ahead.
+ **Phase 5 landed 2026-12-21** (per-spec): `testBombSaveLoad` in
+ t_game.cpp — a lit bomb (TYPE_BOMB + TTL + tileID) + S_BOMB counter
+ round-trip through `CGame::write/read` with the live state clobbered
+ between write and read; rides the unchanged 0x0201000b wire (CActor
+ carries type+TTL, CGameStats the key/value map — no `ENGINE_VERSION`
+ bump, `EXPECTED_VERSION` pin untouched). The Phase-5 bomb-suite
+ bullets had already landed across Phases 1-3 in t_game_ai.cpp (the
+ AI harness home). Compliance regenerated; 151/151 ctest green.
+- **Action:** none in-repo — engine phases 1-5 complete; phase 6
+  (content placement) is maintainer + CI territory, and the plan is an
+  archive candidate once content lands. Open flags: `SOUND_SHOOT3`
+  audition, recorder wire v0 cannot carry throws, `burnTile`/bomb
+  interaction.
 
 ## Decision queue (everything blocked on maintainer)
 

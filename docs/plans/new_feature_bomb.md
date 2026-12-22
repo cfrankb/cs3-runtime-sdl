@@ -1,17 +1,18 @@
 # new feature: bomb
 
-Status: **PHASE 4 COMPLETE (2026-12-21) — Phase 1 approved ("implement
-first milestone"); Phases 2-4 implemented per spec.** Rulings R1-R18
+Status: **PHASE 5 COMPLETE (2026-12-21) — Phase 1 approved ("implement
+first milestone"); Phases 2-5 implemented per spec.** Rulings R1-R18
 recorded below (round 3 closed Q2a; round 4: wild-bomb chain-arming +
 stat name `S_BOMB`; round 5: maintainer directives — every new
 constant lives in `valstore.json`, fuse timer matched to the fuse
 animation at 66 ticks, `mapzutil -r` checks mapz files); facts
 complete against `src/`; implementation steps and work estimate added
-per the instructions below. Phase 0 complete; Phases 1-4 implemented
-and verified — 151/151 ctest green: constants + counter + pickup;
-bomb actor + throw + fuse/detonation + blast chain-arm; pickup
-sparkle + R18b chain-arm respawn; HUD bomb meter in both renderers.
-Phase 5 awaits go-ahead (Phase 6 is external).
+per the instructions below. Phase 0 complete; all engine phases (1-5)
+implemented and verified — 151/151 ctest green: constants + counter +
+pickup; bomb actor + throw + fuse/detonation + blast chain-arm;
+pickup sparkle + R18b chain-arm respawn; HUD bomb meter in both
+renderers; save/load round-trip. Phase 6 (content placement) is
+maintainer + CI territory; archive candidate once it lands.
 
 ## instructions
 
@@ -496,16 +497,17 @@ awaits maintainer approval.
   repo has zero renderer-draw tests (t_engine.cpp is a dispatch
   stub); verified by build (0 warnings) + 151/151 ctest + manual
   smoke (suggested to maintainer).
-- **Phase 5 — tests + compliance (M).**
-  - `tests/unit/t_game_ai.cpp`: bomb suite mirroring `testBarrelBlast` /
-    `testBarrelFuse` — pickup inc + cap at 9; use spawns lit actor; fuse
-    expiry → explosion fx/sound/flash/shake; blast kills mobs, melts ice,
-    chains barrels and bombs, damages player (god-mode gate), damages
-    boss; death resets counter.
-  - `tests/unit/t_game.cpp`: save/load round-trip with a lit bomb +
-    counter value; assert `EXPECTED_VERSION` unchanged.
-  - Rebuild + `ctest --test-dir build`; `python3 itools/gen_compliance.py`;
-    refresh the plans-README section hash.
+- **Phase 5 — tests + compliance (M). DONE 2026-12-21.** The bomb suite
+  listed here landed across Phases 1-3 in `tests/unit/t_game_ai.cpp`
+  (the AI harness home): pickup inc + cap denial, throw, fuse expiry →
+  explosion cues, blast splash + chain-arm, chain-arm respawn.
+  Remaining, now landed: `testBombSaveLoad` in `tests/unit/t_game.cpp`
+  — lit bomb (TYPE_BOMB + TTL 66 + tileID) + S_BOMB counter round-trip
+  through `CGame::write/read`, with the live state clobbered between
+  write and read; rides the unchanged 0x0201000b wire (CActor carries
+  type+TTL, CGameStats the key/value map — no `ENGINE_VERSION` bump,
+  `EXPECTED_VERSION` pin untouched). Compliance regenerated;
+  plans-README blob re-hashed; 151/151 ctest.
 - **Phase 6 — content (external, separate; NOT agent work).** R16
   puts bomb placement on levels in scope, but the tooling belongs to
   the maintainer: `mapzutil` runs only in github-ci and **the agent

@@ -31,6 +31,7 @@
 #include "../../src/logger.h"
 #include "../../src/map.h"
 #include "../../src/maparch.h"
+#include "../../src/shared/FileMem.h"
 #include "../../src/sprtypes.h"
 #include "../../src/statedata.h"
 #include "../../src/states.h"
@@ -39,7 +40,8 @@
 #include "t_game.h"
 
 // CGame rule tests for game.cpp: save signature validation, key inventory,
-// legacy fx ttl, scanPos/granular probing and level closure branches.
+// legacy fx ttl, scanPos/granular probing, level closure branches and the
+// bomb save/load round trip.
 // Mutates the CGame singleton; leaves map/g_layerdata/keys restored.
 
 namespace
@@ -53,6 +55,12 @@ namespace
 
     // mirrors the CLOSURE_TIMER constant in game.cpp
     constexpr int CLOSURE_TIMER = 7;
+
+    // mirrors the ID_BOMB_FUSE_TICKS / ID_BOMB_THROW_RANGE defaults in
+    // valstore.cpp (same pattern as t_game_ai.cpp); the bomb save/load
+    // scenario fails if they drift
+    constexpr int BOMB_FUSE = 66;
+    constexpr int BOMB_RANGE = 4;
 
     CGame *g_game = nullptr;
 
@@ -775,6 +783,59 @@ namespace
         game->setLives(livesBefore);
         return ok;
     }
+
+    // Bomb plan Phase 5: a lit bomb + the S_BOMB counter must survive a
+    // save/load round trip on the unchanged wire -- CActor carries type +
+    // TTL, CGameStats carries the key/value map. EXPECTED_VERSION above is
+    // the format pin (testValidateSignature): a wire bump must update it
+    // (and the format docs) together; this test fails if any change drops
+    // the bomb state.
+    bool testBombSaveLoad()
+    {
+        resetWorld();
+        g_game->stats().set(S_BOMB, 3);
+        g_game->throwBomb(AIM_LEFT); // lands at (11 - BOMB_RANGE, 11), TTL = BOMB_FUSE
+        const int land = MAP_SIZE - 1 - BOMB_RANGE;
+
+        CFileMem mem;
+        if (!mem.open("savegame-bomb", "rw+"))
+        {
+            LOGE("bomb save/load: memory file open failed");
+            return false;
+        }
+        if (!g_game->write(mem))
+        {
+            LOGE("bomb save/load: write failed");
+            return false;
+        }
+
+        // clobber the live state (t_gamemixin savegame pattern): everything
+        // asserted below must come back from the file bytes alone
+        g_game->getMonsters().clear();
+        g_game->rebuildMonsterGrid();
+        g_game->resetStats();
+        if (!mem.seek(0) || !g_game->read(mem))
+        {
+            LOGE("bomb save/load: read failed");
+            return false;
+        }
+
+        const int at = g_game->findMonsterAt(land, MAP_SIZE - 1);
+        if (g_game->stats().get(S_BOMB) != 2 || at == CGame::INVALID ||
+            g_game->getMonsters().size() != 1 ||
+            g_game->getMonster(at).type() != TYPE_BOMB ||
+            g_game->getMonster(at).getTTL() != BOMB_FUSE ||
+            g_game->getMonster(at).tileID() != TILES_BOMB)
+        {
+            LOGE("bomb save/load: S_BOMB %d at %d size %zu type 0x%.2x ttl %d tile 0x%.2x",
+                 g_game->stats().get(S_BOMB), at, g_game->getMonsters().size(),
+                 at == CGame::INVALID ? 0 : g_game->getMonster(at).type(),
+                 at == CGame::INVALID ? -1 : g_game->getMonster(at).getTTL(),
+                 at == CGame::INVALID ? 0 : g_game->getMonster(at).tileID());
+            return false;
+        }
+        return true;
+    }
 } // namespace
 
 bool test_game()
@@ -794,5 +855,6 @@ bool test_game()
            testClosureChute() &&
            testLevelBounds() &&
            testPoisonDrain() &&
-           testRestartGameClearsEvents();
+           testRestartGameClearsEvents() &&
+           testBombSaveLoad();
 }
