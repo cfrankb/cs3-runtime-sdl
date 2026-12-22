@@ -1400,6 +1400,10 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                     CActor &wild = newMonsters.back();
                     wild.setTileID(TILES_BOMB); // identity travels with the actor (P0)
                     wild.setTTL(getValStore(ID_BOMB_FUSE_TICKS));
+                    // The fuse cue starts here, not at a touchdown: a
+                    // chain-armed bomb never flies, so the lit animation
+                    // begins where it is born (maintainer, 2026-12-21)
+                    spawnFx(FX_BOMB_FUSE_LIT, x, y);
                     // R18b: the chain-armed cell queues the R16 ground-restore
                     // respawn too -- the free-cell gating in manageSpawns
                     // holds it (delay paused) while the armed entity occupies

@@ -1401,6 +1401,24 @@ namespace
             return false;
         }
 
+        // the chain-armed bomb displays the lit fuse animation from birth:
+        // the boom dispatch spawns the cue at the arm cell (8,11)
+        // (maintainer, 2026-12-21). Scan, not .back(): the player splash at
+        // the thrower's cell (11,11) appends its hurt-ring fx (addHealth,
+        // game.cpp) later in the same dispatch
+        bool cue = false;
+        for (const fx_t &f : g_game->getFx())
+        {
+            if (f.effectID == FX_BOMB_FUSE_LIT && f.ox == 8 && f.oy == 11)
+                cue = true;
+        }
+        if (!cue)
+        {
+            LOGE("bomb chain: no FX_BOMB_FUSE_LIT cue at (8,11) among %zu fx after the boom",
+                 g_game->getFx().size());
+            return false;
+        }
+
         // R18b gating: the queued ground-restore is HELD while the armed
         // entity occupies the cell -- the delay must not burn, the tile must
         // not return

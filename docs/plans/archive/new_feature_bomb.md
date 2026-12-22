@@ -24,7 +24,9 @@ renderers; save/load round-trip. Phase 6 (content placement) landed
 > "detonates exactly as the cue ends" holds rebased from the throw to the
 > landing (R11's TTL-at-creation survives as the flight clock; the
 > same-dispatch `decTTL` keeps the cue/detonation alignment tick-for-tick).
-> Chain-armed bombs (R18) are parked mines: no flight, TTL-armed only.
+> Chain-armed bombs (R18) are parked mines: no flight — TTL-armed and
+> cue-lit at the arm cell (addendum, maintainer 2026-12-21: the lit
+> animation starts where the bomb is).
 
 ## instructions
 
