@@ -84,7 +84,7 @@ doctrinal replacement.
 
 ## Ruling addendum (2026-12-21)
 
-Maintainer ruling on `docs/plans/new_feature_bomb.md`: the carried-weapon
+Maintainer ruling on `docs/plans/archive/new_feature_bomb.md`: the carried-weapon
 objection (guns/arrows/melee, and the bomb line above) targets damage the
 player **imports**; a bomb taken from a level-placed pickup tile is
 trap-family — the damage pre-exists in the room, the player adds only

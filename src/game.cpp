@@ -311,12 +311,18 @@ bool CGame::move(const JoyAim aim)
  * tile-by-tile canMove steps capped at ID_BOMB_THROW_RANGE; the
  * stack-local probe actor stays out of the monster grid, so canMove sees
  * the world only (no self-block). translate() clamps at the map edge, so
- * the probe can never step out of bounds.
+ * the probe can never step out of bounds. The probe's landing cell is
+ * where the flight ends, not where the bomb is born.
  *
- * The landing cell spawns a static TYPE_BOMB actor, fuse lit at creation
- * (R11, mirrors fuseBarrel's arm): TTL = ID_BOMB_FUSE_TICKS, which matches
- * the FX_BOMB_FUSE_LIT cue length (11 frames x speed 6 = 66 ticks) -- the
- * bomb detonates exactly as the fuse cue ends (R14).
+ * The TYPE_BOMB actor is born at the THROWER's cell (aim = dir) and slides
+ * tile-by-tile toward land via bombFlight (game_ai.cpp): one commit per
+ * BOMB_FLIGHT_TICKS_PER_TILE ticks, touchdown when blocked or the final
+ * range commit lands. Fuse lit at creation (R11, mirrors fuseBarrel's arm):
+ * TTL = ID_BOMB_FUSE_TICKS from the throw, which matches the
+ * FX_BOMB_FUSE_LIT cue length (11 frames x speed 6 = 66 ticks) -- the bomb
+ * detonates exactly as the fuse cue ends (R14); the cue marks the landing
+ * cell from the moment of the throw, the flight rides the fuse's early
+ * window.
  *
  * @param dir throw direction (held aim at press, fallback player faced aim)
  */
@@ -339,7 +345,8 @@ void CGame::throwBomb(const JoyAim dir)
         return; // adjacent obstacle: refuse, counter NOT consumed (R17)
 
     m_gameStats->dec(S_BOMB);
-    m_monsters.emplace_back(land, TYPE_BOMB, dir);
+    // born at the thrower's cell: bombFlight slides it to land
+    m_monsters.emplace_back(m_player.pos(), TYPE_BOMB, dir);
     CActor &bomb = m_monsters.back();
     bomb.setTileID(TILES_BOMB); // render identity travels with the actor (P0)
     bomb.setTTL(getValStore(ID_BOMB_FUSE_TICKS)); // R11: born armed

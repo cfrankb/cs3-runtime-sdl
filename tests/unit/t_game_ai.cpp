@@ -59,6 +59,10 @@ namespace
     constexpr int BOMB_FUSE = 66;
     constexpr int BOMB_RANGE = 4;
 
+    // mirrors BOMB_FLIGHT_TICKS_PER_TILE in game_ai.cpp (GamePrivate); the
+    // throw/chain scenarios fail if it drifts (same pattern as BARREL_TTL)
+    constexpr int BOMB_FLIGHT = 3;
+
     // mirrors GamePrivate::RESPAWN_DELAY in game_ai.cpp; 840 also passes the
     // (ticks & RESPAWN_SLICE) spawn gate
     constexpr int RESPAWN_DELAY = 30;
@@ -1117,10 +1121,11 @@ namespace
         CMap &map = CGame::getMap();
         g_game->stats().set(S_BOMB, 3);
 
-        // R10/R14: open lane left -> lands exactly ID_BOMB_THROW_RANGE away,
-        // counter decrements, the actor is born armed (full TTL, identity
-        // travels with the actor per P0), the fuse-lit cue fires and the
-        // landing cell stays plain ground (no residue tile)
+        // R10/R14 + slide ruling: open lane left -> born at the thrower's
+        // cell (11,11), counter decrements, the actor is born armed (full
+        // TTL, aim = dir, identity travels with the actor per P0), the
+        // fuse-lit cue marks the landing cell and the landing cell stays
+        // plain ground (no residue tile)
         g_game->throwBomb(AIM_LEFT);
         if (g_game->stats().get(S_BOMB) != 2 || g_game->getMonsters().size() != 1)
         {
@@ -1129,18 +1134,37 @@ namespace
             return false;
         }
         const int land = 11 - BOMB_RANGE;
-        const int at = g_game->findMonsterAt(land, 11);
-        if (at == CGame::INVALID ||
-            g_game->getMonster(at).getTTL() != BOMB_FUSE ||
-            g_game->getMonster(at).tileID() != TILES_BOMB ||
+        const int born = g_game->findMonsterAt(11, 11);
+        if (born == CGame::INVALID ||
+            g_game->getMonster(born).getTTL() != BOMB_FUSE ||
+            g_game->getMonster(born).getAim() != AIM_LEFT ||
+            g_game->getMonster(born).tileID() != TILES_BOMB ||
             map.at(land, 11) != TILES_BLANK ||
             g_game->getFx().empty() ||
             g_game->getFx().back().effectID != FX_BOMB_FUSE_LIT)
         {
-            LOGE("bomb throw: landing (%d,11) ttl %d tile 0x%.2x fx %zu",
-                 land,
-                 at == CGame::INVALID ? -999 : g_game->getMonster(at).getTTL(),
+            LOGE("bomb throw: birth idx %d ttl %d landing tile 0x%.2x fx %zu",
+                 born,
+                 born == CGame::INVALID ? -999 : g_game->getMonster(born).getTTL(),
                  map.at(land, 11), g_game->getFx().size());
+            return false;
+        }
+
+        // flight: commits at elapsed 0/3/6/9 (BOMB_FLIGHT ticks per tile),
+        // touchdown on the final range commit -- (BOMB_RANGE-1)*BOMB_FLIGHT+1
+        // dispatches land it at (7,11), aim cleared, fuse still burning
+        for (int i = 0; i < (BOMB_RANGE - 1) * BOMB_FLIGHT + 1; ++i)
+            g_game->manageMonsters(TICKS_ALL);
+        const int at = g_game->findMonsterAt(land, 11);
+        if (at == CGame::INVALID ||
+            g_game->getMonster(at).getAim() != AIM_NONE ||
+            g_game->getMonster(at).getTTL() != BOMB_FUSE - ((BOMB_RANGE - 1) * BOMB_FLIGHT + 1))
+        {
+            LOGE("bomb throw: landing (%d,11) idx %d aim %d ttl %d",
+                 land, at,
+                 at == CGame::INVALID ? -999
+                                      : static_cast<int>(g_game->getMonster(at).getAim()),
+                 at == CGame::INVALID ? -1 : g_game->getMonster(at).getTTL());
             return false;
         }
 
@@ -1327,14 +1351,19 @@ namespace
         // survives) but outside the chain blast box around (8,11) (offset 3)
         map.set(8, 11, TILES_BOMB);
         g_game->throwBomb(AIM_LEFT);
+        // flight: commits at elapsed 0 (10,11) and 3 (9,11); elapsed 6 is
+        // refused by the TYPE_PICKUP ground at (8,11) -> touchdown at (9,11),
+        // 2*BOMB_FLIGHT+1 dispatches in, fuse still burning
+        for (int i = 0; i < 2 * BOMB_FLIGHT + 1; ++i)
+            g_game->manageMonsters(TICKS_ALL);
         if (g_game->findMonsterAt(9, 11) == CGame::INVALID)
         {
             LOGE("bomb chain: throw did not land at (9,11)");
             return false;
         }
 
-        for (int i = 0; i < BOMB_FUSE; ++i) // the 66th dispatch: the first bomb booms
-            g_game->manageMonsters(TICKS_ALL);
+        for (int i = 0; i < BOMB_FUSE - (2 * BOMB_FLIGHT + 1); ++i)
+            g_game->manageMonsters(TICKS_ALL); // dispatch 66 total: the first bomb booms
         const int armed = g_game->findMonsterAt(8, 11);
         if (map.at(8, 11) != TILES_BLANK || armed == CGame::INVALID ||
             g_game->getMonster(armed).getTTL() != BOMB_FUSE)

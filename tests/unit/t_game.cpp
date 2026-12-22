@@ -61,6 +61,10 @@ namespace
     // scenario fails if they drift
     constexpr int BOMB_FUSE = 66;
     constexpr int BOMB_RANGE = 4;
+    // mirrors BOMB_FLIGHT_TICKS_PER_TILE in game_ai.cpp and TICKS_ALL in
+    // t_game_ai.cpp; the mid-flight save scenario fails if they drift
+    constexpr int BOMB_FLIGHT = 3;
+    constexpr uint32_t TICKS_ALL = 840; // lcm(1..8): every speeds[] slot passes
 
     CGame *g_game = nullptr;
 
@@ -784,18 +788,26 @@ namespace
         return ok;
     }
 
-    // Bomb plan Phase 5: a lit bomb + the S_BOMB counter must survive a
-    // save/load round trip on the unchanged wire -- CActor carries type +
-    // TTL, CGameStats carries the key/value map. EXPECTED_VERSION above is
-    // the format pin (testValidateSignature): a wire bump must update it
-    // (and the format docs) together; this test fails if any change drops
-    // the bomb state.
+    // Bomb plan Phase 5 + slide ruling (2026-12-21): a lit bomb MID-FLIGHT
+    // plus the S_BOMB counter must survive a save/load round trip on the
+    // unchanged wire -- CActor carries type + TTL + aim + the transit fields,
+    // CGameStats carries the key/value map. EXPECTED_VERSION above is the
+    // format pin (testValidateSignature): a wire bump must update it (and the
+    // format docs) together; this test fails if any change drops the bomb
+    // state or the in-flight slide.
     bool testBombSaveLoad()
     {
         resetWorld();
         g_game->stats().set(S_BOMB, 3);
-        g_game->throwBomb(AIM_LEFT); // lands at (11 - BOMB_RANGE, 11), TTL = BOMB_FUSE
-        const int land = MAP_SIZE - 1 - BOMB_RANGE;
+        g_game->throwBomb(AIM_LEFT); // born at the player cell (11,11), slides left
+        // tick mid-flight: commits at elapsed 0 -> (10,11) and elapsed 3 ->
+        // (9,11), i.e. BOMB_FLIGHT + 1 dispatches in; the second commit's
+        // transit is still sliding (e = 0: the draw sits 16 px behind the
+        // anchor). Saving HERE is the ruling's payoff: the wire must carry
+        // anchor + aim + TTL + transit fields so the flight resumes verbatim
+        for (int i = 0; i < BOMB_FLIGHT + 1; ++i)
+            g_game->manageMonsters(TICKS_ALL);
+        const int mid = MAP_SIZE - 1 - 2; // committed cell after two commits
 
         CFileMem mem;
         if (!mem.open("savegame-bomb", "rw+"))
@@ -820,18 +832,25 @@ namespace
             return false;
         }
 
-        const int at = g_game->findMonsterAt(land, MAP_SIZE - 1);
+        const int at = g_game->findMonsterAt(mid, MAP_SIZE - 1);
         if (g_game->stats().get(S_BOMB) != 2 || at == CGame::INVALID ||
             g_game->getMonsters().size() != 1 ||
             g_game->getMonster(at).type() != TYPE_BOMB ||
-            g_game->getMonster(at).getTTL() != BOMB_FUSE ||
-            g_game->getMonster(at).tileID() != TILES_BOMB)
+            g_game->getMonster(at).getAim() != AIM_LEFT ||
+            g_game->getMonster(at).getTTL() != BOMB_FUSE - (BOMB_FLIGHT + 1) ||
+            g_game->getMonster(at).tileID() != TILES_BOMB ||
+            // the slide survived: dx = -1, e = 0 -> draw 16 px right of the
+            // anchor (still over the previous cell)
+            g_game->getMonster(at).pxDrawX() != g_game->getMonster(at).pxX() + 16)
         {
-            LOGE("bomb save/load: S_BOMB %d at %d size %zu type 0x%.2x ttl %d tile 0x%.2x",
+            LOGE("bomb save/load: S_BOMB %d at %d size %zu type 0x%.2x aim %d ttl %d tile 0x%.2x px %d/%d",
                  g_game->stats().get(S_BOMB), at, g_game->getMonsters().size(),
                  at == CGame::INVALID ? 0 : g_game->getMonster(at).type(),
+                 at == CGame::INVALID ? -1 : static_cast<int>(g_game->getMonster(at).getAim()),
                  at == CGame::INVALID ? -1 : g_game->getMonster(at).getTTL(),
-                 at == CGame::INVALID ? 0 : g_game->getMonster(at).tileID());
+                 at == CGame::INVALID ? 0 : g_game->getMonster(at).tileID(),
+                 at == CGame::INVALID ? -1 : g_game->getMonster(at).pxDrawX(),
+                 at == CGame::INVALID ? -1 : g_game->getMonster(at).pxX());
             return false;
         }
         return true;

@@ -1,7 +1,8 @@
 # new feature: bomb
 
-Status: **PHASE 5 COMPLETE (2026-12-21) — Phase 1 approved ("implement
-first milestone"); Phases 2-5 implemented per spec.** Rulings R1-R18
+Status: **ALL PHASES COMPLETE (2026-12-21) — Phase 1 approved ("implement
+first milestone"); Phases 2-5 implemented per spec; Phase 6 content
+landed (maintainer).** Rulings R1-R18
 recorded below (round 3 closed Q2a; round 4: wild-bomb chain-arming +
 stat name `S_BOMB`; round 5: maintainer directives — every new
 constant lives in `valstore.json`, fuse timer matched to the fuse
@@ -11,8 +12,8 @@ per the instructions below. Phase 0 complete; all engine phases (1-5)
 implemented and verified — 151/151 ctest green: constants + counter +
 pickup; bomb actor + throw + fuse/detonation + blast chain-arm;
 pickup sparkle + R18b chain-arm respawn; HUD bomb meter in both
-renderers; save/load round-trip. Phase 6 (content placement) is
-maintainer + CI territory; archive candidate once it lands.
+renderers; save/load round-trip. Phase 6 (content placement) landed
+2026-12-21: maintainer placed TILES_BOMB in data/levels.mapz map 32.
 
 ## instructions
 
@@ -514,6 +515,12 @@ awaits maintainer approval.
   must not run it** (maintainer, 2026-12-21); mcxz is maintainer
   tooling. Agent-side contribution ends at a ships-ready engine +
   playtest notes (fuse fairness per R14, throw feel per R17).
+  **DONE 2026-12-21:** maintainer placed `TILES_BOMB` in
+  `data/levels.mapz` map 32 (1-based — the archive holds 32 maps,
+  index 31 is the last); a read-only byte scan (zlib stream per map,
+  not mapzutil) found 4 `0x5f` bytes in map 31 and none in any other
+  map — placement confirmed; `mapzutil -s/-r` in github-ci stays the
+  authoritative check on push.
 
 ## work estimate
 

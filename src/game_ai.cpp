@@ -53,7 +53,10 @@ namespace GamePrivate
         TELEPORT_LEAD = 30, // plan M4: teleport tell length (ticks)
         TELEPORT_SIL = 6,   // M4b addendum: locked-destination silhouette
                             // window, 1/4 s at 24 Hz
-        FIREWALL_TILES = 7  // plan M5: fire-column line length (tiles)
+        FIREWALL_TILES = 7, // plan M5: fire-column line length (tiles)
+        // bomb slide (ruling 2026-12-21): ticks per committed tile while a
+        // thrown bomb is in flight (transitN + bombFlight share the pace)
+        BOMB_FLIGHT_TICKS_PER_TILE = 3
         // RESPAWN_DELAY / MONSTER_TELL_LEAD / ICE_CUBE_DAMAGE live in the valstore now
     };
 }
@@ -1076,6 +1079,8 @@ uint8_t CGame::transitN(const CActor &actor)
         return static_cast<uint8_t>((actor.type() & CRUSHER_SPEED_MASK) + SPEED_VERYFAST);
     if (isMoveableType(actor.type()) || isBulletType(actor.type()))
         return 1; // pushed boulders/ice slides/bullets commit at player or per-tick pace
+    if (actor.type() == TYPE_BOMB)
+        return BOMB_FLIGHT_TICKS_PER_TILE; // thrown bomb: flight commits slide at the flight pace
     const uint16_t speed = getTileDef(actor.tileID()).speed;
     return (speed >= 2 && speed < 9) ? static_cast<uint8_t>(speed) : 1;
 }
@@ -1388,7 +1393,10 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                 if (m_map.at(x, y) == TILES_BOMB)
                 {
                     m_map.set(x, y, TILES_BLANK);
-                    newMonsters.emplace_back(Pos{x, y}, TYPE_BOMB, AIM_UP);
+                    // AIM_NONE: a chain-armed bomb is a parked mine, not a
+                    // thrown one -- handleBomb's flight gate reads aim !=
+                    // AIM_NONE as "in flight" (slide ruling 2026-12-21)
+                    newMonsters.emplace_back(Pos{x, y}, TYPE_BOMB, AIM_NONE);
                     CActor &wild = newMonsters.back();
                     wild.setTileID(TILES_BOMB); // identity travels with the actor (P0)
                     wild.setTTL(getValStore(ID_BOMB_FUSE_TICKS));
@@ -1481,9 +1489,41 @@ void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::ve
     }
 }
 
+// Bomb flight (slide ruling 2026-12-21, post bomb plan): the thrown bomb is
+// born at the thrower's cell (aim = throw dir) and commits one tile toward
+// the throwBomb probe's landing cell per BOMB_FLIGHT_TICKS_PER_TILE ticks;
+// shadowActorMove's transit makes each commit a visible slide. Elapsed ticks
+// derive from the TTL (fixed start = ID_BOMB_FUSE_TICKS, burning from the
+// throw per R11), so a mid-flight save resumes the flight for free on the
+// unchanged wire. Touchdown clears the aim: blocked (wall/monster/player
+// cell) or the final range commit.
+void CGame::bombFlight(CActor &actor)
+{
+    const int fuse = static_cast<int>(getValStore(ID_BOMB_FUSE_TICKS));
+    const int elapsed = fuse - actor.getTTL();
+    const int maxRange = static_cast<int>(getValStore(ID_BOMB_THROW_RANGE));
+    const int k = elapsed / BOMB_FLIGHT_TICKS_PER_TILE; // 0-based commit window
+    if (k >= maxRange)
+    {
+        // safety net: the final window already touched down; only a
+        // mid-flight valstore change can leave the bomb here
+        actor.setAim(AIM_NONE);
+        return;
+    }
+    if (elapsed % BOMB_FLIGHT_TICKS_PER_TILE != 0)
+        return; // between windows: the transit slide carries the visual
+    const JoyAim dir = actor.getAim();
+    if (!actor.canMove(dir) || !shadowActorMove(actor, dir))
+        actor.setAim(AIM_NONE); // blocked: touchdown here, fuse keeps burning
+    else if (k == maxRange - 1)
+        actor.setAim(AIM_NONE); // final range tile: touchdown
+}
+
 void CGame::handleBomb(CActor &actor, const int i, std::vector<CActor> &newMonsters,
                        std::set<int, std::greater<int>> &deletedMonsters)
 {
+    if (actor.getAim() != AIM_NONE)
+        bombFlight(actor); // in flight: slide toward the landing cell
     if (actor.decTTL() == 0)
     {
         // if bomb is exploding

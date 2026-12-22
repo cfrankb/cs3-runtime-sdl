@@ -398,99 +398,11 @@ consideration: composite structures (arch, statues, 2+ tiles).
   starts: rule composite-structure participation + actor/player sort.
 
 ## 29. `new_feature_bomb.md`
-- blob `888d2856e355` @ HEAD `f4ac6fc` (2026-12-21 Phase-5-complete snapshot; phase 5 uncommitted in working tree)
-Analysis pass 2026-12-21 per the file's instructions: facts completed
-against `src/` (tile def, barrel template, fx/sound assets, counter
-precedents, input reality), flaws + 10 questions, phased implementation
-steps and a ~3-4 dev-day estimate added. No code (plan forbids it pending
-approval). **Doctrine gate cleared 2026-12-21** (rulings R1-R7).
-**Round 2 (2026-12-21): Q1-Q10 all answered** — rulings R8-R16 recorded
-in the plan (portable-barrel principle; cap denies entry; use = throw,
-direction + action key, born armed; `S_BOMB_COUNT` on the GameStat
-shelf; tileDef score fixed + placeholder pickup sound; fuse/damage as
-valstore constants, 60 ticks / 20 dmg proposed; HUD icon + count next
-to the sugar meter in BOTH renderers; level placement + respawn via
-the existing spawn queue, ground-restore variant needed).
-**Round 3 (2026-12-21): Q2a answered** — R17: throw travels like an
-ice slide in the throw direction, stopped by the first solid obstacle
-(`canMove` probe — monsters stop it too), range a valstore constant
-`ID_BOMB_THROW_RANGE` (3-5 tiles, default 4 proposed).
-**Round 4 (2026-12-21): confirmations closed** — R18: wild
-`TILES_BOMB` tiles chain-arm via blast like barrels (tile → armed
-entity at the cell; respawn queued as for pickups); stat name settled
-as **`S_BOMB`** (mirrors `S_SUGAR` — bare-noun convention; improved
-from the `S_BOMB_COUNT` candidate on the maintainer's open
-invitation). No open questions.
-**Fact fixes (2026-12-21, maintainer):** `mapzutil` runs only in
-github-ci, `mapzutil -r` checks mapz files, and **the agent must not
-run it** — Phase 6 is maintainer + CI territory; the agent side ends
-at a ships-ready engine + playtest notes.
-**Round 5 (2026-12-21, maintainer directives):** every new game
-constant lives in `data/valstore.json` (runtime-tweakable, no
-rebuild); fuse timer matched to the `FX_BOMB_FUSE_LIT` animation —
-`frames × speed` = 66 ticks ≈ 2.75 s @ 24 Hz (`src/game.cpp:2393`;
-corrects an earlier wrong ≈1.8 s estimate); flaw #7 closed.
-**Phase 1 landed 2026-12-21** (maintainer: "implement first
-milestone"): 4 valstore constants (`ID_BOMB_CAP` 9, `ID_BOMB_FUSE_TICKS`
-66, `ID_BOMB_DAMAGE` −20 trap-convention, `ID_BOMB_THROW_RANGE` 4) +
-JSON ledger + mirror tests; `S_BOMB` stat + `bombs()` getter;
-`consume()` pickup branch (score 66, cell blank, counter up,
-ground-restore respawn queued — the `manageSpawns` tile branch came
-along, Phase 3 keeps chain-arm queueing + sparkle fx); cap denial in
-`move()` (locked-door bump pattern); death reset; `testBombPickup`
-(+ `resetWorld` harness fix: player stamped `TYPE_PLAYER` like
-`loadLevel` does). `ENGINE_VERSION` untouched; 151/151 ctest green.
- **Phase 2 landed 2026-12-21** (per-spec, no new rulings): `TYPE_BOMB =
- 0x19` appended (enum append only — no struct change, `ENGINE_VERSION`
- untouched); `CGame::throwBomb(dir)` (canMove probe, max
- `ID_BOMB_THROW_RANGE`, zero-step refusal keeps the counter, born armed
- TTL 66 + `FX_BOMB_FUSE_LIT`, placeholder throw sound `SOUND_SHOOT3` —
- TBD); mixin input hook (release-gated `Key_Space`/`BUTTON_B`, held-aim
- dir with faced-aim fallback — throws unrecorded during recording,
- playback-gated; wire v0 has no free bit, v1 = `ENGINE_VERSION`-class,
- rejected); `handleBomb` (explosion + dust + flash/shake, `blastRadius`
- −20 center-inclusive, no residue); `blastRadius` TYPE_BOMB no-op branch
- + map-side `TILES_BOMB` chain-arm (R18a/R18, armed entities flushed
- after the dispatch loop via a threaded `newMonsters` vector — no
- iterator invalidation); `isPushable(TYPE_BOMB)` stays false. Tests
- `testBombThrow`/`testBombFuse`/`testBombBlast` (chain-arm + barrel
- chain-light + full-damage splash). 151/151 ctest green. Open flag:
- `burnTile` fire columns don't interact with bombs (design question,
- R2 addendum).
- **Phase 3 landed 2026-12-21** (per-spec, no new rulings): pickup-cell
- `FX_SFX_SPARKLE` in the `consume()` bomb branch (matches the F2
- respawn cue; `consume()` is the last fx spawner of a successful move);
- R18b chain-armed cells queue the R16 ground-restore respawn —
- `blastRadius` pushes the `spawn_t` beside the armed entity, and the
- existing free-cell gating holds the delay while the entity occupies
- the cell, so the tile returns after its explosion. Tests:
- `testBombPickup` sparkle check + `testBombChainRespawn` (arm → hold →
- explode → restore). 151/151 ctest green.
- **Phase 4 landed 2026-12-21** (per-spec; two documented deviations —
- source-local 8×8 bitmask icon instead of a `bomb.png` glyph, which
- is `.obl`-packed at TILE_SIZE with no cheap HUD path, and
- `drawBombMeter` naming to match `drawSugarMeter`): bomb meter in
- **both** engines right after the sugar cubes in the `Y_STATUS`
- band — HW pixel loop + `m_font.drawText`, SW heart-style bit loop +
- `drawFont` (with a `bitmap.at` bounds guard; REC! shifts the SW
- chain right); pickup shimmer via new `bombShimmer` cue (increase
- direction, like lives) + `rBombs` in both `visualStates_t` structs.
- No renderer-draw tests exist to extend (t_engine.cpp is a dispatch
- stub) — verified by build (0 warnings) + 151/151 ctest; manual
- smoke suggested to the maintainer.
- **Phase 5 landed 2026-12-21** (per-spec): `testBombSaveLoad` in
- t_game.cpp — a lit bomb (TYPE_BOMB + TTL + tileID) + S_BOMB counter
- round-trip through `CGame::write/read` with the live state clobbered
- between write and read; rides the unchanged 0x0201000b wire (CActor
- carries type+TTL, CGameStats the key/value map — no `ENGINE_VERSION`
- bump, `EXPECTED_VERSION` pin untouched). The Phase-5 bomb-suite
- bullets had already landed across Phases 1-3 in t_game_ai.cpp (the
- AI harness home). Compliance regenerated; 151/151 ctest green.
-- **Action:** none in-repo — engine phases 1-5 complete; phase 6
-  (content placement) is maintainer + CI territory, and the plan is an
-  archive candidate once content lands. Open flags: `SOUND_SHOOT3`
-  audition, recorder wire v0 cannot carry throws, `burnTile`/bomb
-  interaction.
+- blob `be6ef81d7ae6` @ HEAD `fe37fe2` (2026-12-21 snapshot, final)
+ARCHIVED 2026-12-21, now at archive/new_feature_bomb.md — all phases
+landed: engine 1-5 implemented + verified (151/151 ctest), Phase 6
+content in data/levels.mapz map 32 (maintainer; read-only byte scan
+confirmed, CI mapzutil authoritative).
 
 ## Decision queue (everything blocked on maintainer)
 
@@ -527,10 +439,10 @@ along, Phase 3 keeps chain-arm queueing + sparkle fx); cap denial in
 13. ~~bullet-retire F1–F4 formal reject/keep~~ — all resolved
     2026-12-16 (F1 parked, F2 ignored, F3 ruled + landed, F4 row added);
     file moved to `docs/plans/archive/`.
-14. Bomb feature: doctrine gate cleared 2026-12-21 (R1-R7); rulings
-    R8-R18 landed 2026-12-21 (rounds 2-4 — Q1-Q10 + Q2a answered,
-    confirmations closed, no open questions) — remaining: maintainer
-    approval of the plan — gates #29.
+14. ~~Bomb feature: doctrine gate cleared 2026-12-21 (R1-R7); rulings
+    R8-R18 landed 2026-12-21 (rounds 2-4)~~ — all phases landed
+    2026-12-21 (engine 1-5 verified; Phase 6 content in levels.mapz
+    map 32); file moved to `docs/plans/archive/`.
 
 ## Immediate archive candidates (no pending mandatory work)
 

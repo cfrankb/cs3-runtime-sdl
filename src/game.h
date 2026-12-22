@@ -120,8 +120,10 @@ public:
     // bomb throw action (docs/plans/new_feature_bomb.md R10/R17): consumes
     // one S_BOMB and slides the bomb tile-by-tile in dir (canMove probe,
     // capped at ID_BOMB_THROW_RANGE); zero steps = refuse WITHOUT consuming.
-    // The landing cell spawns an armed TYPE_BOMB actor (R11: fuse lit at
-    // creation, TTL = ID_BOMB_FUSE_TICKS)
+    // The armed TYPE_BOMB actor is born at the thrower's cell (R11: fuse lit
+    // at creation, TTL = ID_BOMB_FUSE_TICKS); bombFlight commits it toward
+    // the probe's landing cell, the fuse cue marking the touchdown from the
+    // throw (slide ruling 2026-12-21)
     void throwBomb(const JoyAim dir);
     void manageMonsters(const uint32_t ticks);
     // actor freeze mechanic (M1, docs/plans/actor_freeze_concept.md):
@@ -396,6 +398,11 @@ private:
     // ground; the R18b chain-arm restore queues in Phase 3)
     void handleBomb(CActor &actor, const int i, std::vector<CActor> &newMonsters,
                     std::set<int, std::greater<int>> &deletedMonsters);
+    // bomb flight (slide ruling 2026-12-21): while aim != AIM_NONE, commits
+    // one tile per BOMB_FLIGHT_TICKS_PER_TILE ticks toward the throwBomb
+    // probe's landing cell; touchdown (blocked or final range commit) clears
+    // the aim
+    void bombFlight(CActor &actor);
     void handleEgg(CActor &actor, const TileDef &def);
     bool pushChain(const int x, const int y, const JoyAim aim);
     bool fuseBarrel(const Pos &pos);
