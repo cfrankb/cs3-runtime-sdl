@@ -1405,16 +1405,11 @@ void CGame::blastRadius(const Pos &pos, const size_t radius, const int damage, s
                     // begins where it is born (maintainer, 2026-12-21)
                     spawnFx(FX_BOMB_FUSE_LIT, x, y);
                     // R18b: the chain-armed cell queues the R16 ground-restore
-                    // respawn too -- the free-cell gating in manageSpawns
-                    // holds it (delay paused) while the armed entity occupies
-                    // the cell, so the tile returns after its explosion
-                    m_spawns.push_back(spawn_t{
-                        .tileID = TILES_BOMB,
-                        .x = x,
-                        .y = y,
-                        .delay = getValStore(ID_RESPAWN_DELAY),
-                        .attr = 0,
-                        .active = 1});
+                    // respawn too (attr-gated, ruling 2026-12-22) -- the
+                    // free-cell gating in manageSpawns holds it (delay paused)
+                    // while the armed entity occupies the cell, so the tile
+                    // returns after its explosion
+                    queueTileRespawn(TILES_BOMB, x, y);
                 }
             }
         }
@@ -1701,4 +1696,26 @@ bool CGame::queueRespawn(const int i)
         return queueRespawn(m_monsters[i]);
     LOGW("queueRespawn: monster index %d out of range", i);
     return false;
+}
+
+// Ground-restore respawn for pickup tiles (R16): gated by the CELL's attr --
+// only cells inside the ATTR_RESPAWN band restore (maintainer ruling
+// 2026-12-22); every other cell is consumed for good. Mirrors
+// queueRespawn's actor idiom: the low nibble counts restore cycles
+// (0xc0 -> 1 ... 0xcf -> 16). The attr rides the sparse attr layer, so it
+// survives the tile clear that precedes the queue. Callers: consume()
+// (bomb pickup) and blastRadius (R18b chain-arm).
+bool CGame::queueTileRespawn(const int tileID, const int x, const int y)
+{
+    const uint8_t attr = m_map.getAttr(static_cast<uint8_t>(x), static_cast<uint8_t>(y));
+    if (!RANGE(attr, ATTR_RESPAWN_MIN, ATTR_RESPAWN_MAX))
+        return false; // outside the band: the cell stays consumed
+    m_spawns.push_back(spawn_t{
+        .tileID = static_cast<uint16_t>(tileID),
+        .x = static_cast<int16_t>(x),
+        .y = static_cast<int16_t>(y),
+        .delay = getValStore(ID_RESPAWN_DELAY),
+        .attr = attr,
+        .active = static_cast<uint8_t>(1 + attr - ATTR_RESPAWN_MIN)});
+    return true;
 }

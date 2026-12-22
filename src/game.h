@@ -415,6 +415,9 @@ private:
     void burnTile(const Pos &pos);
     bool queueRespawn(const CActor &actor);
     bool queueRespawn(const int actorIndex);
+    // ground-restore respawn for pickup tiles (R16), gated by the cell's
+    // ATTR_RESPAWN band (maintainer ruling 2026-12-22)
+    bool queueTileRespawn(const int tileID, const int x, const int y);
 
     // boss
     CActor *spawnBullet(int x, int y, JoyAim aim, uint8_t tile);

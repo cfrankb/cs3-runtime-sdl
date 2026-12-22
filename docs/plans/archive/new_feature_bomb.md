@@ -27,6 +27,11 @@ renderers; save/load round-trip. Phase 6 (content placement) landed
 > Chain-armed bombs (R18) are parked mines: no flight — TTL-armed and
 > cue-lit at the arm cell (addendum, maintainer 2026-12-21: the lit
 > animation starts where the bomb is).
+> The respawn-gate ruling (maintainer 2026-12-22) then limited the R16
+> ground-restore: `queueTileRespawn` queues only cells whose attr is part
+> of the ATTR_RESPAWN band (0xc0..0xcf), mirroring `queueRespawn`'s idiom
+> (low nibble = restore cycles); a cell outside the band is consumed for
+> good — no entry, no tile-back.
 
 ## instructions
 

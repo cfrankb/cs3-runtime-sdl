@@ -373,20 +373,16 @@ void CGame::consume()
         // R10-R13 (docs/plans/new_feature_bomb.md): bomb = ammo. Score stays
         // the tileDef's 66 (R13, no special case), the cell is blanked, the
         // counter goes up (entry at cap was already denied by move(), R9),
-        // and the pickup queues the R16 ground-restore respawn -- bombs are
-        // the first *pickup* in the spawn queue, so manageSpawns writes the
-        // tile back instead of spawning an actor. Placeholder cue per R13
-        // (real asset later); the sparkle matches the respawn cue (F2).
+        // and the pickup queues the R16 ground-restore respawn -- attr-gated
+        // (ruling 2026-12-22): only cells whose attr is part of the
+        // ATTR_RESPAWN band restore, the rest are consumed for good. Bombs
+        // are the first *pickup* in the spawn queue, so manageSpawns writes
+        // the tile back instead of spawning an actor. Placeholder cue per
+        // R13 (real asset later); the sparkle matches the respawn cue (F2).
         addPoints(def.score);
         m_map.set(m_player.x(), m_player.y(), TILES_BLANK); // consumed ground
         m_gameStats->inc(S_BOMB);
-        m_spawns.push_back(spawn_t{
-            .tileID = TILES_BOMB,
-            .x = m_player.x(),
-            .y = m_player.y(),
-            .delay = getValStore(ID_RESPAWN_DELAY),
-            .attr = 0,
-            .active = 1});
+        queueTileRespawn(TILES_BOMB, m_player.x(), m_player.y());
         playSound(SOUND_POWERUP);
         spawnFx(FX_SFX_SPARKLE, m_player.x(), m_player.y());
     }

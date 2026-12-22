@@ -1033,15 +1033,20 @@ namespace
 
     // ---------------- bomb: pickup lifecycle (Phase 1) ----------------
 
-    // docs/plans/new_feature_bomb.md R9-R16: stepping on TILES_BOMB below
-    // the cap banks it (S_BOMB up, cell blanked, ground-restore respawn
-    // queued); at cap the cell denies entry locked-door style; the queued
-    // bomb respawns as a TILE (not an actor); death resets the counter.
+    // docs/plans/new_feature_bomb.md R9-R16 + gate ruling (2026-12-22):
+    // stepping on TILES_BOMB below the cap banks it (S_BOMB up, cell
+    // blanked, ground-restore respawn queued when the cell attr is part of
+    // the ATTR_RESPAWN band); at cap the cell denies entry locked-door
+    // style; the queued bomb respawns as a TILE (not an actor); a cell
+    // outside the band is consumed for good; death resets the counter.
     bool testBombPickup()
     {
         resetWorld();
         CMap &map = CGame::getMap();
         map.set(10, 11, TILES_BOMB); // cell left of the parked player (11,11)
+        // gate ruling 2026-12-22: the cell attr sits in the ATTR_RESPAWN
+        // band, so the consume queues the R16 ground-restore
+        map.setAttr(10, 11, ATTR_RESPAWN_MIN);
 
         // R10: step on the tile -> counter up, ground blanked
         if (!g_game->move(AIM_LEFT) ||
@@ -1095,6 +1100,28 @@ namespace
                  g_game->playerConst().x(), g_game->playerConst().y(),
                  map.at(10, 11), g_game->stats().get(S_BOMB),
                  g_game->stats().get(S_BUMP_TIMER));
+            return false;
+        }
+
+        // gate ruling 2026-12-22: a cell OUTSIDE the ATTR_RESPAWN band (the
+        // default attr 0) is consumed for good -- no ground-restore queues,
+        // so the tile never returns however long the delay burns
+        g_game->stats().set(S_BOMB, 0); // below the cap again: entry allowed
+        map.set(11, 10, TILES_BOMB);    // attr left at 0 (cell above the player)
+        if (!g_game->move(AIM_UP) || g_game->stats().get(S_BOMB) != 1 ||
+            map.at(11, 10) != TILES_BLANK)
+        {
+            LOGE("bomb gate: pickup failed pos (%d,%d) S_BOMB %d tile 0x%.2x",
+                 g_game->playerConst().x(), g_game->playerConst().y(),
+                 g_game->stats().get(S_BOMB), map.at(11, 10));
+            return false;
+        }
+        g_game->move(AIM_DOWN); // leave the cell free
+        for (int i = 0; i < RESPAWN_DELAY + 2; ++i)
+            g_game->manageSpawns(TICKS_ALL);
+        if (map.at(11, 10) != TILES_BLANK)
+        {
+            LOGE("bomb gate: out-of-band cell restored (0x%.2x)", map.at(11, 10));
             return false;
         }
 
@@ -1356,10 +1383,11 @@ namespace
         return true;
     }
 
-    // R18b (Phase 3): a chain-armed cell queues the R16 ground-restore
-    // respawn too -- the free-cell gating holds it (delay paused) while the
-    // armed entity occupies the cell, so the tile returns only after the
-    // chain bomb's explosion
+    // R18b (Phase 3) + gate ruling (2026-12-22): a chain-armed cell queues
+    // the R16 ground-restore respawn too (its attr is part of the
+    // ATTR_RESPAWN band) -- the free-cell gating holds it (delay paused)
+    // while the armed entity occupies the cell, so the tile returns only
+    // after the chain bomb's explosion
     bool testBombChainRespawn()
     {
         resetWorld();
@@ -1376,6 +1404,7 @@ namespace
         // player (11,11) sits at offset 2 of the FIRST blast (full damage,
         // survives) but outside the chain blast box around (8,11) (offset 3)
         map.set(8, 11, TILES_BOMB);
+        map.setAttr(8, 11, ATTR_RESPAWN_MIN); // gate ruling: in band, the restore queues
         g_game->throwBomb(AIM_LEFT);
         // flight: commits at elapsed 0 (10,11) and 3 (9,11); elapsed 6 is
         // refused by the TYPE_PICKUP ground at (8,11) -> touchdown at (9,11),

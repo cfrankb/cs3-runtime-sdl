@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-21 |
-| Git HEAD | fe6c11a |
+| Date | 2026-12-22 |
+| Git HEAD | 1babfa6 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -45,9 +45,9 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `50180963124341dc` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `9607010cb333bbd9` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `3b6911e03189c263` — covered by t_game_ai
+- [x] `src/game.cpp` `e9828cf1173c2a52` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `54a6bc0fcef8fa3a` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `089f8416562c2184` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `d67bce2b0dad3395` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
