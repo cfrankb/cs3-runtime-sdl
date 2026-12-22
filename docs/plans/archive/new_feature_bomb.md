@@ -15,6 +15,17 @@ pickup sparkle + R18b chain-arm respawn; HUD bomb meter in both
 renderers; save/load round-trip. Phase 6 (content placement) landed
 2026-12-21: maintainer placed TILES_BOMB in data/levels.mapz map 32.
 
+> **Post-archive amendments (2026-12-21, maintainer, post bomb plan):**
+> the slide ruling made the flight visual — one commit per
+> `BOMB_FLIGHT_TICKS_PER_TILE` (3) ticks, superseding R17's same-tick
+> resolution. The fuse-retiming ruling then moved the `FX_BOMB_FUSE_LIT`
+> cue to touchdown: it only starts once the bomb has fully slid into
+> position, and the TTL re-arms to `ID_BOMB_FUSE_TICKS` there, so R14's
+> "detonates exactly as the cue ends" holds rebased from the throw to the
+> landing (R11's TTL-at-creation survives as the flight clock; the
+> same-dispatch `decTTL` keeps the cue/detonation alignment tick-for-tick).
+> Chain-armed bombs (R18) are parked mines: no flight, TTL-armed only.
+
 ## instructions
 
 - analyse this plan.

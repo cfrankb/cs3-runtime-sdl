@@ -120,10 +120,11 @@ public:
     // bomb throw action (docs/plans/new_feature_bomb.md R10/R17): consumes
     // one S_BOMB and slides the bomb tile-by-tile in dir (canMove probe,
     // capped at ID_BOMB_THROW_RANGE); zero steps = refuse WITHOUT consuming.
-    // The armed TYPE_BOMB actor is born at the thrower's cell (R11: fuse lit
-    // at creation, TTL = ID_BOMB_FUSE_TICKS); bombFlight commits it toward
-    // the probe's landing cell, the fuse cue marking the touchdown from the
-    // throw (slide ruling 2026-12-21)
+    // The TYPE_BOMB actor is born at the thrower's cell with the TTL =
+    // ID_BOMB_FUSE_TICKS flight clock (R11); bombFlight commits it toward
+    // the probe's landing cell and re-lights the fuse at touchdown (slide +
+    // fuse-retiming rulings 2026-12-21: the cue only starts once the bomb
+    // has fully slid into position)
     void throwBomb(const JoyAim dir);
     void manageMonsters(const uint32_t ticks);
     // actor freeze mechanic (M1, docs/plans/actor_freeze_concept.md):
@@ -401,7 +402,8 @@ private:
     // bomb flight (slide ruling 2026-12-21): while aim != AIM_NONE, commits
     // one tile per BOMB_FLIGHT_TICKS_PER_TILE ticks toward the throwBomb
     // probe's landing cell; touchdown (blocked or final range commit) clears
-    // the aim
+    // the aim, re-arms the TTL to full and lights the FX_BOMB_FUSE_LIT cue
+    // there (fuse-retiming ruling 2026-12-21)
     void bombFlight(CActor &actor);
     void handleEgg(CActor &actor, const TileDef &def);
     bool pushChain(const int x, const int y, const JoyAim aim);

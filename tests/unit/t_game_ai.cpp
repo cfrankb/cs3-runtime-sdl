@@ -1111,21 +1111,22 @@ namespace
 
     // ---------------- bomb: throw + detonation (Phase 2) ----------------
 
-    // docs/plans/new_feature_bomb.md R10/R11/R14/R17: a throw slides the bomb
-    // tile-by-tile up to ID_BOMB_THROW_RANGE (canMove probe), spawns an armed
-    // actor at the landing cell (fuse lit at creation); a throw that cannot
-    // step refuses WITHOUT consuming the counter.
+    // docs/plans/new_feature_bomb.md R10/R11/R14/R17 + fuse-retiming ruling
+    // (2026-12-21): a throw slides the bomb tile-by-tile up to
+    // ID_BOMB_THROW_RANGE (canMove probe); the fuse cue only starts at
+    // touchdown (the TTL re-arms there); a throw that cannot step refuses
+    // WITHOUT consuming the counter.
     bool testBombThrow()
     {
         resetWorld();
         CMap &map = CGame::getMap();
         g_game->stats().set(S_BOMB, 3);
 
-        // R10/R14 + slide ruling: open lane left -> born at the thrower's
-        // cell (11,11), counter decrements, the actor is born armed (full
-        // TTL, aim = dir, identity travels with the actor per P0), the
-        // fuse-lit cue marks the landing cell and the landing cell stays
-        // plain ground (no residue tile)
+        // R10 + slide ruling: open lane left -> born at the thrower's
+        // cell (11,11), counter decrements, the actor is born with the full
+        // TTL flight clock (aim = dir, identity travels with the actor per
+        // P0); the fuse cue stays DARK until touchdown (fuse-retiming
+        // ruling) and the landing cell stays plain ground (no residue tile)
         g_game->throwBomb(AIM_LEFT);
         if (g_game->stats().get(S_BOMB) != 2 || g_game->getMonsters().size() != 1)
         {
@@ -1140,8 +1141,7 @@ namespace
             g_game->getMonster(born).getAim() != AIM_LEFT ||
             g_game->getMonster(born).tileID() != TILES_BOMB ||
             map.at(land, 11) != TILES_BLANK ||
-            g_game->getFx().empty() ||
-            g_game->getFx().back().effectID != FX_BOMB_FUSE_LIT)
+            !g_game->getFx().empty()) // fuse-retiming: no cue before touchdown
         {
             LOGE("bomb throw: birth idx %d ttl %d landing tile 0x%.2x fx %zu",
                  born,
@@ -1150,21 +1150,40 @@ namespace
             return false;
         }
 
-        // flight: commits at elapsed 0/3/6/9 (BOMB_FLIGHT ticks per tile),
-        // touchdown on the final range commit -- (BOMB_RANGE-1)*BOMB_FLIGHT+1
-        // dispatches land it at (7,11), aim cleared, fuse still burning
-        for (int i = 0; i < (BOMB_RANGE - 1) * BOMB_FLIGHT + 1; ++i)
+        // flight: commits at elapsed 0/3/6/9 (BOMB_FLIGHT ticks per tile);
+        // after (BOMB_RANGE-1)*BOMB_FLIGHT dispatches it sits mid-flight at
+        // (8,11), aim still set, and the fuse cue is STILL dark
+        for (int i = 0; i < (BOMB_RANGE - 1) * BOMB_FLIGHT; ++i)
             g_game->manageMonsters(TICKS_ALL);
+        const int mid = g_game->findMonsterAt(land + 1, 11);
+        if (mid == CGame::INVALID ||
+            g_game->getMonster(mid).getAim() != AIM_LEFT || !g_game->getFx().empty())
+        {
+            LOGE("bomb throw: mid-flight (%d,11) idx %d aim %d fx %zu",
+                 land + 1, mid,
+                 mid == CGame::INVALID ? -999 : static_cast<int>(g_game->getMonster(mid).getAim()),
+                 g_game->getFx().size());
+            return false;
+        }
+
+        // the (BOMB_RANGE-1)*BOMB_FLIGHT+1-th dispatch commits the final
+        // range tile: touchdown at (7,11), aim cleared, the TTL re-armed to
+        // full (one tick burned by the same dispatch -> BOMB_FUSE - 1) and
+        // the fuse cue lit AT the landing cell
+        g_game->manageMonsters(TICKS_ALL);
         const int at = g_game->findMonsterAt(land, 11);
         if (at == CGame::INVALID ||
             g_game->getMonster(at).getAim() != AIM_NONE ||
-            g_game->getMonster(at).getTTL() != BOMB_FUSE - ((BOMB_RANGE - 1) * BOMB_FLIGHT + 1))
+            g_game->getMonster(at).getTTL() != BOMB_FUSE - 1 ||
+            g_game->getFx().empty() ||
+            g_game->getFx().back().effectID != FX_BOMB_FUSE_LIT)
         {
-            LOGE("bomb throw: landing (%d,11) idx %d aim %d ttl %d",
+            LOGE("bomb throw: landing (%d,11) idx %d aim %d ttl %d fx %zu",
                  land, at,
                  at == CGame::INVALID ? -999
                                       : static_cast<int>(g_game->getMonster(at).getAim()),
-                 at == CGame::INVALID ? -1 : g_game->getMonster(at).getTTL());
+                 at == CGame::INVALID ? -1 : g_game->getMonster(at).getTTL(),
+                 g_game->getFx().size());
             return false;
         }
 
@@ -1205,16 +1224,20 @@ namespace
         return true;
     }
 
-    // R11/R14: the fuse expires after exactly ID_BOMB_FUSE_TICKS dispatches
-    // -> explosion cues (flash + shake), no residue tile, actor removed
+    // R11/R14 (fuse-retiming ruling): the fuse re-arms at touchdown, so the
+    // cue + detonation run from the landing -- the fuse expires exactly
+    // ID_BOMB_FUSE_TICKS dispatches AFTER touchdown -> explosion cues
+    // (flash + shake), no residue tile, actor removed
     bool testBombFuse()
     {
         resetWorld();
         CMap &map = CGame::getMap();
         g_game->stats().set(S_BOMB, 1);
-        g_game->throwBomb(AIM_LEFT); // lands at (7,11), TTL = BOMB_FUSE
+        g_game->throwBomb(AIM_LEFT); // touchdown at (7,11) after (BOMB_RANGE-1)*BOMB_FLIGHT+1 dispatches
 
-        for (int i = 0; i < BOMB_FUSE - 1; ++i) // burn down to ttl 1
+        // burn down to ttl 1: the flight dispatches + the re-armed fuse
+        // minus the same-dispatch tick
+        for (int i = 0; i < (BOMB_RANGE - 1) * BOMB_FLIGHT + BOMB_FUSE - 1; ++i)
             g_game->manageMonsters(TICKS_ALL);
         if (g_game->getMonsters().size() != 1)
         {
@@ -1272,7 +1295,10 @@ namespace
         map.set(11, 9, TILES_BOMB);
         g_game->throwBomb(AIM_LEFT);
 
-        for (int i = 0; i < BOMB_FUSE; ++i) // the 66th dispatch: ttl 0 -> boom
+        // blocked touchdown at elapsed BOMB_FLIGHT (the icecube at (9,11)
+        // refuses the next commit): the fuse re-arms there, so the boom
+        // lands BOMB_FLIGHT + BOMB_FUSE dispatches in (the 69th: ttl 0)
+        for (int i = 0; i < BOMB_FLIGHT + BOMB_FUSE; ++i)
             g_game->manageMonsters(TICKS_ALL);
 
         // R3: full ID_BOMB_DAMAGE at manhattan 1 (falloff: distance =
@@ -1353,7 +1379,7 @@ namespace
         g_game->throwBomb(AIM_LEFT);
         // flight: commits at elapsed 0 (10,11) and 3 (9,11); elapsed 6 is
         // refused by the TYPE_PICKUP ground at (8,11) -> touchdown at (9,11),
-        // 2*BOMB_FLIGHT+1 dispatches in, fuse still burning
+        // 2*BOMB_FLIGHT+1 dispatches in, the fuse re-armed there (cue lit)
         for (int i = 0; i < 2 * BOMB_FLIGHT + 1; ++i)
             g_game->manageMonsters(TICKS_ALL);
         if (g_game->findMonsterAt(9, 11) == CGame::INVALID)
@@ -1362,8 +1388,10 @@ namespace
             return false;
         }
 
-        for (int i = 0; i < BOMB_FUSE - (2 * BOMB_FLIGHT + 1); ++i)
-            g_game->manageMonsters(TICKS_ALL); // dispatch 66 total: the first bomb booms
+        // the re-armed fuse burns from the touchdown: BOMB_FUSE - 1 more
+        // dispatches -> the first bomb booms on dispatch 72 total
+        for (int i = 0; i < BOMB_FUSE - 1; ++i)
+            g_game->manageMonsters(TICKS_ALL);
         const int armed = g_game->findMonsterAt(8, 11);
         if (map.at(8, 11) != TILES_BLANK || armed == CGame::INVALID ||
             g_game->getMonster(armed).getTTL() != BOMB_FUSE)

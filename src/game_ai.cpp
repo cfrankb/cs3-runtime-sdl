@@ -1496,27 +1496,38 @@ void CGame::handleBarrel(CActor &actor, const TileDef &def, const int i, std::ve
 // derive from the TTL (fixed start = ID_BOMB_FUSE_TICKS, burning from the
 // throw per R11), so a mid-flight save resumes the flight for free on the
 // unchanged wire. Touchdown clears the aim: blocked (wall/monster/player
-// cell) or the final range commit.
+// cell) or the final range commit -- and re-lights the fuse there
+// (fuse-retiming ruling 2026-12-21): the TTL re-arms to full and the
+// FX_BOMB_FUSE_LIT cue starts at the touchdown cell, so the cue only
+// appears once the bomb has fully slid into position and the detonation
+// still lands exactly as it ends (R14 rebased). The same-dispatch decTTL in
+// handleBomb burns tick 1 of the re-armed fuse, keeping the original
+// throw-time cue/detonation alignment tick-for-tick.
 void CGame::bombFlight(CActor &actor)
 {
     const int fuse = static_cast<int>(getValStore(ID_BOMB_FUSE_TICKS));
     const int elapsed = fuse - actor.getTTL();
     const int maxRange = static_cast<int>(getValStore(ID_BOMB_THROW_RANGE));
     const int k = elapsed / BOMB_FLIGHT_TICKS_PER_TILE; // 0-based commit window
+    bool touchdown = false;
     if (k >= maxRange)
-    {
-        // safety net: the final window already touched down; only a
-        // mid-flight valstore change can leave the bomb here
-        actor.setAim(AIM_NONE);
-        return;
-    }
-    if (elapsed % BOMB_FLIGHT_TICKS_PER_TILE != 0)
+        touchdown = true; // safety net: only a mid-flight valstore change can leave the bomb here
+    else if (elapsed % BOMB_FLIGHT_TICKS_PER_TILE != 0)
         return; // between windows: the transit slide carries the visual
-    const JoyAim dir = actor.getAim();
-    if (!actor.canMove(dir) || !shadowActorMove(actor, dir))
-        actor.setAim(AIM_NONE); // blocked: touchdown here, fuse keeps burning
-    else if (k == maxRange - 1)
-        actor.setAim(AIM_NONE); // final range tile: touchdown
+    else
+    {
+        const JoyAim dir = actor.getAim();
+        if (!actor.canMove(dir) || !shadowActorMove(actor, dir))
+            touchdown = true; // blocked: touchdown on the current cell
+        else if (k == maxRange - 1)
+            touchdown = true; // final range tile: touchdown
+    }
+    if (touchdown)
+    {
+        actor.setAim(AIM_NONE);
+        actor.setTTL(fuse); // re-arm: detonation = touchdown + cue length (R14 rebased)
+        spawnFx(FX_BOMB_FUSE_LIT, actor.pos().x, actor.pos().y);
+    }
 }
 
 void CGame::handleBomb(CActor &actor, const int i, std::vector<CActor> &newMonsters,

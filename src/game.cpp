@@ -317,12 +317,14 @@ bool CGame::move(const JoyAim aim)
  * The TYPE_BOMB actor is born at the THROWER's cell (aim = dir) and slides
  * tile-by-tile toward land via bombFlight (game_ai.cpp): one commit per
  * BOMB_FLIGHT_TICKS_PER_TILE ticks, touchdown when blocked or the final
- * range commit lands. Fuse lit at creation (R11, mirrors fuseBarrel's arm):
- * TTL = ID_BOMB_FUSE_TICKS from the throw, which matches the
- * FX_BOMB_FUSE_LIT cue length (11 frames x speed 6 = 66 ticks) -- the bomb
- * detonates exactly as the fuse cue ends (R14); the cue marks the landing
- * cell from the moment of the throw, the flight rides the fuse's early
- * window.
+ * range commit lands. The TTL starts at ID_BOMB_FUSE_TICKS and doubles as
+ * the flight clock (elapsed = fuse - TTL; R11's born-armed survives as the
+ * clock); touchdown RE-ARMS it to full and lights the FX_BOMB_FUSE_LIT cue
+ * at the landing cell (fuse-retiming ruling 2026-12-21: the cue only starts
+ * once the bomb has fully slid into position). The cue length (11 frames x
+ * speed 6 = 66 ticks) then matches the re-armed fuse exactly -- the bomb
+ * detonates exactly as the fuse cue ends (R14, rebased from the throw to
+ * the touchdown).
  *
  * @param dir throw direction (held aim at press, fallback player faced aim)
  */
@@ -349,9 +351,8 @@ void CGame::throwBomb(const JoyAim dir)
     m_monsters.emplace_back(m_player.pos(), TYPE_BOMB, dir);
     CActor &bomb = m_monsters.back();
     bomb.setTileID(TILES_BOMB); // render identity travels with the actor (P0)
-    bomb.setTTL(getValStore(ID_BOMB_FUSE_TICKS)); // R11: born armed
+    bomb.setTTL(getValStore(ID_BOMB_FUSE_TICKS)); // flight clock: bombFlight re-arms it at touchdown
     updateMonsterGrid(bomb, static_cast<int>(m_monsters.size()) - 1);
-    spawnFx(FX_BOMB_FUSE_LIT, land.x, land.y);
     // placeholder throw cue (R13 pattern): SOUND_SHOOT3 has zero play sites
     // today; maintainer to confirm or replace
     playSound(SOUND_SHOOT3);
