@@ -51,11 +51,19 @@ public:
  * @param name object name for log context (use OBJECT_NAME)
  * @param vec the vector to serialize
  * @param file destination stream
- * @return true on success, false on any I/O or element failure
+ * @return true on success, false on any I/O, element, or oversized-count failure
  */
 template <typename T>
 bool writeVector(const char *name, const std::vector<T> &vec, IFile &file)
 {
+    // audit ISerial L59: the wire count is uint32_t — refuse instead of
+    // silently truncating a wider size() (never taken in practice)
+    if (vec.size() > UINT32_MAX)
+    {
+        LOGE("writeVector<%s>: vector size %zu exceeds the uint32_t wire count",
+             name, vec.size());
+        return false;
+    }
     const uint32_t count = static_cast<uint32_t>(vec.size());
     if (file.write(&count, sizeof(count)) != IFILE_OK)
     {
@@ -81,6 +89,8 @@ bool writeVector(const char *name, const std::vector<T> &vec, IFile &file)
  *
  * T must provide:
  *   bool read(IFile &file);
+ * and be default-constructible and move-insertable: each element is
+ * default-built, then moved into the vector.
  *
  * Expects the wire format produced by writeVector: a uint32_t element
  * count, followed by each element. The vector is cleared first; on any

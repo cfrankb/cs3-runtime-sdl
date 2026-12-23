@@ -18,8 +18,6 @@
 
 #include "FileMem.h"
 #include <cstring>
-#include <cstdio>
-#include <cassert>
 
 CFileMem::CFileMem()
 {
@@ -82,12 +80,14 @@ int CFileMem::write(const void *buf, int size)
     return IFILE_OK;
 }
 
-bool CFileMem::open(const std::string_view &fileName, const std::string_view &mode)
+bool CFileMem::open(const std::string_view &, const std::string_view &mode)
 {
     m_mode = mode;
-    m_filename = fileName;
-    if (m_mode.find('a') != std::string::npos && m_buffer.size() > 0)
-        m_ptr = m_buffer.size() - 1;
+    // audit FileMem L85 (append off-by-one): the cursor was placed on the
+    // last existing byte (size() - 1), so the next append clobbered it —
+    // position at the end instead
+    if (m_mode.find('a') != std::string::npos)
+        m_ptr = m_buffer.size();
     else
         m_ptr = 0;
 

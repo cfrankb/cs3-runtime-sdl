@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-23 |
-| Git HEAD | 498e6d5 |
+| Git HEAD | 7d51345 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 87 / 124 |
@@ -118,8 +118,8 @@ See [README](README.md) for the verification procedure.
 
 ## src/shared/
 
-- [x] `src/shared/FileMem.cpp` `a6b0df2e992ecfe0` — covered by t_ifile
-- [x] `src/shared/FileMem.h` `c6a599b20136d945` — covered by t_ifile
+- [x] `src/shared/FileMem.cpp` `9ad712b75c7583cd` — covered by t_ifile
+- [x] `src/shared/FileMem.h` `2ac961028e923bbc` — covered by t_ifile
 - [x] `src/shared/FileWrap.cpp` `8b18af8e0da232e1` — covered by t_ifile, t_recorder
 - [x] `src/shared/FileWrap.h` `08387513c4671a21` — covered by t_ifile, t_recorder
 - [x] `src/shared/Frame.cpp` `50e5d2af9c0278dc` — covered by t_frame, t_frameset
@@ -127,7 +127,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/shared/FrameSet.cpp` `d6aa64a05d2706d6` — covered by t_frameset
 - [x] `src/shared/FrameSet.h` `a8f8a79cbc917e70` — covered by t_frameset
 - [x] `src/shared/IFile.h` `ffac8b69a6de4d72` — covered by t_ifile
-- [x] `src/shared/ISerial.h` `8bbb96943065cc61` — covered by t_ifile
+- [x] `src/shared/ISerial.h` `87bd32141eb53be8` — covered by t_ifile
 - [x] `src/shared/PngMagic.cpp` `8c644ec38f8f4962` — covered by t_pngmagic
 - [x] `src/shared/PngMagic.h` `8c9b54494f7128b9` — covered by t_pngmagic
 - [x] `src/shared/dot.h` `7c2b6c1c22085889` — covered by t_frame (Dot POD; CDotArray deleted 2026-11-18)

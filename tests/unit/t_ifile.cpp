@@ -717,6 +717,43 @@ bool test_ifile_serializer(IFile &file, const char *context)
     return true;
 }
 
+bool test_ifile_append()
+{
+    // audit FileMem L85 (append off-by-one): an 'a' open over a non-empty
+    // buffer must position at the end, not on the last existing byte
+    CFileMem mem;
+    const uint8_t first[] = {1, 2, 3};
+    const uint8_t second[] = {4, 5};
+    if (!mem.open("", "wb"))
+    {
+        LOGE("append test: open(wb) failed");
+        return false;
+    }
+    if (mem.write(first, sizeof(first)) != IFILE_OK)
+    {
+        LOGE("append test: first write failed");
+        return false;
+    }
+    if (!mem.open("", "a"))
+    {
+        LOGE("append test: open(a) failed");
+        return false;
+    }
+    if (mem.write(second, sizeof(second)) != IFILE_OK)
+    {
+        LOGE("append test: append write failed");
+        return false;
+    }
+    const std::vector<uint8_t> expect = {1, 2, 3, 4, 5};
+    const std::vector<uint8_t> &buf = mem.buffer();
+    if (buf != expect)
+    {
+        LOGE("append test: buffer mismatch (size %zu, expected %zu)", buf.size(), expect.size());
+        return false;
+    }
+    return true;
+}
+
 bool test_ifile()
 {
     constexpr const char OUT_FILE1[] = "tests/out/fileout1.dat";

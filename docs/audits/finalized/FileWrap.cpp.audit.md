@@ -15,6 +15,18 @@ pair added by maintainer ruling. Residual open: the IFile
 type-widening Low only (contract FROZEN). Clean build, ctest 151/151,
 checklist re-hashed.
 
+Status (closed 2026-12-23): zero open findings in this file — every item
+is dispositioned. Critical/High fixed in the BUG-C10/BUG-H8 rounds; the
+registry KEPT by maintainer ruling (potential LGCK-editor injection
+path); rule-of-three =delete pair added by ruling; type-pun memcpy half
+fixed in both backends (LE-only wire per the pinned IFile contract, BE
+encode/decode declined); m_mode-on-success, bool canonicalization and
+the unused includes fixed; the fopen NUL-guard verified pre-fixed; the
+close()-divergence documented-by-contract (IFile.h:54-56). The residual
+type-widening Low is deferred to the open IFile.h audit (contract
+FROZEN) — deferred items do not block finalization (helper.cpp
+precedent). Moved to `finalized/` per triage §7 step 7.
+
 ## Findings
 
 ### Critical
