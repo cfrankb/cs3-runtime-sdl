@@ -35,6 +35,7 @@
 #include "../../src/sprtypes.h"
 #include "../../src/tilesdata.h"
 #include "../../src/tilesdefs.h"
+#include "../../src/valstore.h"
 #include "t_game_ai.h"
 
 // Phases 1-4 of docs/plans/archive/game_ai-test-plan.md: monster/boss AI driven
@@ -1805,6 +1806,135 @@ namespace
         return true;
     }
 
+    // Bug report 2026-12-23: Mr. Demon hurt animation not triggering when
+    // hit with ice cube. An ice cube overlapping the boss hitbox must deal
+    // ID_ICE_CUBE_DAMAGE and flip the boss into Hurt (melting the cube).
+    bool testIceCubeBossHurt()
+    {
+        const bossData_t *all = bossFixture();
+        if (!all)
+            return true;
+        const bossData_t *data = pickBoss(
+            all, [](const bossData_t &d)
+            { return (d.flags & BOSS_FLAG_ICE_DAMAGE) != 0; });
+        if (!data)
+        {
+            LOGE("boss ice: no bossdata with BOSS_FLAG_ICE_DAMAGE");
+            return false;
+        }
+        resetWorld();
+        auto &bosses = g_game->getBosses();
+        bosses.emplace_back(12, 12, data); // half-tile coords: world tile (6,6)
+        CBoss &boss = bosses.back();
+        const int hp0 = boss.hp();
+
+        // ice cube resting on a tile under the MAIN hitbox (demon box is
+        // 4x2 half-tiles at (m_x, m_y): covers tiles (6,6) and (7,6))
+        spawn(tileOf(TYPE_ICECUBE), TYPE_ICECUBE, 6, 6, AIM_NONE);
+
+        g_game->manageBosses(TICKS_ALL);
+        if (boss.hp() >= hp0)
+        {
+            LOGE("boss ice: hp %d -> %d; ice cube hit dealt no damage", hp0, boss.hp());
+            return false;
+        }
+        if (boss.state() != CBoss::BossState::Hurt)
+        {
+            LOGE("boss ice: state %d after ice hit; expecting Hurt (%d)",
+                 (int)boss.state(), (int)CBoss::BossState::Hurt);
+            return false;
+        }
+        // the cube melts on impact
+        if (g_game->findMonsterAt(6, 6) != CGame::INVALID)
+        {
+            LOGE("boss ice: ice cube survived the hit");
+            return false;
+        }
+        return true;
+    }
+
+    // Bug report 2026-12-23 phase 2: the same hit via a SLIDING ice cube in
+    // the real tick order (manageMonsters commits the cube's step, then
+    // manageBosses scans the hitbox). The boss is pinned in Attack (the
+    // state machine skips it, no patrol wander) so the geometry is
+    // deterministic; the cube slides right into the MAIN hitbox tiles.
+    // Also pins the distinctive white flash frame (sprite-sheet art at
+    // hurt.base+1, 100% white pixels in sheet0.obl) actually showing.
+    bool testIceCubeSlideBossHurt()
+    {
+        const bossData_t *all = bossFixture();
+        if (!all)
+            return true;
+        const bossData_t *data = pickBoss(
+            all, [](const bossData_t &d)
+            { return (d.flags & BOSS_FLAG_ICE_DAMAGE) != 0; });
+        if (!data)
+        {
+            LOGE("boss ice slide: no bossdata with BOSS_FLAG_ICE_DAMAGE");
+            return false;
+        }
+        resetWorld();
+        auto &bosses = g_game->getBosses();
+        bosses.emplace_back(12, 12, data); // half-tile coords: world tile (6,6)
+        CBoss &boss = bosses.back();
+        boss.setState(CBoss::BossState::Attack); // pin: no patrol wander
+        const int hp0 = boss.hp();
+        if (hp0 <= 16)
+        {
+            LOGE("boss ice slide: hp %d too low for one cube hit", hp0);
+            return false;
+        }
+
+        // cube slides right along row 6 into the boss tile (6,6):
+        // ticks 3/6/9 carry it (4,6) -> (5,6) -> (6,6) (speed 3)
+        CActor &ice = spawn(tileOf(TYPE_ICECUBE), TYPE_ICECUBE, 3, 6, AIM_RIGHT);
+
+        bool hurtSeen = false;
+        bool whiteFrameSeen = false;
+        int hpAfter = hp0;
+        // the hurt sequence's 2nd frame is the distinctive white flash
+        // (sheet0.obl frame hurt.base+1 decodes 100% white); it stays on
+        // screen for one animate() interval (speed_anime ticks) per hit
+        const int whiteFrame = boss.data()->hurt.base + 1;
+        for (uint32_t t = 1; t <= 30; ++t)
+        {
+            g_game->manageMonsters(t);
+            g_game->manageBosses(t);
+            if (boss.state() == CBoss::BossState::Hurt)
+            {
+                hurtSeen = true;
+                if (boss.currentFrame() == whiteFrame)
+                    whiteFrameSeen = true;
+            }
+            if (hpAfter == hp0 && boss.hp() < hp0)
+                hpAfter = boss.hp(); // record the first hit; keep ticking
+        }
+        if (hpAfter >= hp0)
+        {
+            LOGE("boss ice slide: cube slid %s but boss hp unchanged (%d)",
+                 ice.getAim() == AIM_NONE ? "to a stop" : "still sliding", hp0);
+            return false;
+        }
+        if (!hurtSeen)
+        {
+            LOGE("boss ice slide: hp %d -> %d but no Hurt state seen", hp0, hpAfter);
+            return false;
+        }
+        if (!whiteFrameSeen)
+        {
+            LOGE("boss ice slide: Hurt entered but the white flash frame %d never showed",
+                 whiteFrame);
+            return false;
+        }
+        if (hp0 - hpAfter != getValStore(ID_ICE_CUBE_DAMAGE))
+        {
+            LOGE("boss ice slide: damage %d; expecting %d",
+                 hp0 - hpAfter, getValStore(ID_ICE_CUBE_DAMAGE));
+            return false;
+        }
+        return true;
+    }
+
     // handleBossPath: a chasing boss (path algo or fallback) closes on the player
     bool testBossPath()
     {
@@ -3258,6 +3388,8 @@ bool test_game_ai()
         {testBossStates, "boss states"},
         {testHiddenBossBlast, "hidden boss blast"},
         {testDeadBossDamage, "dead boss damage"},
+        {testIceCubeBossHurt, "ice cube boss hurt"},
+        {testIceCubeSlideBossHurt, "ice cube slide boss hurt"},
         {testBossPath, "boss path"},
         {testBossNoPark, "boss park toggle"},
         {testBossBullet, "boss bullet"},

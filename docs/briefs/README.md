@@ -20,6 +20,9 @@ Consult this directory's entries before re-deriving a process.
 - [gcov-per-function.md](gcov-per-function.md) — per-function coverage from
   gcc 16 gcov: why `-f` text is unusable, the `-j` JSON pattern, prefix-only
   noise filtering, vendored `/src/` path pollution.
+- [draw-rate-policy.md](draw-rate-policy.md) — 24Hz logic vs draw rate:
+  desktop always paints 24fps, web targets 12fps with a headroom governor
+  that upgrades to 24fps; calibration knobs and the wasm build check.
 
 More briefs to be added as recurring tasks show up.
 

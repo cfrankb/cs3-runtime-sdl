@@ -71,19 +71,77 @@ constexpr const char *WINDOWS_GAME_ROAMPATH = "\\cs3-runtime";
 
 CRuntime *g_runtime = nullptr;
 
+const uint32_t TICK_RATE_24HZ = 41; // 1000ms / 24 = ~41.6ms
+
+#ifdef __EMSCRIPTEN__
+// Web draw-rate governor: the viewport targets 12fps (paint every other
+// tick) and upgrades to 24fps (paint every tick) while paint work stays
+// inside the 41ms budget with margin. g_webGoodRun counts consecutive
+// headroom paint ticks toward the upgrade; g_webOverRun counts
+// consecutive budget blowouts toward dropping back to 12fps.
+// ponytail: the 30ms headroom and the 24-tick runs are calibration
+// knobs — retune on real devices if the paint rate oscillates.
+const uint32_t WEB_HEADROOM_MS = 30;
+bool g_webFastDraw = false;
+uint32_t g_webGoodRun = 0;
+uint32_t g_webOverRun = 0;
+#endif
+
 bool g_paintToggle = false; // Alternates to handle 12Hz updates
 void loop_handler(void *)
 {
     // This function assumes it is called EXACTLY 24 times a second.
+#ifdef __EMSCRIPTEN__
+    const uint32_t tickStart = SDL_GetTicks();
+#endif
     g_runtime->doInput();
     g_runtime->run();
 
-    // Handle the 12Hz viewport sub-cycle
+#ifdef __EMSCRIPTEN__
+    // Handle the 12Hz viewport sub-cycle; the governor upgrades it to
+    // 24Hz paint once the hardware proves it has headroom.
     g_paintToggle = !g_paintToggle;
-    if (g_paintToggle)
+    if (g_webFastDraw || g_paintToggle)
     {
         g_runtime->paint();
+        const uint32_t work = SDL_GetTicks() - tickStart;
+        if (g_webFastDraw)
+        {
+            // 24fps paint: a tick over the 24Hz budget counts toward
+            // dropping back; one under resets the run.
+            if (work > TICK_RATE_24HZ)
+            {
+                if (++g_webOverRun >= 24)
+                {
+                    g_webFastDraw = false;
+                    g_webOverRun = 0;
+                }
+            }
+            else
+            {
+                g_webOverRun = 0;
+            }
+        }
+        else if (work <= WEB_HEADROOM_MS)
+        {
+            // 12fps paint: headroom on a paint tick counts toward the
+            // upgrade to painting every tick.
+            if (++g_webGoodRun >= 24)
+            {
+                g_webFastDraw = true;
+                g_webGoodRun = 0;
+            }
+        }
+        else
+        {
+            g_webGoodRun = 0;
+        }
     }
+#else
+    // Desktop: paint every tick (24fps). The caller's 41ms gate already
+    // throttles to whatever the hardware can sustain.
+    g_runtime->paint();
+#endif
 }
 
 #ifdef __EMSCRIPTEN__
@@ -102,7 +160,6 @@ EM_BOOL on_fullscreen_change(int eventType, const EmscriptenFullscreenChangeEven
 }
 
 uint32_t g_webLastTickTime = 0;
-const uint32_t TICK_RATE_24HZ = 41; // 1000ms / 24 = ~41.6ms
 
 void emscripten_throttled_entry(void *arg)
 {
@@ -407,7 +464,6 @@ int main(int argc, char *args[])
 #else
     // FOR DESKTOP (Manjaro/Linux/Windows):
     // Manually maintain the 24Hz cadence (~41.6ms) while yielding CPU time cleanly.
-    const uint32_t TICK_RATE_24HZ = 41;
     uint32_t lastTickTime = SDL_GetTicks();
 
     while (g_runtime->isRunning())
