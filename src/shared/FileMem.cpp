@@ -164,7 +164,10 @@ bool CFileMem::operator<<(const std::string_view &str)
     size_t length = str.length();
     if (length < 0xff)
     {
-        append(&length, sizeof(uint8_t));
+        // audit FileWrap L220 (shared pattern): width-exact locals —
+        // append(&length, narrow) type-puns size_t; identical bytes on LE
+        const uint8_t b = static_cast<uint8_t>(length);
+        append(&b, sizeof(b));
     }
     else
     {
@@ -175,12 +178,14 @@ bool CFileMem::operator<<(const std::string_view &str)
             // implemented 32bits version
             const uint16_t t = 0xffff;
             append(&t, sizeof(t));
-            append(&length, sizeof(uint32_t));
+            const uint32_t d = static_cast<uint32_t>(length);
+            append(&d, sizeof(d));
         }
         else
         {
             // 16 bits
-            append(&length, sizeof(uint16_t));
+            const uint16_t w = static_cast<uint16_t>(length);
+            append(&w, sizeof(w));
         }
     }
     if (length != 0)
@@ -192,8 +197,15 @@ bool CFileMem::operator<<(const std::string_view &str)
 
 bool CFileMem::operator>>(bool &b)
 {
-    memset(&b, 0, sizeof(b));
-    return read(&b, 1);
+    // audit FileMem L180 (shared pattern with FileWrap): a raw stream byte
+    // is not a canonical bool representation — decode via uint8_t and
+    // normalize; failure keeps b == false as before
+    uint8_t v = 0;
+    b = false;
+    if (read(&v, 1) != IFILE_OK)
+        return false;
+    b = v != 0;
+    return true;
 }
 
 bool CFileMem::operator<<(const bool b)

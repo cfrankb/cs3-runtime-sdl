@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-23 |
-| Git HEAD | ea982eb |
+| Git HEAD | 498e6d5 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 87 / 124 |
@@ -118,10 +118,10 @@ See [README](README.md) for the verification procedure.
 
 ## src/shared/
 
-- [x] `src/shared/FileMem.cpp` `55057ac122fe2b22` — covered by t_ifile
+- [x] `src/shared/FileMem.cpp` `a6b0df2e992ecfe0` — covered by t_ifile
 - [x] `src/shared/FileMem.h` `c6a599b20136d945` — covered by t_ifile
-- [x] `src/shared/FileWrap.cpp` `7e19cdc6b9ec0dcd` — covered by t_ifile, t_recorder
-- [x] `src/shared/FileWrap.h` `979cc0c4d7b65267` — covered by t_ifile, t_recorder
+- [x] `src/shared/FileWrap.cpp` `8b18af8e0da232e1` — covered by t_ifile, t_recorder
+- [x] `src/shared/FileWrap.h` `08387513c4671a21` — covered by t_ifile, t_recorder
 - [x] `src/shared/Frame.cpp` `50e5d2af9c0278dc` — covered by t_frame, t_frameset
 - [x] `src/shared/Frame.h` `8f36eea27a514d0f` — covered by t_frame, t_frameset
 - [x] `src/shared/FrameSet.cpp` `d6aa64a05d2706d6` — covered by t_frameset

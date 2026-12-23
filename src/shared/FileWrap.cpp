@@ -20,8 +20,6 @@
 #include <cstring>
 #include <cstdio>
 #include <vector>
-#include <cassert>
-#include "logger.h"
 #include "FileMem.h"
 
 std::unordered_map<std::string, std::unique_ptr<CFileMem>> CFileWrap::m_files;
@@ -96,18 +94,23 @@ int CFileWrap::write(const void *buf, int size)
 
 bool CFileWrap::open(const std::string_view &fileName, const std::string_view &mode)
 {
-    m_mode = mode;
     close(); // release any previously open FILE* before switching targets
     if (fileName.empty())
         return false;
     if ((m_memFile = findFile(fileName)))
     {
-        return m_memFile->open(fileName, mode);
+        const bool ok = m_memFile->open(fileName, mode);
+        if (ok)
+            m_mode = mode; // audit L89: report only a mode that actually opened
+        return ok;
     }
     else
     {
         m_file = fopen(std::string(fileName).c_str(), std::string(mode).c_str());
-        return m_file != nullptr;
+        if (m_file == nullptr)
+            return false;
+        m_mode = mode;
+        return true;
     }
 }
 
@@ -217,7 +220,11 @@ bool CFileWrap::operator<<(const std::string_view &str)
     const size_t size = str.length();
     if (size < 0xff)
     {
-        if (fwrite(&size, sizeof(uint8_t), 1, m_file) != 1)
+        // audit L220: width-exact locals — fwrite(&size, 1, ...) type-puns
+        // size_t through a narrow width (broken on big-endian hosts); the
+        // truncated byte is identical on LE
+        const uint8_t b = static_cast<uint8_t>(size);
+        if (fwrite(&b, sizeof(b), 1, m_file) != 1)
             return false;
     }
     else
@@ -227,7 +234,8 @@ bool CFileWrap::operator<<(const std::string_view &str)
             return false;
         if (size < 0xffff)
         {
-            if (fwrite(&size, sizeof(uint16_t), 1, m_file) != 1)
+            const uint16_t w = static_cast<uint16_t>(size);
+            if (fwrite(&w, sizeof(w), 1, m_file) != 1)
                 return false;
         }
         else
@@ -236,7 +244,8 @@ bool CFileWrap::operator<<(const std::string_view &str)
             const uint16_t control = 0xffff;
             if (fwrite(&control, sizeof(control), 1, m_file) != 1)
                 return false;
-            if (fwrite(&size, sizeof(uint32_t), 1, m_file) != 1)
+            const uint32_t d = static_cast<uint32_t>(size);
+            if (fwrite(&d, sizeof(d), 1, m_file) != 1)
                 return false;
         }
     }
@@ -249,8 +258,15 @@ bool CFileWrap::operator<<(const std::string_view &str)
 
 bool CFileWrap::operator>>(bool &b)
 {
-    memset(&b, '\0', sizeof(b));
-    return read(&b, 1);
+    // audit L220: a raw stream byte is not a canonical bool representation
+    // (bytes 2..255 would store a non-canonical bool) — decode via uint8_t
+    // and normalize; failure keeps b == false as before
+    uint8_t v = 0;
+    b = false;
+    if (read(&v, 1) != IFILE_OK)
+        return false;
+    b = v != 0;
+    return true;
 }
 
 bool CFileWrap::operator<<(bool b)

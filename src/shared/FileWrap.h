@@ -33,6 +33,10 @@ class CFileWrap : public IFile
 public:
     CFileWrap();
     ~CFileWrap() override;
+    // audit FileWrap.h L67 (rule of three): the class owns a raw FILE* —
+    // copying would double-fclose; no copy site exists in-repo
+    CFileWrap(const CFileWrap &) = delete;
+    CFileWrap &operator=(const CFileWrap &) = delete;
 
     bool operator>>(std::string &str) override;
     // Writes a string with a length prefix (1 or 3 bytes) for structured serialization.
