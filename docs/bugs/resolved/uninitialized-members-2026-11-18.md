@@ -3,7 +3,7 @@
 Date: 2026-11-18
 Audits closed: docs/audits/finalized/audit-src-2026-11-16.md (engine.h:220, engine.h:263-272),
 docs/audits/gamemixin.audit.md (Medium m_cx/m_cy/m_timer),
-docs/audits/game.cpp.audit.md (Medium m_mode/m_report; m_chuteTarget partially —
+docs/audits/finalized/game.cpp.audit.md (Medium m_mode/m_report; m_chuteTarget partially —
 serialization still open, save-format change deferred),
 docs/audits/FrameSet.cpp.audit.md (Medium m_currFrame).
 

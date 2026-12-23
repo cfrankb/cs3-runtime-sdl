@@ -10,7 +10,7 @@ always check `docs/briefs/` for existing recipes.  add and update recipes as nee
 
 ## Tasks and runners
 
-A maximum of only one task/one runner should run at all time.
+A maximum of only 4 runners should be active at any time.
 
 ## Documentation Architecture
 Documentation is modular under `docs/` (migrated 2026-10-29 from the monolithic root files, which are now stubs).

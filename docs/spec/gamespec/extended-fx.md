@@ -224,7 +224,7 @@ no-ops; `getTile()`/`operator[]` are already null-safe.
 
 - N1. New save section immediately after the classic sfx section (count
   `uint16_t`, then raw 12-byte `fx_t` records, same `_W(&fx, sizeof(fx))`
-  convention as the sfx block, see `docs/audits/game.cpp.audit.md` L40).
+  convention as the sfx block, see `docs/audits/finalized/game.cpp.audit.md` L40).
   `fx_t` is pure POD, so there is no runtime state to restore.
 - N2. ~~Classic `sfx_t` section and its read path are **untouched**.~~
   Superseded 2026-12-02 (C6/P4): the sfx section was deleted; its records

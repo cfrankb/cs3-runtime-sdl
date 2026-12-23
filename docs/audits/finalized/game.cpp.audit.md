@@ -6,6 +6,17 @@ Date: 2026-11-16
 
 `src/game.cpp` (CGame core: level load, movement, consumables, stats, save/load) is generally readable and consistently uses the `_R`/`_W` error macros, but has one crash path (null deref of `CMapArch::at()` with unvalidated `m_level`), three high-severity issues (UB over-read in `validateSignature`, a shield-damage truncation bug, and a monster-grid entry lost on failed move), plus a cluster of save/load robustness gaps. Counts: 1 Critical, 3 High, 6 Medium, 12 Low, 8 shrink/dead/yagni notes.
 
+Status (closed 2026-12-23): zero open findings — every Critical/High/Medium/Low
+and shrink item above is FIXED, ruled by design, or accepted as-is (rounds of
+2026-11-17/18: BUG-C7, BUG-H10, BUG-H18, the 0x0011 wire cluster; plus the
+2026-11-23 §8.1 granular-asymmetry ruling). Notes verification items: (1)
+settled by the BUG-H10 shield fix + `testShieldDamage`; (2) settled by the L683
+`sanitiseMapTiles` stamp; (3) ruled by design 2026-11-23 (§8.1); (4) verified
+2026-12-23 — `findFirst` returns the `NOT_FOUND` (-1,-1) sentinel (map.cpp:442)
+and `loadLevel` only stores it in `CActor`, so the worst case is an authoring
+error (level ships without any `TILES_ANNIE2` marker) degrading to an off-map
+player, not a crash. Moved to `finalized/` per triage §7 step 7.
+
 ## Findings
 
 ### Critical

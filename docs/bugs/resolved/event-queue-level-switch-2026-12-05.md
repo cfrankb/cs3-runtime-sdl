@@ -30,7 +30,7 @@ The event pipeline has three pieces of state:
    (`src/engine_sw.cpp:587, 1240`).
 3. `m_exitAnnounced` (`src/game.cpp`) — the once-per-level
    `EVENT_EXIT_OPENED` gate (fixed 2026-11-18, see
-   `docs/audits/game.cpp.audit.md` L954-968 entry).
+   `docs/audits/finalized/game.cpp.audit.md` L954-968 entry).
 
 ## What is already cleared (verified)
 
@@ -106,7 +106,7 @@ Worst-case text corruption on the stale banner: for `MSG0..MSGF` events
   it cannot clear the host's anyway) left the reset with no owner. This
   is the missing owner Hole 2 describes.
 - 2026-11-18 fix for duplicate `EVENT_EXIT_OPENED` spam
-  (`docs/audits/game.cpp.audit.md`) already established "per-level event
+  (`docs/audits/finalized/game.cpp.audit.md`) already established "per-level event
   state must reset at `loadLevel()`" as the pattern; `m_exitAnnounced`
   follows it there and in `read()`.
 
