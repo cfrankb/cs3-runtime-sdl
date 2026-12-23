@@ -45,6 +45,8 @@ txt = (d/"README.md").read_text()
 for m in re.finditer(r"## \d+\. `([^`]+\.md)`\n- blob `([0-9a-f]{12})`", txt):
     f = d / m.group(1)
     if not f.exists():
+        f = d / "archive" / m.group(1)  # tombstoned sections live at the archive path
+    if not f.exists():
         print("MISSING:", f); continue
     h = subprocess.run(["git","hash-object",str(f)],
                        capture_output=True, text=True).stdout[:12]
@@ -123,17 +125,28 @@ items resolved: F1 parked (premise wrong), F2 ignored (out of scope), F3
 ruled + landed (flag ≡ slot lunge gate), F4 shared-surface row added.
 
 ## 7. `camera-movement-improvements-plan.md`
-- blob `65f09c943972` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `a0e9669b3bb0` @ HEAD `b3b9706` (2026-12-23 snapshot, R-list
+  verification + cite refresh)
 Steps 1–3 landed 2026-11-30; Step 4 toggle landed but default-off; Step 5
 deferred.
 - Step 4 remainder: choosing the default, wiring a user/config switch, the
-  recorder-faithfulness decision — "purely the playtest call."
+  recorder-faithfulness decision — "purely the playtest call." R-6 verified
+  2026-12-23: the toggle is a non-serialized static bool — **no
+  `ENGINE_VERSION` bump needed even on default-enable** (camera state is
+  not saved; recorder stores input bytes).
 - Step 5 deferred until Steps 1–4 tested in real play; 5b needs a hybrid
-  camera design + test re-pin.
-- Review items R-2…R-6 unchecked (`- [ ]`): HW single-writer check,
-  recorder/demo inventory for camera-derived pixels, `m_config` plumbing,
-  cross-compiler/format sweep, version-bump decision.
-- **Action:** playtest call on Step 4 default; work the R-list.
+  camera design + test re-pin. R-4 verified 2026-12-23: `m_config` is a
+  `CRuntime` member, invisible to base `CGameMixin` — the config key is a
+  public setter pushed from runtime (precedent `runtime.cpp:1994`), not
+  plumbing.
+- R-list verified 2026-12-23: R-2 (HW reads the snapshot, mixin single
+  writer, no clamp in `calcViewGeometry`), R-3 (recorder/demos inventory
+  **empty** — `tests/scripts/*.ql` never existed; no suite asserts
+  camera-derived pixels after replay), R-4, R-6 checked in the plan;
+  **R-5 (cross-compiler/format sweep) stays unchecked** — needs cross
+  builds. Header cites refreshed (`engine.cpp:714`, `gamemixin.cpp:250`
+  /`:101`/`:439-441`, `:1022`).
+- **Action:** playtest call on Step 4 default; R-5 sweep.
 
 ## 8. `combat-cues-implementation-plan.md`
 - blob `dd5e48278975` @ HEAD `1986a69` (2026-12-15 snapshot)
@@ -223,7 +236,8 @@ ASSET BACKLOG. fx side DONE; most sounds supplied/CC0-cleared.
   resolved 2026-12-16); then archive.
 
 ## 15. `feedback-cues-skip-notes.md`
-- blob `137304ef737e` @ HEAD `fbaf64a` (2026-12-16 snapshot, crusher impact wired)
+- blob `0ea5dfffbefb` @ HEAD `28f337b` (2026-12-18 snapshot; blob line
+  refreshed 2026-12-23 — body already described the mute, the pin lagged)
 IMPLEMENTATION COMPLETE 2026-12-07 (15 cues confirmed 2026-12-07/08); HW/SW
 parity CLOSED SHIPPED 2026-12-10. This ledger holds the whole feedback-cues
 cluster (#12/#14/#15) open.
@@ -336,15 +350,24 @@ Post-bridge followup; Linux path verified live, Wine expected-fail.
   hardware.
 
 ## 25. `telegraph-art-task.md`
-- blob `d87f9eed1f9b` @ HEAD `1986a69` (2026-12-15 snapshot)
+- blob `434e737c4429` @ HEAD `b3b9706` (2026-12-23 snapshot, verification
+  pass — Track V marker is the live visual)
 Art task deferred at step 6 of fx-boss-skills §5; 2026-12-10 update notes
 pvfx `status/target-mark` as candidate replacement.
-- Verified undone: all six `telegraphFx` rows in `src/bossdata.cpp` still
-  `-1` (L1328–1404); placeholder red-tint path active.
-- Needs: ground-marker art authoring + `FX_*` registration + `g_fxData` row +
-  per-row `telegraphFx`, plus a decision on reusing `FX_TARGET_MARK` (exists,
-  wired in both renderers).
-- **Action:** asset creation + reuse decision.
+- **Verified 2026-12-23: the candidate is the live visual.** Track V
+  (`8878794`) baked `FX_TARGET_MARK` into `sfx.png` and the hint path
+  (`CGame::getFxToDraw`) blits it in both renderers — all six RED
+  `telegraphFx = -1` rows (`bossdata.cpp:1345-1421`, not the stale
+  L1328-1404 range) already pulse the 68px marker; the 25% tint is
+  fallback-only for pre-bake sheets. Plan steps 1-3 (art authoring,
+  registration, `g_fxData` row) are satisfied by reuse.
+- Per-row `telegraphFx` wiring would **stack two markers** (spawned +
+  hint-path); new art costs an `Fx` enum-id shift → serialized
+  `m_fx`/`m_pendingFx` → `ENGINE_VERSION` bump + trace-golden regen +
+  renderer rework (baseids hardcoded) + anti-stacking gate.
+- **Action:** maintainer eye-test — is the 68px pulse acceptable on 16px
+  tiles? Reuse → close with doc fixes; new art → pay the bump/rework
+  cost.
 
 ## 26. `test-coverage-todo.md`
 - blob `3b4cbb91cb05` @ HEAD `9fcce13` (2026-12-15 Tier 7 completion)
@@ -379,26 +402,34 @@ Filename keeps its traps-ini heritage.
   vitals are ruled and ship regardless).
 
 ## 28. `draw-order-plan.md`
-- blob `5e39b65607e0` @ HEAD `74c5e47` (2026-12-18 snapshot, splintered
-  off the hostiles-fold discussion as its own plan)
+- blob `c1e2dc765a33` @ HEAD `b3b9706` (2026-12-23 snapshot, cite refresh;
+  splintered off the hostiles-fold discussion as its own plan
+  2026-12-18)
 Splintered 2026-12-18 by maintainer ruling: entity draw order / depth is
 its own plan. **RULED (design) — implementation future.** No depth
-sorting exists today (zero sort calls in `src/`; Z is pure call order —
-`drawViewPortDynamic` `engine_hw.cpp:967`, player discrete slot
-:1021-1038, boss pass `drawBossses` :1094/def :1313 last). Ruled draw
-order when depth ships: floor tiles first → other tiles, actors, player
-→ **boss + hostile sorted by incremental absolute higher bound Y
-(`y + height`)**, bottom-edge painter's key. Pixel draw positions
+sorting exists today (zero sort calls in `src/`, re-grepped 2026-12-23;
+Z is pure call order — `drawViewPortDynamic` `engine_hw.cpp:1014`, player
+discrete slot :1068-1085, boss pass `drawBossses` :1141/def :1360 last).
+Ruled draw order when depth ships: floor tiles first → other tiles,
+actors, player → **boss + hostile sorted by incremental absolute higher
+bound Y (`y + height`)**, bottom-edge painter's key. Pixel draw positions
 (`pxDrawX/pxDrawY`) already exist as the common space bridging tile-space
-`CActor` (×16) and granule-space `CEntity` family (×8). Next
-consideration: composite structures (arch, statues, 2+ tiles).
+`CActor` (×16) and granule-space `CEntity` family (×8) — the family does
+not exist in `src/` yet (`CBoss`/`CActor` derive straight from `ISprite`;
+the fold is future). Next consideration: composite structures (arch,
+statues, 2+ tiles).
+- Re-verified 2026-12-23: every current-code claim holds; plan cites
+  refreshed (+47 `engine_hw.cpp` / +2 `engine_sw.cpp`, entirely from
+  `f4ac6fc`).
 - **Action:** none blocking — future plan. Its §2 constraints (uniform
   `CEntity` draw positions, `gatherActors` sort seam, common pixel-Y
   key) apply to the CEntity-fold implementation now. When depth work
   starts: rule composite-structure participation + actor/player sort.
 
 ## 29. `new_feature_bomb.md`
-- blob `be6ef81d7ae6` @ HEAD `fe37fe2` (2026-12-21 snapshot, final)
+- blob `8c56863cfd78` @ HEAD `b6e4749` (2026-12-23 blob recompute at the
+  archive path; post-archive addenda — chain-arm fuse cue `1babfa6`,
+  R16 respawn-gate ruling `b6e4749` — recorded in the file 2026-12-22)
 ARCHIVED 2026-12-21, now at archive/new_feature_bomb.md — all phases
 landed: engine 1-5 implemented + verified (151/151 ctest), Phase 6
 content in data/levels.mapz map 32 (maintainer; read-only byte scan
@@ -432,7 +463,11 @@ confirmed, CI mapzutil authoritative).
    #12/#14/#15 cluster.
 10. hostiles v11 go/no-go + plan §7 Q1–Q3 rulings (monster brain,
     bullet source, occupancy) — gates #27.
-11. FX_TARGET_MARK reuse vs new telegraph art — gates #25.
+11. FX_TARGET_MARK reuse vs new telegraph art — gates #25. Narrowed by
+    the 2026-12-23 verification: the marker is already live on all six
+    RED rows via the hint path (both renderers); reuse = zero code, new
+    art = enum shift + `ENGINE_VERSION` bump + renderer rework. Only the
+    68px-vs-~32x16 eye-test remains.
 12. ~~exploration_plan Q1 (FX clock) + Q6 (config schema)~~ — superseded by
     the plan's DEPRECATED ruling 2026-12-15 (both gated P4/P5, which
     landed); re-raise as a fresh finding if residue ever matters.

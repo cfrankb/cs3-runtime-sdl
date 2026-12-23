@@ -18,24 +18,28 @@ Maintainer rulings encoded:
    more tiles — are the next consideration (§3): how they take part in
    the depth order.
 
-## 0. Ground (verified 2026-12-18 @ `74c5e47`)
+## 0. Ground (verified 2026-12-18 @ `74c5e47`; cites refreshed 2026-12-23 @ `b3b9706`)
+
+> Cite drift: uniform +47 in `engine_hw.cpp` / +2 in `engine_sw.cpp`, all
+> from the bomb-Phase-4 `f4ac6fc` HUD insertion; structure
+> byte-identical, 1:1 shift.
 
 - **No depth sorting today.** Zero `std::sort` / `std::stable_sort` /
   `std::partial_sort` / `qsort` calls anywhere in `src/`. Z is pure call
-  order.
+  order. (Re-grepped 2026-12-23: still zero.)
 - **Render sequence** (`EngineHW::drawScreen` `src/engine_hw.cpp:341` →
-  `drawViewPortDynamic` :967–1118, one function):
+  `drawViewPortDynamic` :1014–1165, one function):
 
   ```
-  map layers, top→bottom, step TILE_SIZE    :988-1009 (drawViewPortInner)
-  gatherActors → sprite_t vector            :1018
-  player discrete slot                      :1021-1038 ("old tile-pass
-                                            slot below fx-back", :1014)
-  gathered actors loop (non-special-case)   :1040+
-  special-case mobs + fx-back               (below, per :1015 comment)
-  drawFx                                    :1088
-  overlay tiles                             :1090-1091
-  drawBossses — boss pass                   :1094 (def :1313)
+  map layers, top→bottom, step TILE_SIZE    :1033-1056 (drawViewPortInner, call :1051)
+  gatherActors → sprite_t vector            :1065 (def engine.cpp:742; SW twin engine_sw.cpp:1052)
+  player discrete slot                      :1068-1085 ("old tile-pass
+                                            slot below fx-back", :1061-1062)
+  gathered actors loop (non-special-case)   :1087-1110
+  special-case mobs + fx-back               (below, per :1062 comment)
+  drawFx                                    :1135 (back pass :1115)
+  overlay tiles                             :1137-1138
+  drawBossses — boss pass                   :1141 (def :1360)
   ```
 
   Bosses draw last inside `drawViewPortDynamic`, so a boss always
@@ -43,15 +47,23 @@ Maintainer rulings encoded:
   via a new `drawHostiles()` beside each `drawBossses` (hostiles plan §3
   item 4, `traps-ini-plan.md:460`) — they become granule-mover family
   members in this order.
-- **SW twin** mirrors: `EngineSW::drawScreen` `src/engine_sw.cpp:542`,
-  `drawBossses` call :1130 / def :1151.
+- **SW twin** mirrors: `EngineSW::drawScreen` `src/engine_sw.cpp:542`
+  (drift-free), `drawBossses` call :1132 / def :1153 (+2, `f4ac6fc`).
 - **Pixel draw positions already exist.** The player draws via
-  `pxDrawX()/pxDrawY()` (:1026-1027 cull, :1033 `spritePxOrigin`) —
+  `pxDrawX()/pxDrawY()` (:1073-1074 cull, :1080 `spritePxOrigin`) —
   pixel space, transit-aware (P3: transit may trail the committed cell
-  one tile, same rule as gatherActors, :1022-1023); view cull is
+  one tile, same rule as gatherActors, :1069-1070); view cull is
   `>> 4` (÷16 → tile). Bosses render on the 8-px grid (`GRID_SIZE = 8`
-  :1322; "bosses are drawn on a 8x8 grid overlayed on top of the regular
-  16x16 grid" :1324), factor-aware (:1394-1398).
+  :1369; "bosses are drawn on a 8x8 grid overlayed on top of the regular
+  16x16 grid" :1371), factor-aware (:1441-1445).
+- **No `CEntity` family exists in `src/` yet** (re-verified 2026-12-23):
+  `CBoss : public ISprite` (`boss.h:45`), `CActor : public ISprite`
+  (`actor.h:29`), and the player is a `CActor` (`engine_hw.cpp:1068`).
+  `pxDrawX/pxDrawY` exist only on `CActor` (`actor.h:95-106`); `CBoss`
+  has no equivalents yet — that gap is exactly what §2's first
+  constraint targets. The family named below is the ruled future fold
+  (`ISprite → CActor | CEntity → {CBoss, CPlayer, CHostile}`), not
+  current code.
 
 ## 1. The ruled draw order (future)
 
@@ -72,7 +84,7 @@ resolution (8 px) sorts finer than tile (16 px) — an asset, not a
 liability.
 
 Two places today's order differs from the ruling: overlays stamp after
-actors (:1090), and the player holds a discrete slot instead of sharing
+actors (:1137), and the player holds a discrete slot instead of sharing
 a sort. Both converge when depth ships (§2).
 
 ## 2. Constraints the CEntity fold must honour (now)
@@ -82,9 +94,9 @@ a sort. Both converge when depth ships (§2).
   depth key needs no per-family special-case. The shared `CEntity` base
   (fold ruling: `ISprite → CActor | CEntity → {CBoss, CPlayer,
   CHostile}`) is the right home.
-- **One gathered+sorted list.** `gatherActors` (:1018) is the seam a
-  sort slots into; the player's discrete slot (:1021-1038) and the boss
-  pass (:1094/:1313) merge into the single gathered list when depth
+- **One gathered+sorted list.** `gatherActors` (:1065) is the seam a
+  sort slots into; the player's discrete slot (:1068-1085) and the boss
+  pass (:1141/:1360) merge into the single gathered list when depth
   ships.
 - **Common key across spaces.** Tile-space and granule-space positions
   normalise to pixel-Y (bottom edge) before sorting.
@@ -127,5 +139,5 @@ they take part in the depth order. Open design (not ruled):
 - **CActor** is unchanged (tile mover); keeps tile-space draw, depth key
   normalises.
 - **CBoss**: boss adoption into CEntity (fold ruling) rides the same
-  workstream; boss factor-aware 8-px rendering (:1394-1398) is the
+  workstream; boss factor-aware 8-px rendering (:1441-1445) is the
   precedent for granule-space draw keys.

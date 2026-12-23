@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-22 |
-| Git HEAD | 1babfa6 |
+| Date | 2026-12-23 |
+| Git HEAD | b3b9706 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 86 / 124 |
@@ -68,7 +68,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/level.h` `874516f8070fd532` — covered by t_level
 - [x] `src/logger.cpp` `8a953cf4a6759361` — covered by t_logger
 - [ ] `src/logger.h` `675db989f5a0c1a1` — covered by t_logger
-- [ ] `src/main.cpp` `4a76f1393ea433a5` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/main.cpp` `1d38cada41e7a0c6` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [x] `src/map.cpp` `48f1a503646865d5` — covered by t_map*, t_runtime
 - [x] `src/map.h` `00cfce416c900982` — covered by t_map*, t_runtime
 - [x] `src/maparch.cpp` `98605da56ae8827d` — covered by t_maparch_*

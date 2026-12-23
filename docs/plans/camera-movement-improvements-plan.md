@@ -1,13 +1,16 @@
 # Camera Movement Improvement Plan
 
-Created 2026-11-29. Status: **proposed, nothing landed.**
+Created 2026-11-29. Status: **Steps 1–3 landed 2026-11-30; Step 4 toggle
+landed (default-off); Step 5 deferred.** R-list re-verified 2026-12-23:
+R-2/R-3/R-4/R-6 checked, R-5 outstanding.
 
 Camera state is `m_cx`/`m_cy` on `CGameMixin` in half-tile units
 (`mx = cx / 2`, `ox = cx & 1`, see `Engine::calcViewGeometry`,
-`src/engine.cpp:351`). `moveCamera` (`src/gamemixin.cpp:280`) steps
-±1 (= 8 px) per `cameraSpeed()` ticks; `centerCamera` (`:147`) teleports
-on level start with even parity. Driver gate: `manageGamePlay`,
-`gamemixin.cpp:381`.
+`src/engine.cpp:714`). `moveCamera` (`src/gamemixin.cpp:250`) steps
+±1 (= 8 px) per `cameraSpeed()` ticks; `centerCamera` (`:101`) teleports
+on level start with even parity. Driver gate: the MODE_PLAY sim tick
+(`gamemixin.cpp:439-441`, moved verbatim out of `manageGamePlay`;
+header cites refreshed 2026-12-23).
 
 ## Hard constraint (gates every step)
 
@@ -130,11 +133,14 @@ per call, Y-priority: diagonal player movement staircases the camera.
 > Deferred by maintainer until Steps 1–4 (incl. the simul-diagonal
 > toggle) have been tested in real play.
 
-`cameraSpeed()` = `max(playerSpeed - 1, 1)` (`gamemixin.cpp:945`) couples
-scroll rate to a player stat.
+`cameraSpeed()` = `max(playerSpeed - 1, 1)` (`gamemixin.cpp:1022`, gated
+at `:439`) couples scroll rate to a player stat.
 
-- Lazy version: a config key (pattern: existing `m_config` lookups in
-  `runtime.cpp`) overriding the default formula. One member, one read.
+- Lazy version: a config key overriding the default formula. One member,
+  one read — but per R-4 the read cannot live in `CGameMixin` (config is
+  a `CRuntime` member); it is a public setter on `CGameMixin` (or an
+  `Engine` static like the Step 4 toggle) pushed from `CRuntime`, which
+  already reads `m_config` (pattern: `runtime.cpp:1994`).
 - Skipped deliberately: velocity-proportional scrolling, smoothing,
   sub-pixel easing. Half-tile 8 px steps are the renderer's native
   granularity (`ox/oy` parity model); smoothing cannot show below it
@@ -170,22 +176,42 @@ needed; the split happens inside the existing gate + `moveCamera`.
   (tile-delta × scale, then [0, hi] clamp) and proven by the Step 1
   tests plus the pre-existing centerCamera/moveCamera oracles passing
   unmodified.
-- [ ] R-2 Step 2: HW path reads a snapshot (`m_state.m_cx`,
-  `engine_hw.cpp:909`) fed from the mixin each frame
-  (`runtime.cpp:179`). Refactor must keep the mixin the single writer;
-  no clamping inside `calcViewGeometry`.
-- [ ] R-3 Step 4: recorder/demos inventory — do any shipped recordings
-  exist that CI replays (`tests/scripts/*.ql`)? Check whether any suite
-  asserts on camera-derived pixels after input replay, since Step 4
-  would break them silently.
-- [ ] R-4 Step 5: check `m_config` plumbing reaches `CGameMixin`
-  (cameraSpeed lives there, config lives in `CRuntime`) before
-  promising a config key — if it doesn't, the lazy version is a public
-  setter, not plumbing.
+- [x] R-2 Step 2: HW path reads a snapshot (`m_state.m_cx`,
+  `engine_hw.cpp:1020` — cite refreshed 2026-12-23, was `:909`; second
+  read site `:1141` `drawBossses` not previously listed) fed from the
+  mixin each frame (`runtime.cpp:179-184`). **Verified 2026-12-23:** the
+  mixin is the single writer (only `centerCamera`/`moveCamera` write
+  `m_cx/m_cy`); `calcViewGeometry` (`engine.cpp:714-734`) is pure
+  geometry — clamping lives only in the mixin via `clampCamera`.
+- [x] R-3 Step 4: recorder/demos inventory — **verified 2026-12-23:
+  empty.** `tests/scripts/` does not exist and the repo holds zero
+  `*.ql` files (the layout named here — and in AGENTS.md's "Script
+  suites" bullet — was never created); the only recording is
+  `tests/in/test.rec`, used solely as a generic file-read fixture
+  (`t_assetman.cpp:55`); `t_recorder.cpp` is a pure encode/decode
+  round-trip with no camera or pixel assertions; no suite replays input
+  and asserts camera-derived pixels. Step 4 enabling cannot silently
+  break CI.
+- [x] R-4 Step 5: **verified 2026-12-23 — plumbing does not reach, so
+  setter.** `m_config` is a `CRuntime` member (`runtime.h:151`) and
+  `CRuntime : public CGameMixin` (`runtime.h:48`): a derived-class
+  member invisible to base-class code, and no back-pointer exists. The
+  lazy version is a public setter on `CGameMixin` (or an `Engine`
+  static like the Step 4 toggle), pushed from `CRuntime` where config is
+  read — precedent `runtime.cpp:1994`
+  (`Engine::setScreenFxChurnAnim(isTrue(m_config["dissolve_churn_anim"]))`).
 - [ ] R-5 Cross-compiler + format: same as always — MSVC/mingw/zig/
-  clang clean, clang-format sweep, no pedantic warnings.
-- [ ] R-6 No `ENGINE_VERSION` bump for Steps 1–3 (no serialized-state
-  change); Step 4 decision decides whether anything needs one.
+  clang clean, clang-format sweep, no pedantic warnings. (Outstanding —
+  needs cross builds; not covered by the 2026-12-23 read-only pass.)
+- [x] R-6 No `ENGINE_VERSION` bump for Steps 1–3 (no serialized-state
+  change) — **verified 2026-12-23:** the Step 1–4 commits (`ab8c5a0`,
+  `1b2c829`) touched only engine/gamemixin/engine_hw/tests/docs; camera
+  state is not serialized (zero `m_cx/m_cy` in `game.cpp`) and the
+  recorder stores input bytes, not pixels. `ENGINE_VERSION =
+  0x0201000b` (`game.cpp:82`) is in sync with mirrored
+  `EXPECTED_VERSION` (`t_game.cpp:54`). Step 4's toggle is a static
+  bool, not serialized → **no bump needed even on default-enable**
+  (behavior-only; recording desync waived by the 2026-11-30 ruling).
 
 ## Verification ritual (per step)
 
