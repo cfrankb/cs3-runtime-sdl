@@ -12,6 +12,17 @@ Low findings are closed (fixed, ruled, or documented); the earlier "Open:
 `const Pos` style item (declined — see Low entries). `<cstdlib>` include
 added 2026-11-18 for `std::abs(int)`.
 
+Status (closed 2026-12-23): zero open findings — the last two items are
+ruled: dead `operator^=(JoyAim&, int)` **KEPT** (maintainer ruling
+2026-12-23: dead public surface stays, per the LOGF/`setSolidOperator`
+precedent) and `const Pos` CLOSED-DECLINED (matches the `ISprite` base
+contract, isprite.h:40). Notes items, settled 2026-12-23 against current
+code: (1) `getGame()` static-singleton deref safe by design (unchanged);
+(2) union aliasing moot — the `m_frame`/`m_algo` union was split into two
+`uint16_t` members in BUG-H12; (3) `m_ttl == 0` non-bullet path-keep
+(actor.cpp:725) confirmed by design — the ai_path.cpp audit closed with no
+ttl-handling change. Moved to `finalized/` per triage §7 step 7.
+
 ## Findings
 
 ### Critical
@@ -62,7 +73,7 @@ AIM_NONE` with LOGE (AIM_NONE stays legal — saved placeholder for inactive
 actors). Pinned in `t_actor` forged-record aim cases.**
 - L444: [error-handling] `m_aim` is deserialized raw with no range check, unlike the ctor which validates aim values; a corrupt save yields an arbitrary `m_aim` (0-255) that feeds the L288 table index. Add a post-read validity check with `LOGE` (defense in depth for the Critical finding).
 - L561-565: [error-handling] `move(int16_t, int16_t)` silently wrapped out-of-range/negative coordinates (y=-1 → 255, teleporting the actor off-map). **FIXED 2026-11-18 (maintainer ruling: "maps don't wrap; negative positions don't make sense"; throw variant rejected as per-move cost — "simply cap the coordinates"):** coordinates are now capped to the representable cell range [0, 255] via `std::clamp`; in-range behavior unchanged and the redundant `& 0xff` magic mask (the audit's buckets had no magic-number category, it surfaced only via this finding) is gone. CPath callers pass structurally in-grid coordinates, so the cap never engages in production. Pinned by `t_actor::test_actor_move_bounds` (in-range store; negative x/y and oversized coordinates cap to 0 / 255).
-- L527-530: [dead] Free `operator^=(JoyAim&, int)` has no callers anywhere in the repo (only its declaration in joyaim.h and this definition). Delete both. **RE-VERIFIED DEAD 2026-11-18** (repo-wide `^=` grep: only the `joyaim.h:33` declaration and `actor.cpp:548` definition survive; all other hits are unrelated integer ops). Not deleted: public header surface, and the maintainer has ruled against dead-surface removals elsewhere (helper, LOGF, `setSolidOperator`) — deletion needs an explicit ruling.
+- L527-530: [dead] Free `operator^=(JoyAim&, int)` has no callers anywhere in the repo (only its declaration in joyaim.h and this definition). Delete both. **RE-VERIFIED DEAD 2026-11-18** (repo-wide `^=` grep: only the `joyaim.h:33` declaration and `actor.cpp:548` definition survive; all other hits are unrelated integer ops). Not deleted: public header surface, and the maintainer has ruled against dead-surface removals elsewhere (helper, LOGF, `setSolidOperator`) — deletion needs an explicit ruling. **RULING 2026-12-23 (maintainer): KEEP** — dead public surface retained (LOGF/`setSolidOperator` precedent); definition sits at actor.cpp:669 after line drift. Finding closed.
 - L550-552: [shrink] `std::abs(int)` is used without including `<cstdlib>` (works via transitive includes only); also L537 `const Pos` return-by-value top-level const is noise. **PARTIALLY FIXED 2026-11-18: `<cstdlib>` included (actor.cpp). `const Pos` item CLOSED-DECLINED: the top-level const matches the `ISprite` base contract (`isprite.h:40 virtual const Pos pos() const = 0`), so it is not actor-local noise — removing it means touching the interface and every implementer, cosmetic-only.**
 
 ## Notes

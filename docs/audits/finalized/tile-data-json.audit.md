@@ -102,3 +102,10 @@ is a contract burden: flag-bit vocabulary and schema drift between editor
 and runtime, best answered by an editor-emitted `"schema"` field and
 keeping the runtime's boot-time LOGW validation passes as the trust
 boundary.
+
+Status (closed 2026-12-23): verdict final — "Keep the pattern" (maintainer
+ruling 2026-12-12: numeric `flags` final; generated-file correction same
+day). §3 items 1 and 4 landed 2026-12-13 (`validateTileGraph` boot pass;
+unknown-key LOGW in `loadTileLayer`); items 2–3 (flag-bit vocabulary
+cross-ref, generator emission discipline) are standing watch items, not
+open findings. Analysis-only doc, no code changed. Moved to `finalized/`.

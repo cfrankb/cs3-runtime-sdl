@@ -74,3 +74,8 @@ faithful model: anything the original data can express, it expresses in
 flip-flops) landed without touching the map data structure at all.
 Keep; only the ATTR_AUTO slot ceiling (8/level) is worth watching if
 content demands more simultaneous machines.
+
+Status (closed 2026-12-23): verdict final — "Keep" (finalization approved
+by the maintainer 2026-12-23). The ATTR_AUTO slot ceiling (8/level) stays
+a standing watch item, not an open finding. Analysis-only doc, no code
+changed. Moved to `finalized/`.
