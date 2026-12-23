@@ -4,6 +4,27 @@ Date: 2026-11-17
 ## Summary
 The file is structurally sound — the deferred-delete (`deletedMonsters` as `std::set<int, std::greater<int>>` + descending erase) and deferred-spawn (`newMonsters`) patterns in `manageMonsters` are correctly designed, and `queueRespawn(int)` bounds-checks properly. However, several kill paths (bullet splash vs. icecube/vamplant, `handleVamPlant`, `pushChain`) fail to consult `deletedMonsters`, which allows double-kills → duplicate respawn entries and map tiles overwritten (PU restored by blast then clobbered to `TILES_BLANK`). `speeds[def.speed]` is an unchecked data-driven stack index. Counts: 0 Critical, 3 High, 7 Medium, 12 Low.
 
+Status (closed 2026-12-23): zero open findings — every High/Medium/Low above
+is FIXED, CLOSED by ruling, VERIFIED-not-a-bug, ACCEPTED, or TRIAGED-latent by
+ruling (the `spawnBullet` dangle keeps its call-site warning comment; reserve
+headroom or return an index if that API ever spreads). The deferred monster/V3
+dup extraction was resolved 2026-11-26 (`977e2a1`: single `handleMonsterV3`,
+dedup by deletion). Notes verification items, settled 2026-12-23 against
+current code: (1) re-death — moot per the 2026-11-18 blast ruling; icecube
+overlap — `testHitbox1` (boss.cpp:89) reports per hitbox × per tile with no
+cross-box dedup, but the icecube action is self-deduplicating (it deletes the
+monster and blanks the tile before the next overlapping box's predicate
+re-runs), so one `sustainDamage` + one melt per icecube per tick; (2) same
+answer — player damage is `std::max`-idempotent (game_ai.cpp:400), barrel
+`fuseBarrel` arms only from `NoTTL` (game.cpp:162); (3) settled by the
+2026-11-18 VERIFIED stamp (`addHealth` gates god mode internally); (4) the
+hatched actor keeps `frame == ANIMZ_EGG_HATCH_LEN`, but frame is consumed only
+in the `TILES_EGG_WHOLE` egg branch (engine_hw.cpp:785, gamemixin.cpp:1307) —
+the re-typed dragon never enters it, the non-egg branch ignores frame, and the
+egg phase itself is bounded by the `frame < ANIMZ_EGG_HATCH_LEN` guard
+(`m_frame` default-inits to 0, actor.h:284), so the stale value is inert.
+Moved to `finalized/` per triage §7 step 7.
+
 ## Findings
 
 ### High

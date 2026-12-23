@@ -5,10 +5,10 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-23 |
-| Git HEAD | b3b9706 |
+| Git HEAD | ea982eb |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
-| Verified items | 86 / 124 |
+| Verified items | 87 / 124 |
 
 See [README](README.md) for the verification procedure.
 
@@ -134,7 +134,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/shared/helper.cpp` `17d69de5871db8d5` — covered by t_helper, t_runtime, t_map*
 - [x] `src/shared/helper.h` `c8c7b6c9c26b49c9` — covered by t_runtime, t_map*
 - [ ] `src/shared/logger.h` `675db989f5a0c1a1`
-- [ ] `src/shared/ss_limits.h` `9f51cf187e8d6572`
+- [x] `src/shared/ss_limits.h` `003e636bb933f61f` — covered by t_frame, t_frameset
 
 ## src/shared/implementers/
 
