@@ -391,25 +391,10 @@ void EngineSW::drawTile(CFrame &bitmap, const int x, const int y, const CFrame &
     }
     else
     {
-
-#ifdef ENVIRONMENT64
-        uint64_t *d64 = reinterpret_cast<uint64_t *>(dest);
-        const uint64_t *s64 = reinterpret_cast<const uint64_t *>(tileData);
-        for (uint32_t row = 0; row < TILE_SIZE; ++row)
-        {
-            int i = 0;
-            d64[i++] = *(s64++);
-            d64[i++] = *(s64++);
-            d64[i++] = *(s64++);
-            d64[i++] = *(s64++);
-
-            d64[i++] = *(s64++);
-            d64[i++] = *(s64++);
-            d64[i++] = *(s64++);
-            d64[i++] = *(s64++);
-            d64 += width / 2;
-        }
-#else
+        // Scalar row copy is the only blit path. The former
+        // #ifdef ENVIRONMENT64 uint64 branch was dead in every TU (the
+        // macro is #defined only inside gamemixin.cpp and never reaches
+        // this file) and was deleted per maintainer ruling 2026-12-23.
         for (uint32_t row = 0; row < TILE_SIZE; ++row)
         {
             int i = 0;
@@ -435,7 +420,6 @@ void EngineSW::drawTile(CFrame &bitmap, const int x, const int y, const CFrame &
             dest[i++] = *(tileData++);
             dest += width;
         }
-#endif
     }
 }
 
