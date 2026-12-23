@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-23 |
-| Git HEAD | 7d51345 |
+| Git HEAD | d1f519a |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 87 / 124 |
@@ -122,8 +122,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/shared/FileMem.h` `2ac961028e923bbc` — covered by t_ifile
 - [x] `src/shared/FileWrap.cpp` `8b18af8e0da232e1` — covered by t_ifile, t_recorder
 - [x] `src/shared/FileWrap.h` `08387513c4671a21` — covered by t_ifile, t_recorder
-- [x] `src/shared/Frame.cpp` `50e5d2af9c0278dc` — covered by t_frame, t_frameset
-- [x] `src/shared/Frame.h` `8f36eea27a514d0f` — covered by t_frame, t_frameset
+- [x] `src/shared/Frame.cpp` `4f34d3072e9b89b9` — covered by t_frame, t_frameset
+- [x] `src/shared/Frame.h` `5c37498760966603` — covered by t_frame, t_frameset
 - [x] `src/shared/FrameSet.cpp` `d6aa64a05d2706d6` — covered by t_frameset
 - [x] `src/shared/FrameSet.h` `a8f8a79cbc917e70` — covered by t_frameset
 - [x] `src/shared/IFile.h` `ffac8b69a6de4d72` — covered by t_ifile

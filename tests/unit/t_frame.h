@@ -22,3 +22,4 @@ bool test_frame_fills();
 bool test_frame_geometry();
 bool test_frame_pixels();
 bool test_frame_io();
+bool test_frame_png_hardening();

@@ -21,6 +21,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <zlib.h>
 #include "../../src/logger.h"
 #include "../../src/shared/dot.h"
 #include "../../src/shared/FileWrap.h"
@@ -706,6 +707,265 @@ bool test_frame_io()
     {
         LOGE("toPng: missing IEND");
         return false;
+    }
+    return true;
+}
+
+// ---------------------------------------------------------------------------
+// Audit Frame L35-L40 (2026-12-23): stringent byte-level regression pins for
+// toPng chunk framing and the alpha-gated color transforms. The walker checks
+// every chunk's Length/Type/Data/CRC the way a PNG decoder reads them, so any
+// drift in offsets, field widths or mask semantics fails here.
+// ---------------------------------------------------------------------------
+
+static uint32_t pngBe32(const uint8_t *p)
+{
+    return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
+}
+
+// Validates one chunk at offset o: Length, Type and the CRC over Type+Data.
+// On success *nextO is set past the chunk.
+static bool pngChunkOk(const std::vector<uint8_t> &png, size_t o, const char *type, uint32_t &len, size_t &nextO)
+{
+    if (o + 8 > png.size())
+        return false;
+    len = pngBe32(png.data() + o);
+    if (len > png.size() || o + 12 > png.size() - len)
+        return false;
+    if (memcmp(png.data() + o + 4, type, 4) != 0)
+        return false;
+    if (crc32(0, png.data() + o + 4, len + 4) != pngBe32(png.data() + o + 8 + len))
+        return false;
+    nextO = o + 12 + len;
+    return true;
+}
+
+// Mirrors the obLT blob layout CFrameSet::toPng builds: fixed header +
+// sx unit list + sy unit list + trailing CRC slot.
+static std::vector<uint8_t> makeObltBlob(const std::vector<uint16_t> &sx, const std::vector<uint16_t> &sy)
+{
+    const size_t count = sx.size();
+    std::vector<uint8_t> blob(sizeof(CFrame::png_OBL5) + count * 4 + 4, 0);
+    CFrame::png_OBL5 *h = (CFrame::png_OBL5 *)blob.data();
+    h->Length = 0; // placeholder: toPng rewrites it
+    memcpy(h->ChunkType, CFrame::getChunkType(), 4);
+    h->Reserved = 0;
+    h->Version = 0;
+    h->Count = (uint32_t)count;
+    memcpy(blob.data() + sizeof(CFrame::png_OBL5), sx.data(), count * sizeof(uint16_t));
+    memcpy(blob.data() + sizeof(CFrame::png_OBL5) + count * sizeof(uint16_t), sy.data(), count * sizeof(uint16_t));
+    return blob;
+}
+
+// Full decoder-style walk of toPng output: signature, IHDR (dimensions and
+// format fields), IDAT run, optional obLT (Length/preservation pins), then
+// IEND — whose CRC is cross-checked against the hardcoded PNG constant, so
+// the check does not lean on the zlib linked into the test.
+static bool pngWalkOk(const std::vector<uint8_t> &png, const std::vector<uint8_t> *blob, uint32_t w, uint32_t h)
+{
+    static const uint8_t sig[8] = {137, 80, 78, 71, 13, 10, 26, 10};
+    if (png.size() < 8 + 25 + 12 + 12)
+        return false;
+    if (memcmp(png.data(), sig, 8) != 0)
+        return false;
+    uint32_t len;
+    size_t nextO;
+    size_t o = 8;
+    if (!pngChunkOk(png, o, "IHDR", len, nextO) || len != 13)
+        return false;
+    if (pngBe32(png.data() + o + 8) != w || pngBe32(png.data() + o + 12) != h ||
+        png[o + 16] != 8 || png[o + 17] != 6 || png[o + 18] != 0 || png[o + 19] != 0 || png[o + 20] != 0)
+        return false;
+    o = nextO;
+    bool sawOblt = false;
+    for (;;)
+    {
+        if (o + 8 > png.size())
+            return false;
+        const uint8_t *type = png.data() + o + 4;
+        if (memcmp(type, "IDAT", 4) == 0)
+        {
+            if (!pngChunkOk(png, o, "IDAT", len, nextO))
+                return false;
+            o = nextO;
+            continue;
+        }
+        if (blob && memcmp(type, "obLT", 4) == 0)
+        {
+            if (sawOblt || !pngChunkOk(png, o, "obLT", len, nextO))
+                return false;
+            sawOblt = true;
+            // L35 pins: Length field = blob size - 12, and the payload
+            // bytes blob[8 .. blobSize-4) survive verbatim — only the
+            // leading Length and the trailing CRC slot are rewritten
+            if (len != (uint32_t)(blob->size() - 12))
+                return false;
+            if (memcmp(png.data() + o + 8, blob->data() + 8, blob->size() - 12) != 0)
+                return false;
+            o = nextO;
+            continue;
+        }
+        if (!pngChunkOk(png, o, "IEND", len, nextO))
+            return false;
+        if (len != 0 || nextO != png.size() || sawOblt != (blob != nullptr))
+            return false;
+        if (pngBe32(png.data() + o + 8) != 0xae426082u)
+            return false;
+        return true;
+    }
+}
+
+bool test_frame_png_hardening()
+{
+    // L36: zero-dimension frames are refused — no invalid IHDR(0) output,
+    // no stale bytes left behind, lastError set
+    {
+        CFrame z; // default 0x0
+        std::vector<uint8_t> png(64, 0xaa);
+        if (z.toPng(png))
+        {
+            LOGE("L36: toPng accepted a 0x0 frame");
+            return false;
+        }
+        if (!png.empty())
+        {
+            LOGE("L36: toPng left %zu bytes behind on a refused 0x0 frame", png.size());
+            return false;
+        }
+        if (z.getLastError()[0] == '\0')
+        {
+            LOGE("L36: toPng(0x0) set no lastError");
+            return false;
+        }
+        CFrame wide(8, 0);
+        CFrame tall(0, 8);
+        if (wide.toPng(png) || tall.toPng(png))
+        {
+            LOGE("L36: toPng accepted a degenerate 8x0 / 0x8 frame");
+            return false;
+        }
+    }
+
+    // L37: a non-empty obLT blob below the fixed header size is refused
+    // (the Length/CRC math underflows under it); exactly-header-sized and
+    // empty blobs must still pass
+    {
+        CFrame f(8, 8);
+        f.fill(0xff112233);
+        std::vector<uint8_t> png;
+        for (size_t n = 1; n < sizeof(CFrame::png_OBL5); ++n)
+        {
+            std::vector<uint8_t> blob(n, 0);
+            if (f.toPng(png, blob))
+            {
+                LOGE("L37: toPng accepted a %zu-byte obLT blob", n);
+                return false;
+            }
+        }
+        std::vector<uint8_t> hdr(sizeof(CFrame::png_OBL5), 0);
+        if (!f.toPng(png, hdr))
+        {
+            LOGE("L37: toPng refused a full-header obLT blob: %s", f.getLastError());
+            return false;
+        }
+        if (!f.toPng(png))
+        {
+            LOGE("L37: toPng refused an empty obLT blob");
+            return false;
+        }
+    }
+
+    // L35: byte-exact framing at variable offsets — several shapes so the
+    // obLT offset (and its alignment) shifts with the compressed size
+    {
+        const struct
+        {
+            int w, h;
+        } shapes[] = {{8, 8}, {16, 8}, {24, 16}, {32, 8}};
+        for (const auto &s : shapes)
+        {
+            CFrame f(s.w, s.h);
+            for (int y = 0; y < s.h; ++y)
+            {
+                for (int x = 0; x < s.w; ++x)
+                {
+                    f.at(x, y) = 0xff000000u |
+                                 (uint32_t(((x * 7 + y * 13) & 0xff)) << 16) |
+                                 (uint32_t(((x * 3 + y * 5) & 0xff)) << 8) |
+                                 uint32_t((x + y) & 0xff);
+                }
+            }
+            const std::vector<uint16_t> sx(3, uint16_t(s.w));
+            const std::vector<uint16_t> sy(3, uint16_t(s.h));
+            const std::vector<uint8_t> blob = makeObltBlob(sx, sy);
+            std::vector<uint8_t> png;
+            if (!f.toPng(png, blob))
+            {
+                LOGE("L35: toPng(%dx%d + obLT) failed: %s", s.w, s.h, f.getLastError());
+                return false;
+            }
+            if (!pngWalkOk(png, &blob, uint32_t(s.w), uint32_t(s.h)))
+            {
+                LOGE("L35: toPng(%dx%d + obLT) framing/CRC/preservation check failed", s.w, s.h);
+                return false;
+            }
+            // same shape without obLT: the walker must see no obLT chunk
+            // and IEND directly after the IDAT run
+            png.clear();
+            if (!f.toPng(png) || !pngWalkOk(png, nullptr, uint32_t(s.w), uint32_t(s.h)))
+            {
+                LOGE("L35: toPng(%dx%d, no obLT) framing check failed", s.w, s.h);
+                return false;
+            }
+        }
+    }
+
+    // L40: alpha-gate matrix completed after the 0xff000000 -> ALPHA_MASK
+    // substitutions (the abgr2argb alpha=0 case is pinned in
+    // test_frame_pixels above)
+    {
+        CFrame h(1, 1);
+        h.fill(0x00112233);
+        h.argb2arbg();
+        if (h.at(0, 0) != 0x00000033)
+        {
+            LOGE("argb2arbg(alpha=0) gave %08x; expecting 00000033", h.at(0, 0));
+            return false;
+        }
+        h.fill(0x00112233);
+        h.fade(128);
+        if (h.at(0, 0) != 0x00112233)
+        {
+            LOGE("fade(128) at alpha=0 gave %08x; expecting 00112233", h.at(0, 0));
+            return false;
+        }
+        h.fill(0x00112233);
+        h.shadow(2);
+        if (h.at(0, 0) != 0x00112233)
+        {
+            LOGE("shadow(2) at alpha=0 gave %08x; expecting 00112233", h.at(0, 0));
+            return false;
+        }
+        h.fill(0x00112233);
+        h.inverse();
+        if (h.at(0, 0) != 0x00eeddcc)
+        {
+            LOGE("inverse at alpha=0 gave %08x; expecting 00eeddcc", h.at(0, 0));
+            return false;
+        }
+        CFrame e(4, 4);
+        e.fill(0x00aabbcc);
+        if (!e.isEmpty())
+        {
+            LOGE("isEmpty ignored alpha=0 pixels");
+            return false;
+        }
+        e.fill(0x01aabbcc);
+        if (e.isEmpty())
+        {
+            LOGE("isEmpty missed alpha=0x01 pixels");
+            return false;
+        }
     }
     return true;
 }

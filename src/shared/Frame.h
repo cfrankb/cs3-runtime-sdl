@@ -194,6 +194,9 @@ public:
     inline int width() const { return m_width; }
     inline int height() const { return m_height; }
 
+    // per-operation scratch: move/copy/swap intentionally do not carry it
+    // and success paths do not clear it (audit Frame L39, documented
+    // 2026-12-23 — see the note at the CFrame move ctor in Frame.cpp)
     const char *getLastError()
     {
         return m_lastError.c_str();

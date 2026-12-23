@@ -23,6 +23,7 @@
 #include <stdlib.h>
 #include <cstring>
 #include <algorithm>
+#include <memory>
 #include <zlib.h>
 #include "Frame.h"
 #include "FrameSet.h"
@@ -43,14 +44,17 @@ CFrame::CFrame(int width, int height) : m_width(width), m_height(height)
         std::string lastError = "Invalid dimensions: " + std::to_string(width) + "x" + std::to_string(height);
         throw std::invalid_argument(lastError);
     }
-    if ((width & 7) || (height & 7))
-    {
-        // LOGW("Dimensions %dx%d not multiples of 8", width, height);
-    }
+    // no runtime check here: the multiple-of-8 convention is documentary
+    // (audit Frame L38, 2026-12-23 — the empty conditional was deleted;
+    // readers pad to 8 instead, e.g. PngMagic)
     m_rgb.resize(width * height);
     std::fill(m_rgb.begin(), m_rgb.end(), 0);
 }
 
+// audit Frame L39 (documented-by-ruling 2026-12-23): m_lastError is
+// per-operation scratch — move, copy-and-swap and friends intentionally
+// do not carry it, and success paths do not clear it; getLastError() is
+// meaningful only right after the call that set it.
 CFrame::CFrame(CFrame &&src) noexcept : m_rgb(std::move(src.m_rgb)),
                                         m_width(src.m_width),
                                         m_height(src.m_height)
@@ -229,6 +233,23 @@ bool CFrame::toPng(std::vector<uint8_t> &png, const std::vector<uint8_t> &obl5da
 {
     png.clear();
 
+    // audit Frame L36: a zero-dimension frame would emit an invalid PNG
+    // (IHDR width/height 0) yet report success — refuse it like write()
+    // and read() do
+    if (m_width * m_height == 0)
+    {
+        m_lastError = "empty frame not allowed";
+        return false;
+    }
+    // audit Frame L37: a non-empty obLT blob must at least carry the fixed
+    // header (Length/ChunkType/Reserved/Version/Count) plus its trailing
+    // CRC slot, or the Length/CRC math below underflows
+    if (obl5data.size() && obl5data.size() < sizeof(png_OBL5))
+    {
+        m_lastError = "obLT blob too short: " + std::to_string(obl5data.size());
+        return false;
+    }
+
     // compress the data ....................................
     int scanLine = m_width * 4;
     uLong dataSize = (scanLine + 1) * m_height;
@@ -256,7 +277,9 @@ bool CFrame::toPng(std::vector<uint8_t> &png, const std::vector<uint8_t> &obl5da
         cDataBlocks++;
     }
 
-    const int totalSize = pngHeaderSize + png_IHDR_Size + 4 + cDataSize + 12 * cDataBlocks + sizeof(png_IEND) + obl5data.size();
+    // audit Frame L36: size_t, not int — the terms are uLong/size_t and
+    // the sum must not narrow on any target
+    const size_t totalSize = pngHeaderSize + png_IHDR_Size + 4 + cDataSize + 12 * cDataBlocks + sizeof(png_IEND) + obl5data.size();
     png.resize(totalSize);
     uint8_t *t = png.data();
 
@@ -322,8 +345,11 @@ bool CFrame::toPng(std::vector<uint8_t> &png, const std::vector<uint8_t> &obl5da
     {
         const size_t obl5size = obl5data.size();
         memcpy(t, obl5data.data(), obl5data.size());
-        png_OBL5 &obl5 = *((png_OBL5 *)t);
-        obl5.Length = toNet(obl5size - 12);
+        // audit Frame L35: t sits at a variable offset after the IDAT
+        // chunks — write the Length field (offset 0) by memcpy instead of
+        // a misaligned struct cast
+        const uint32_t obl5LenNet = toNet(static_cast<uint32_t>(obl5size - 12));
+        memcpy(t, &obl5LenNet, 4);
         uint32_t iCrc = toNet(static_cast<uint32_t>(
             crc32(0, t + 4, obl5size - 8)));
         memcpy(t + obl5size - 4, &iCrc, 4);
@@ -331,10 +357,14 @@ bool CFrame::toPng(std::vector<uint8_t> &png, const std::vector<uint8_t> &obl5da
     }
 
     // png_IEND .................................................
-    png_IEND &iend = *((png_IEND *)t);
-    iend.Lenght = 0;
-    memcpy(iend.ChunkType, "IEND", 4);
-    iend.CRC = toNet(static_cast<uint32_t>(crc32(0, (uint8_t *)"IEND", 4)));
+    // audit Frame L35: variable offset again — write the three fields
+    // (Lenght@0, ChunkType@4, CRC@8) by memcpy instead of a misaligned
+    // struct cast
+    const uint32_t iendLen = 0;
+    memcpy(t, &iendLen, 4);
+    memcpy(t + 4, "IEND", 4);
+    const uint32_t iendCrc = toNet(static_cast<uint32_t>(crc32(0, (uint8_t *)"IEND", 4)));
+    memcpy(t + 8, &iendCrc, 4);
 
     return true;
 }
@@ -445,7 +475,7 @@ bool CFrame::draw(const std::vector<Dot> &dots, const int penSize, const int mod
                         break;
 
                     case MODE_COLOR_ONLY:
-                        if ((at(dot.x + x, dot.y + y) & 0xffffff) != (dot.color & 0xffffff))
+                        if ((at(dot.x + x, dot.y + y) & COLOR_MASK) != (dot.color & COLOR_MASK))
                         {
                             uint8_t *p = (uint8_t *)&at(dot.x + x, dot.y + y);
                             uint8_t a = p[3];
@@ -602,8 +632,10 @@ CFrame *CFrame::clip(int mx, int my, int cx, int cy)
         cx = cy = 0;
     }
 
-    // create clipped frame
-    CFrame *t = new CFrame(cx, cy);
+    // create clipped frame — unique_ptr so an at() bounds throw out of the
+    // copy loop below cannot leak the allocation (ASan find, 2026-12-23;
+    // ownership still transfers to the caller on success)
+    std::unique_ptr<CFrame> t = std::make_unique<CFrame>(cx, cy);
 
     // copy clipped region
     for (int y = 0; y < cy; ++y)
@@ -615,7 +647,7 @@ CFrame *CFrame::clip(int mx, int my, int cx, int cy)
     }
 
     // return new frame
-    return t;
+    return t.release();
 }
 
 void CFrame::flipV()
@@ -795,7 +827,7 @@ bool CFrame::isEmpty() const
     {
         for (int x = 0; x < m_width; ++x)
         {
-            if ((m_rgb[x + y * m_width] & 0xff000000))
+            if ((m_rgb[x + y * m_width] & ALPHA_MASK))
             {
                 return false;
             }
@@ -811,7 +843,7 @@ void CFrame::inverse()
         for (int x = 0; x < m_width; ++x)
         {
             unsigned int &rgb = at(x, y);
-            rgb = (~rgb & 0xffffff) + (rgb & 0xff000000);
+            rgb = (~rgb & COLOR_MASK) + (rgb & ALPHA_MASK);
         }
     }
 }
@@ -842,7 +874,7 @@ void CFrame::shadow(int factor)
         for (int x = 0; x < m_width; ++x)
         {
             unsigned int &rgb = at(x, y);
-            rgb = (rgb & 0xffffff) + (rgb & 0xff000000) / factor;
+            rgb = (rgb & COLOR_MASK) + (rgb & ALPHA_MASK) / factor;
         }
     }
 }
@@ -854,7 +886,7 @@ void CFrame::fade(int factor)
         for (int x = 0; x < m_width; ++x)
         {
             unsigned int &rgb = at(x, y);
-            rgb = (rgb & 0xffffff) + ((((rgb & 0xff000000) >> 24) * factor / 255) << 24);
+            rgb = (rgb & COLOR_MASK) + ((((rgb & ALPHA_MASK) >> 24) * factor / 255) << 24);
         }
     }
 }
@@ -932,7 +964,7 @@ void CFrame::abgr2argb()
     for (int i = 0; i < m_width * m_height; ++i)
     {
         uint32_t t = (m_rgb[i] & 0xff00ff00);
-        if (t & 0xff000000)
+        if (t & ALPHA_MASK)
         {
             t += ((m_rgb[i] & 0xff) << 16) + ((m_rgb[i] & 0xff0000) >> 16);
         }
@@ -946,7 +978,7 @@ void CFrame::argb2arbg()
     for (int i = 0; i < m_width * m_height; ++i)
     {
         uint32_t t = (m_rgb[i] & 0xff0000ff);
-        if (t & 0xff000000)
+        if (t & ALPHA_MASK)
         {
             t += ((m_rgb[i] & 0xff00) << 8) + ((m_rgb[i] & 0xff0000) >> 8);
         }
