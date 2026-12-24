@@ -87,6 +87,36 @@ public:
     void drawHelpScreen() override { drawHelpScreen(target()); }
     void drawUI(CGameUI &ui) override { drawUI(target(), ui); }
 
+    // shared base screens with no SW twin: clear the target first (audit
+    // F13 — they composited over stale m_frame contents; HW gets its clear
+    // from the per-frame SDL_RenderClear). Item rendering still waits on the
+    // drawMenu stub; the clear keeps the screens honest regardless.
+    void drawSkillMenu() override
+    {
+        target().fill(BLACK);
+        Engine::drawSkillMenu();
+    }
+    void drawLevelSummary() override
+    {
+        target().fill(BLACK);
+        Engine::drawLevelSummary();
+    }
+    void drawUserMenu() override
+    {
+        target().fill(BLACK);
+        Engine::drawUserMenu();
+    }
+    void drawOptions() override
+    {
+        target().fill(BLACK);
+        Engine::drawOptions();
+    }
+    void drawVirtualKeyboard(const std::string &title, std::string &buffer) override
+    {
+        target().fill(BLACK);
+        Engine::drawVirtualKeyboard(title, buffer);
+    }
+
     // Backend scene members (renderer re-cut: host-driven interface, the
     // scene set is NOT on Engine). Feed the stashed target to the software
     // members moved verbatim in Step 3.

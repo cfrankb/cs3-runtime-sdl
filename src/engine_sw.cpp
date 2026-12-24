@@ -479,11 +479,14 @@ void EngineSW::drawKeys(CFrame &bitmap)
         const uint8_t &u = keys.indicators[i];
         if (k)
         {
+            CFrame *tile = tiles[k];
+            if (!tile)
+                continue; // crafted save with bogus key tile id (parity: EngineHW::drawKeys)
             // add visual sfx for key pickup
             if (u == CGame::MAX_KEY_STATE)
-                drawTileFaz(bitmap, x, y, *tiles[k], 0, COLOR_ALL_WHITE);
+                drawTileFaz(bitmap, x, y, *tile, 0, COLOR_ALL_WHITE);
             else
-                drawTileFaz(bitmap, x, y, *tiles[k], u);
+                drawTileFaz(bitmap, x, y, *tile, u);
             x -= TILE_SIZE;
         }
     }

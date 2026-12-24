@@ -22,6 +22,7 @@
 #include <fstream>
 #include <iostream>
 #include <filesystem>
+#include "chars.h"
 
 class BitmapFont8x8
 {
@@ -129,6 +130,19 @@ public:
         }
     }
 
+    // Atlas slot for one text byte: bytes at or above CHARS_CUSTOM are raw
+    // glyph codes (chars.h), everything else is ASCII offset from ' ', and
+    // control bytes render as space like the software decoder (audit
+    // 111-116). Both backends must map the same byte to the same slot: the
+    // HW path used to subtract ' ' from every byte, so CHARS_CARET decoded
+    // one glyph early and the keyboard caret drew as CHARS_BUTTERFLY.
+    static int glyphSlot(unsigned char c)
+    {
+        if (c < ' ')
+            return 0;
+        return c >= CHARS_CUSTOM ? c - CHARS_CUSTOM + CHARS_CUSTOM_BASE : c - ' ';
+    }
+
     // Draw a single glyph at (x,y). italic = slant each glyph row right by
     // row/2 pixels: one RenderTexture per row, because shearing the atlas
     // itself would bleed glyphs into their neighbours' cells.
@@ -185,7 +199,7 @@ public:
                 cx = x;
                 continue;
             }
-            drawChar(r, c - ' ', cx, y, scaleH, scaleV, bgColor, italic);
+            drawChar(r, static_cast<unsigned char>(glyphSlot(c)), cx, y, scaleH, scaleV, bgColor, italic);
             cx += static_cast<float>(FONT_SIZE) * scaleH;
         }
     }

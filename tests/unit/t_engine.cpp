@@ -34,6 +34,7 @@
 #include "../../src/events.h"
 #include "../../src/tilesdata.h"
 #include "../../src/chars.h"
+#include "../../src/font8x8.h"
 #include "../../src/menu.h"
 #include "../../src/menumanager.h"
 #include "../../src/animator.h"
@@ -581,8 +582,8 @@ bool test_engine_level_summary()
     {
         return false;
     }
-    const char caret = static_cast<char>(CHARS_CARET - CHARS_CUSTOM +
-                                         CHARS_CUSTOM_BASE + ' ');
+    // raw glyph code: both font decoders map CHARS_CARET to the same slot
+    const char caret = static_cast<char>(CHARS_CARET);
     snprintf(want, sizeof(want), " %.8d %.2d %s%c", 1234, 2, "TESTER", caret);
     if (!engine.expectFont(2 + 3, want, YELLOW, "ranked row"))
     {
@@ -785,6 +786,17 @@ bool test_engine_keyboard()
         return false;
     }
 
+    // HW/SW font-decoder parity: the same text byte must map to the same
+    // atlas slot (glyphSlot mirrors the software decoder's convention).
+    if (BitmapFont8x8::glyphSlot(CHARS_CARET) != CHARS_CARET - CHARS_CUSTOM + CHARS_CUSTOM_BASE ||
+        BitmapFont8x8::glyphSlot(CHARS_TRIGHT) != CHARS_TRIGHT - CHARS_CUSTOM + CHARS_CUSTOM_BASE ||
+        BitmapFont8x8::glyphSlot('A') != 'A' - ' ' || BitmapFont8x8::glyphSlot('\r') != 0)
+    {
+        LOGE("glyphSlot parity: caret=%d tright=%d A=%d cr=%d", BitmapFont8x8::glyphSlot(CHARS_CARET),
+             BitmapFont8x8::glyphSlot(CHARS_TRIGHT), BitmapFont8x8::glyphSlot('A'), BitmapFont8x8::glyphSlot('\r'));
+        return false;
+    }
+
     engine.resize(300, 200);
     engine.setTicks(16); // caret bit set ((16 >> 4) & 1)
     engine.clearCalls();
@@ -797,7 +809,11 @@ bool test_engine_keyboard()
         return false;
     }
     const int baseX = 300 - ui->width() - ui->margin();
+    // baseY comes from getHeight(): the base drawUI once used getWidth()
+    // here and parked the keyboard 100 px low on this 300x200 canvas
+    const int baseY = 200 - ui->height() - ui->margin();
     if (engine.rects[0].rect.x != baseX + buttons[0].x ||
+        engine.rects[0].rect.y != baseY + buttons[0].y ||
         engine.rects[0].fill != true || engine.rects[1].color != RED)
     {
         LOGE("drawUI first rect mismatch");

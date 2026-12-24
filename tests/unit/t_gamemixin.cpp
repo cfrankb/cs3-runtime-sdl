@@ -1251,6 +1251,51 @@ bool test_gamemixin_screens()
         return fail("loadValStore regular");
     rt.event() = eventBefore2;
 
+    // audit F13: shared base screens clear their target before drawing —
+    // the virtual keyboard used to composite over stale frame contents.
+    // The base body lays out via Engine::getWidth/Height, so resize the
+    // engine explicitly (rt.setWidth only moves the mixin).
+    rt.setWidth(640);
+    rt.setHeight(480);
+    rt.sw().resize(640, 480);
+    CFrame vb(640, 480);
+    vb.fill(RED); // stale-frame garbage
+    rt.sw().setSceneTarget(&vb);
+    std::string nameBuf = "AB";
+    rt.sw().drawVirtualKeyboard("TITLE", nameBuf);
+    if (px(vb, 0, 0) != BLACK)
+        return fail("virtual keyboard stale frame");
+    if (nonBlack(vb, 0, 0, 640, 480) == 0)
+        return fail("virtual keyboard drew nothing");
+    rt.sw().setSceneTarget(nullptr);
+
+    // audit F10: drawKeys skips a bogus key-tile id instead of dereferencing
+    // null (parity: EngineHW::drawKeys). Shrink the fixture tile set so the
+    // uint8 id lands out of range; the SW twin reads the mixin dimensions.
+    rt.tiles_() = solidSet(200, 16, 16, 1);
+    CGame::userKeys_t &keys = CGame::keys();
+    const uint8_t tileSave = keys.tiles[0];
+    const uint8_t stateSave = keys.indicators[0];
+    rt.setWidth(304);
+    rt.setHeight(208);
+    CFrame kb(304, 208);
+    kb.fill(BLACK);
+    rt.sw().setSceneTarget(&kb);
+    rt.ticks() = 0;      // no decKeyIndicators side effects
+    keys.tiles[0] = 255; // >= 200 frames -> CFrameSet::operator[] returns null
+    keys.indicators[0] = 0;
+    rt.sw().drawKeys(); // must not crash; the bogus key is skipped
+    if (nonBlack(kb, 0, 0, 304, 208) != 0)
+        return fail("keys bogus tile drew");
+    keys.tiles[0] = 5; // valid again: the key row still draws
+    rt.sw().drawKeys();
+    if (nonBlack(kb, 288, 192, 304, 208) == 0)
+        return fail("keys valid tile");
+    rt.sw().setSceneTarget(nullptr);
+    keys.tiles[0] = tileSave;
+    keys.indicators[0] = stateSave;
+    rt.tiles_() = solidSet(256, 16, 16, 1);
+
     game.setMode(gameModeBefore);
     game.setLives(livesBefore);
     rt.event() = static_cast<int>(modeBefore);

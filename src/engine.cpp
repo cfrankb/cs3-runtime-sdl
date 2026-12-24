@@ -566,7 +566,7 @@ void Engine::drawScores()
                  hiScore.score,
                  hiScore.level,
                  hiScore.name,
-                 showCaret ? CHARS_CARET - CHARS_CUSTOM + CHARS_CUSTOM_BASE + ' ' : '\0');
+                 showCaret ? CHARS_CARET : '\0');
         drawFont(1, y * FONT_SIZE, t, color, scoreScaleX, scoreScaleY);
         y += scoreScaleY;
     }
@@ -986,7 +986,7 @@ void Engine::drawVirtualKeyboard(const std::string &title, std::string &buffer)
 void Engine::drawUI(CGameUI &ui)
 {
     const int baseX = getWidth() - ui.width() - ui.margin();
-    const int baseY = getWidth() - ui.height() - ui.margin();
+    const int baseY = getHeight() - ui.height() - ui.margin();
     for (const auto &btn : ui.buttons())
     {
         int x = baseX + btn.x;

@@ -150,17 +150,17 @@ public:
     virtual void drawPreScreen();
     virtual void drawLevelIntro();
     void drawTest();
-    void drawSkillMenu();
-    void drawLevelSummary();
-    void drawUserMenu();
+    virtual void drawSkillMenu();
+    virtual void drawLevelSummary();
+    virtual void drawUserMenu();
     // Centered selection-screen header: 2x2 glyphs when the text fits the
     // canvas width, 1x2 condensed otherwise (shared by drawUserMenu and
     // drawSkillMenu so both screens speak with one voice).
     void drawMenuHeader(const char *text, const int y);
     virtual void drawScores();
     virtual void drawHelpScreen();
-    void drawOptions();
-    void drawVirtualKeyboard(const std::string &title, std::string &buffer);
+    virtual void drawOptions();
+    virtual void drawVirtualKeyboard(const std::string &title, std::string &buffer);
     virtual void drawUI(CGameUI &ui);
     void drawTitleScreen(const char *scroll);
 

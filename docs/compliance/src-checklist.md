@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-24 |
-| Git HEAD | 7895342 |
+| Git HEAD | 018ea23 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 89 / 124 |
@@ -36,15 +36,15 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `c9de3b480d29e91b` — covered by t_engine
-- [x] `src/engine.h` `dd645730f4e6f1b9` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `4559a69a5d641e94` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [x] `src/engine.cpp` `b84963902f39d659` — covered by t_engine
+- [x] `src/engine.h` `32f342b47275271c` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `66a79d65a49c2788` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `19e5a9863c4c2a74`
-- [x] `src/engine_sw.cpp` `bea140c51c3b8a22` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `dcd32fb46701f374` — covered by t_gamemixin
+- [x] `src/engine_sw.cpp` `643f3c16f2cbe696` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.h` `5e1481a806d0c470` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
-- [ ] `src/font8x8.h` `723fd5b543986cd7` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
+- [ ] `src/font8x8.h` `13e758e74c36fc5f` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `80e91b8a9d2d4241` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `54a6bc0fcef8fa3a` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `089f8416562c2184` — covered by t_game_ai

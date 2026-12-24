@@ -97,6 +97,12 @@ bool test_valstore_file()
     ok = check("file ID_BOMB_FUSE_TICKS", getValStore(ID_BOMB_FUSE_TICKS), 66) && ok;
     ok = check("file ID_BOMB_DAMAGE (int16)", static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), -20) && ok;
     ok = check("file ID_BOMB_THROW_RANGE", getValStore(ID_BOMB_THROW_RANGE), 4) && ok;
-    ok = check("file ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 0) && ok;
+    // italic is a user toggle in the private data repo: pin the domain, not the value
+    const long italic = getValStore(ID_SCROLL_TEXT_ITALIC);
+    if (italic != 0 && italic != 1)
+    {
+        LOGE("file ID_SCROLL_TEXT_ITALIC: got %ld; expecting 0 or 1", italic);
+        ok = false;
+    }
     return ok;
 }

@@ -297,7 +297,7 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
             // the text) instead of a fixed rail: centered menus park their
             // items far from x=32, which left the caret floating in space.
             uint8_t tmp[2];
-            tmp[0] = CHARS_TRIGHT - CHARS_CUSTOM + CHARS_CUSTOM_BASE + ' ';
+            tmp[0] = CHARS_TRIGHT;
             tmp[1] = '\0';
             m_font.drawText(m_renderer, (char *)tmp, SColor::toSColor(MENU_COLOR_CURSOR), nullptr, (bx - 2 * FONT_SIZE * scaleX) * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
             // drawFont(bitmap, bx - 2 * FONT_SIZE * scaleX, y, (char *)tmp, RED, CLEAR, scaleX, scaleY);
@@ -359,8 +359,7 @@ void EngineHW::drawScreen()
     // while health is at or below a quarter of max, so danger reads
     // without watching the heart row. Draw-time only: the phase comes
     // from the wall clock, gameplay/save/replay state is untouched.
-    // God mode and death opt out. Skipped by ruling in the SW renderer
-    // (map-editor-only).
+    // God mode and death opt out; SW mirrors this (engine_sw.cpp).
     const int lowHp = game.health();
     const int lowHpMax = game.maxHealth();
     if (!game.isGodMode() && lowHp > 0 && lowHpMax > 0 && lowHp * 4 <= lowHpMax)
