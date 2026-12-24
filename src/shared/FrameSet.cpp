@@ -268,6 +268,11 @@ bool CFrameSet::write(IFile &file, const Format format)
 
     case OBL5_UNPACKED:
         // original version
+        // NOTE (maintainer ruling 2026-12-23): the missing tag section is
+        // by design — OBL5_UNPACKED is the compatibility format ("original
+        // version"); adding tags would be a wire-format change breaking
+        // exactly that compatibility. Tag/UUID persistence is the
+        // OBL5_SOLID (writeSolid) path's job. Do not "fix".
         for (size_t i = 0; i < getSize(); ++i)
         {
             if (!m_frames[i]->write(file))
