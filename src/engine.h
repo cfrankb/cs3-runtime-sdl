@@ -135,7 +135,9 @@ public:
     virtual void updateColorMaps(const ColorMaps &colormaps) = 0;
     virtual void drawMenu(CMenu &menu, const int baseX, const int baseY) = 0;
     virtual void drawRect(const rect_t &rect, const Color &color, const bool fill) = 0;
-    virtual void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color bgcolor = BLACK) = 0;
+    // dualMode: -1 follows valstore ID_ALL_FONT_DUALCOLOR, 0 forces single
+    // color, 1 forces dual color -- per-surface toggles override the master.
+    virtual void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color bgcolor = BLACK, const int dualMode = -1) = 0;
     virtual int drawTitlePix(int offsetY) = 0;
     virtual void drawSplash() = 0;
     virtual void fazeScreen(int str) = 0;

@@ -36,12 +36,12 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `b84963902f39d659` — covered by t_engine
-- [x] `src/engine.h` `32f342b47275271c` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `978136b1d76498ca` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
-- [ ] `src/engine_hw.h` `19e5a9863c4c2a74`
+- [x] `src/engine.cpp` `be4629a17bfc987b` — covered by t_engine
+- [x] `src/engine.h` `b91bcee5cda7a0ab` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `5041da18d112c68a` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.h` `8476abdf5fe6ce1d`
 - [x] `src/engine_sw.cpp` `643f3c16f2cbe696` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `5e1481a806d0c470` — covered by t_gamemixin
+- [x] `src/engine_sw.h` `e4fdb31fe0140527` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
@@ -105,7 +105,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/strhelper.cpp` `742d1a46a9649a36` — covered by t_strhelper
 - [x] `src/strhelper.h` `0d78453b625ad414` — covered by t_strhelper
 - [ ] `src/summary.h` `1ffe8d997dfe07f3`
-- [ ] `src/theme.h` `c4675c4cf24ad5f4`
+- [ ] `src/theme.h` `7865e9eef2f5fd8d`
 - [x] `src/tilesdata.cpp` `6da61cc63267b22b` — covered by t_tables
 - [x] `src/tilesdata.h` `8028d705bf4df5bb` — covered by t_tables
 - [ ] `src/tilesdebug.cpp` `73d051515015d0ba` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
@@ -113,8 +113,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.h` `0073af0fa470993b` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
-- [x] `src/valstore.cpp` `fe5ad26bf6b47c91` — covered by t_valstore
-- [x] `src/valstore.h` `fd51004c832367d1` — covered by t_valstore
+- [x] `src/valstore.cpp` `424c80ea74139c4f` — covered by t_valstore
+- [x] `src/valstore.h` `eb2b3a7920864d5c` — covered by t_valstore
 
 ## src/shared/
 

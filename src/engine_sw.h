@@ -64,7 +64,7 @@ public:
     {
         drawRect(target(), rect, color, fill);
     }
-    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color bgcolor = BLACK) override
+    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color bgcolor = BLACK, const int /*dualMode: SW renders single-color*/ = -1) override
     {
         drawFont(target(), x, y, text, color, bgcolor, scaleX, scaleY);
     }

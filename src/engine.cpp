@@ -36,6 +36,7 @@
 #include "tilesdata.h"
 #include "boss.h"
 #include "randomz.h"
+#include "valstore.h"
 
 namespace Engine_Private
 {
@@ -1075,6 +1076,11 @@ void Engine::drawTitleScreen(const char *scroll)
         }
         drawMenu(menu, -1, menuBaseY);
     }
+    // Title scroller (bottom of the title screen): dual-color is its own
+    // valstore toggle -- ID_TITLE_SCROLL_DUALCOLOR 0 = single color even
+    // when ID_ALL_FONT_DUALCOLOR is on, 1 = dual even when it is off.
+    // The shadow pass stays single-color (BLACK is invariant under
+    // dualColorTop anyway).
     drawFont(0 + 2, getHeight() - FONT_SIZE * 2 + 2, scroll, BLACK);
-    drawFont(0, getHeight() - FONT_SIZE * 2, scroll, MENU_COLOR_ITEM_SELECTED);
+    drawFont(0, getHeight() - FONT_SIZE * 2, scroll, MENU_COLOR_ITEM_SELECTED, 1, 1, BLACK, getValStore(ID_TITLE_SCROLL_DUALCOLOR));
 }

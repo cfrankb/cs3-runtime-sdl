@@ -93,14 +93,16 @@ namespace EngineHW_Private
     // Dual-color gate for HW font draws (valstore ID_ALL_FONT_DUALCOLOR):
     // non-zero lightens the top half of every BitmapFont8x8 string toward
     // white (dualColorTop, color.h -- single source of truth). Returns the
-    // drawText dualTop argument: nullptr when the flag is off. Callers that
-    // must stay single-color skip the helper: ATTR_MSG message popups
+    // drawText dualTop argument: nullptr when the flag is off. forced
+    // bypasses the master flag for the per-surface toggles (drawFont's
+    // dualMode, drawEventText's ID_EVENT_TEXT_DUALCOLOR). Callers that must
+    // stay single-color skip the helper: ATTR_MSG message popups
     // (drawEventText) and the menu shadow passes. The pointed-to color is
     // scratch storage rewritten per call; drawText consumes it during the
     // call and the draw path is single-threaded.
-    const SDL_Color *fontDualTop(const uint32_t color)
+    const SDL_Color *fontDualTop(const uint32_t color, const bool forced = false)
     {
-        if (getValStore(ID_ALL_FONT_DUALCOLOR) == 0)
+        if (!forced && getValStore(ID_ALL_FONT_DUALCOLOR) == 0)
             return nullptr;
         static SDL_Color top{};
         top = SColor::toSColor(dualColorTop(color));
@@ -304,7 +306,7 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
         Color color = selected ? MENU_COLOR_ITEM_SELECTED : MENU_COLOR_ITEM;
         if (item.isDisabled())
         {
-            color = DARKGRAY;
+            color = GRAY; // was DARKGRAY #444444, too dark on black
             if (menuID == MENUID_MAINMENU)
             {
                 color = LIGHTGRAY;
@@ -369,9 +371,11 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
     }
 }
 
-void EngineHW::drawFont(const int x, const int y, const char *text, Color color, const int scaleX, const int scaleY, const Color /*bgcolor*/)
+void EngineHW::drawFont(const int x, const int y, const char *text, Color color, const int scaleX, const int scaleY, const Color /*bgcolor*/, const int dualMode)
 {
-    m_font.drawText(m_renderer, text, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE, false, fontDualTop(color));
+    // dualMode: -1 follows ID_ALL_FONT_DUALCOLOR, 0/1 override it (the
+    // title scroller passes ID_TITLE_SCROLL_DUALCOLOR straight through).
+    m_font.drawText(m_renderer, text, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE, false, dualMode == 0 ? nullptr : fontDualTop(color, dualMode != 0));
 }
 
 void EngineHW::drawScreen()
@@ -855,10 +859,13 @@ void EngineHW::drawEventText()
         const message_t message = getEventText(baseY);
         // The valstore ID_SCROLL_TEXT_ITALIC setting slants only the scroll
         // text: map message strings (ATTR_MSG 0xf0..0xff); other event
-        // popups stay regular. ID_ALL_FONT_DUALCOLOR excludes the same
-        // ATTR_MSG strings; other event popups take the dual treatment.
+        // popups stay regular. ID_EVENT_TEXT_DUALCOLOR gates the dual
+        // treatment for event popups on its own (0 = single color even
+        // when ID_ALL_FONT_DUALCOLOR is on); ATTR_MSG strings always stay
+        // single-color.
         const bool isMsg = RANGE(m_state.m_currentEvent, MSG0, MSGF);
         const bool italic = getValStore(ID_SCROLL_TEXT_ITALIC) != 0 && isMsg;
+        const bool dual = !isMsg && getValStore(ID_EVENT_TEXT_DUALCOLOR) != 0;
         const size_t maxLines = sizeof(message.lines) / sizeof(message.lines[0]);
         for (size_t i = 0; i < maxLines; ++i)
         {
@@ -867,7 +874,7 @@ void EngineHW::drawEventText()
                 break;
             const int x = (getWidth() - line.size() * FONT_SIZE * message.scaleX) / 2;
             const int y = message.baseY - FONT_SIZE * message.scaleY + i * 10;
-            m_font.drawText(m_renderer, line.c_str(), SColor::toSColor(message.color), nullptr, x * SCALE, y * SCALE, SCALE * message.scaleX, SCALE * message.scaleY, italic, isMsg ? nullptr : fontDualTop(message.color));
+            m_font.drawText(m_renderer, line.c_str(), SColor::toSColor(message.color), nullptr, x * SCALE, y * SCALE, SCALE * message.scaleX, SCALE * message.scaleY, italic, dual ? fontDualTop(message.color, true) : nullptr);
         }
     }
 }

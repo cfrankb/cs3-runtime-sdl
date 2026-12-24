@@ -1,17 +1,24 @@
-# Dual-color fonts (ID_TITLE_FONT_DUALCOLOR / ID_ALL_FONT_DUALCOLOR)
+# Dual-color fonts (ID_TITLE_FONT_DUALCOLOR / ID_ALL_FONT_DUALCOLOR / ID_TITLE_SCROLL_DUALCOLOR / ID_EVENT_TEXT_DUALCOLOR)
 
 Font text can render in two colors: the bottom half keeps the designated
 color, the top half is lightened toward white, split by a curvy
-per-column boundary. Two toggles in `data/valstore.json` (compiled
+per-column boundary. Four toggles in `data/valstore.json` (compiled
 default 0 = off, so behavior without the file is unchanged; 1 = on):
 
 - `ID_TITLE_FONT_DUALCOLOR`: main-menu (title screen) item text only.
   HW-only: `EngineSW::drawMenu` is a stub and renders no menu text.
 - `ID_ALL_FONT_DUALCOLOR`: extends the effect to every HW font draw —
-  menu items of any menu, status bar, prompts, boss names, countdown,
-  the title credits scroll. Excluded: ATTR_MSG message popups
-  (0xf0..0xff, `drawEventText`) and the menu shadow passes stay
-  single-color; the SW backend is unaffected.
+  menu items of any menu, status bar, prompts, boss names, countdown.
+  Excluded: ATTR_MSG message popups (0xf0..0xff, `drawEventText`) and
+  the menu shadow passes stay single-color; the SW backend is
+  unaffected.
+- `ID_TITLE_SCROLL_DUALCOLOR`: the title screen scroller (bottom of the
+  screen) on its own. Independent of the all flag: 0 = single color
+  even when `ID_ALL_FONT_DUALCOLOR` is on, 1 = dual even when it is
+  off. The black shadow pass stays single-color.
+- `ID_EVENT_TEXT_DUALCOLOR`: in-game event text popups on their own,
+  same independent semantics; ATTR_MSG strings (0xf0..0xff) always
+  stay single-color.
 
 Sync points:
 
@@ -41,11 +48,16 @@ Sync points:
   - `fontDualTop()` (file-local): returns the `drawText` dualTop argument
     for every other HW string (generic `drawFont`, status bar, sugar,
     bomb, timeout, boss name) — nullptr when the all flag is off.
+    `forced` bypasses the master flag for the per-surface toggles.
     Scratch-backed: drawText consumes it during the call and the draw
     path is single-threaded.
-  - `drawEventText`: mirrors the italic predicate — `isMsg`
-    (RANGE MSG0..MSGF, the ATTR_MSG strings) stays single-color; other
-    event popups go dual under the all flag.
+  - `EngineHW::drawFont` takes a `dualMode` tri-state (-1 = follow the
+    all flag, 0/1 = override): the title scroller in `src/engine.cpp`
+    passes `ID_TITLE_SCROLL_DUALCOLOR` straight through; every other
+    caller keeps the default. The SW override ignores it.
+  - `drawEventText`: `ID_EVENT_TEXT_DUALCOLOR` gates event popups on its
+    own (forced); `isMsg` (RANGE MSG0..MSGF, the ATTR_MSG strings)
+    always stays single-color.
 - **Flag**: added per the [valstore-settings.md](valstore-settings.md)
   recipe (enum, `g_valDefs` row, JSON entry, default 0). No serialized
   state touched -> no `ENGINE_VERSION` bump.
@@ -60,7 +72,7 @@ Sync points:
   chip -- the status-bar contract) and a background-bleed check. Mutation-checked 2026-12-24:
   swapping the top-slice tint turns the oracle red. `t_valstore` pins the
   compiled defaults (0), the JSON overrides, and the file domains (0/1)
-  for both toggles.
+  for all four toggles.
 
 The EngineHW-level gates themselves have no dedicated suite —
 `engine_hw.cpp` stays "dedicated coverage pending" in the compliance

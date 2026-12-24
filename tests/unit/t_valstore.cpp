@@ -50,6 +50,8 @@ bool test_valstore_defaults()
     ok = check("ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 0) && ok;
     ok = check("ID_TITLE_FONT_DUALCOLOR", getValStore(ID_TITLE_FONT_DUALCOLOR), 0) && ok;
     ok = check("ID_ALL_FONT_DUALCOLOR", getValStore(ID_ALL_FONT_DUALCOLOR), 0) && ok;
+    ok = check("ID_TITLE_SCROLL_DUALCOLOR", getValStore(ID_TITLE_SCROLL_DUALCOLOR), 0) && ok;
+    ok = check("ID_EVENT_TEXT_DUALCOLOR", getValStore(ID_EVENT_TEXT_DUALCOLOR), 0) && ok;
     ok = check("unknown id", getValStore(ID_VALSTORE_COUNT), 0) && ok;
     return ok;
 }
@@ -63,6 +65,8 @@ bool test_valstore_load_json()
         "ID_SCROLL_TEXT_ITALIC": {"value": 1},
         "ID_TITLE_FONT_DUALCOLOR": {"value": 1},
         "ID_ALL_FONT_DUALCOLOR": {"value": 1},
+        "ID_TITLE_SCROLL_DUALCOLOR": {"value": 1},
+        "ID_EVENT_TEXT_DUALCOLOR": {"value": 1},
         "ID_NOT_A_SETTING": {"value": 1},
         "ID_RAGE_TIMER": {"note": "no value field"}
     })";
@@ -77,6 +81,8 @@ bool test_valstore_load_json()
     ok = check("overridden ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 1) && ok;
     ok = check("overridden ID_TITLE_FONT_DUALCOLOR", getValStore(ID_TITLE_FONT_DUALCOLOR), 1) && ok;
     ok = check("overridden ID_ALL_FONT_DUALCOLOR", getValStore(ID_ALL_FONT_DUALCOLOR), 1) && ok;
+    ok = check("overridden ID_TITLE_SCROLL_DUALCOLOR", getValStore(ID_TITLE_SCROLL_DUALCOLOR), 1) && ok;
+    ok = check("overridden ID_EVENT_TEXT_DUALCOLOR", getValStore(ID_EVENT_TEXT_DUALCOLOR), 1) && ok;
     // skipped entries keep their defaults
     ok = check("skipped ID_RAGE_TIMER", getValStore(ID_RAGE_TIMER), 150) && ok;
     if (loadValStore("{not json"))
@@ -122,6 +128,19 @@ bool test_valstore_file()
     if (dualAll != 0 && dualAll != 1)
     {
         LOGE("file ID_ALL_FONT_DUALCOLOR: got %ld; expecting 0 or 1", dualAll);
+        ok = false;
+    }
+    // ... and for the two independent dual-color surface toggles
+    const long dualScroll = getValStore(ID_TITLE_SCROLL_DUALCOLOR);
+    if (dualScroll != 0 && dualScroll != 1)
+    {
+        LOGE("file ID_TITLE_SCROLL_DUALCOLOR: got %ld; expecting 0 or 1", dualScroll);
+        ok = false;
+    }
+    const long dualEvent = getValStore(ID_EVENT_TEXT_DUALCOLOR);
+    if (dualEvent != 0 && dualEvent != 1)
+    {
+        LOGE("file ID_EVENT_TEXT_DUALCOLOR: got %ld; expecting 0 or 1", dualEvent);
         ok = false;
     }
     return ok;

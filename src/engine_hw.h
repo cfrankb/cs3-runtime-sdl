@@ -44,7 +44,7 @@ public:
     // override
     void drawScreen() override;
     void updateColorMaps(const ColorMaps &colormaps) override;
-    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color /*bgcolor unused: immediate-mode has no glyph background*/ = BLACK) override;
+    void drawFont(const int x, const int y, const char *text, const Color color = WHITE, const int scaleX = 1, const int scaleY = 1, const Color /*bgcolor unused: immediate-mode has no glyph background*/ = BLACK, const int dualMode = -1) override;
     void drawMenu(CMenu &menu, const int baseX, const int baseY) override;
     void drawRect(const rect_t &rect, const Color &color, const bool fill) override;
     void drawSplash() override;

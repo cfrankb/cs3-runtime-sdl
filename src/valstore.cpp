@@ -78,6 +78,8 @@ namespace
         {ID_SCROLL_TEXT_ITALIC, "ID_SCROLL_TEXT_ITALIC", 0},
         {ID_TITLE_FONT_DUALCOLOR, "ID_TITLE_FONT_DUALCOLOR", 0},
         {ID_ALL_FONT_DUALCOLOR, "ID_ALL_FONT_DUALCOLOR", 0},
+        {ID_TITLE_SCROLL_DUALCOLOR, "ID_TITLE_SCROLL_DUALCOLOR", 0},
+        {ID_EVENT_TEXT_DUALCOLOR, "ID_EVENT_TEXT_DUALCOLOR", 0},
     };
 
     std::unordered_map<uint16_t, uint16_t> g_valStore = [] {
