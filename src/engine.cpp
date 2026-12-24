@@ -580,8 +580,16 @@ void Engine::drawScores()
     else if (mixin->recordScore())
     {
         snprintf(t, sizeof(t), "PLEASE TYPE YOUR NAME AND PRESS ENTER.");
-        x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
-        drawFont(x, y++ * FONT_SIZE, t, YELLOW, scoreScaleX, scoreScaleY);
+        // Centre on the drawn width and shrink to fit when the scaled
+        // prompt is wider than the screen (1024x768 rez: 38*8*2 = 608 >
+        // 512; the old 1x formula over-shifted it off the right edge).
+        // FONT_SIZE is a uint32_t enumerator: keep this arithmetic in int.
+        const int textW = static_cast<int>(strlen(t) * FONT_SIZE);
+        int psX = scoreScaleX, psY = scoreScaleY;
+        if (textW * psX > getWidth())
+            psX = psY = std::max(1, getWidth() / textW);
+        x = (getWidth() - textW * psX) / 2;
+        drawFont(x, y++ * FONT_SIZE, t, YELLOW, psX, psY);
     }
 }
 

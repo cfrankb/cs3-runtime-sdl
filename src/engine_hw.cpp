@@ -496,7 +496,7 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
         // drawFont(bitmap, 0, Y_STATUS, tmp, WHITE);
         m_font.drawText(m_renderer, tmp, SColor::WHITE, &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE);
         bx += tx;
-        tx = snprintf(tmp, sizeof(tmp), "DIAMONDS %.2d ", game.goalCount());
+        tx = snprintf(tmp, sizeof(tmp), "DIAMONDS %.2d ", std::min(game.goalCount(), 99));
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW);
         m_font.drawText(m_renderer, tmp, visualcues.diamondShimmer ? SColor::DEEPSKYBLUE : SColor::YELLOW, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE);
         bx += tx;

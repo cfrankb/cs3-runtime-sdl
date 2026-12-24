@@ -1451,11 +1451,11 @@ void EngineSW::drawScores(CFrame &bitmap)
     strncpy(t, "HALL OF HEROES", sizeof(t));
     int x = (getWidth() - strlen(t) * scaleX * FONT_SIZE) / 2;
     drawFont(bitmap, x, y * FONT_SIZE, t, WHITE, BLACK, scaleX, scaleY);
-    y += scaleX;
+    y += scaleY;
     strncpy(t, std::string(strlen(t), '=').c_str(), sizeof(t) - 1);
     x = (getWidth() - strlen(t) * scaleX * FONT_SIZE) / 2;
     drawFont(bitmap, x, y * FONT_SIZE, t, WHITE, BLACK, scaleX, scaleY);
-    y += scaleX;
+    y += scaleY;
 
     for (int i = 0; i < static_cast<int>(MAX_SCORES); ++i)
     {
@@ -1475,10 +1475,10 @@ void EngineSW::drawScores(CFrame &bitmap)
                  m_hiscores[i].name,
                  showCaret ? CHARS_CARET : '\0');
         drawFont(bitmap, 1, y * FONT_SIZE, t, color, BLACK, scaleX / 2, scaleY / 2);
-        y += scaleX / 2;
+        y += scaleY / 2;
     }
 
-    y += scaleX / 2;
+    y += scaleY / 2;
     if (m_scoreRank == INVALID)
     {
         strncpy(t, " SORRY, YOU DIDN'T QUALIFY.", sizeof(t));
@@ -1487,8 +1487,15 @@ void EngineSW::drawScores(CFrame &bitmap)
     else if (m_recordScore)
     {
         strncpy(t, "PLEASE TYPE YOUR NAME AND PRESS ENTER.", sizeof(t));
-        x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
-        drawFont(bitmap, x, y++ * FONT_SIZE, t, YELLOW, BLACK, scaleX / 2, scaleY / 2);
+        // Centre on the drawn width and shrink to fit when the scaled
+        // prompt is wider than the screen (matching the base backend).
+        // FONT_SIZE is a uint32_t enumerator: keep this arithmetic in int.
+        const int textW = static_cast<int>(strlen(t) * FONT_SIZE);
+        int psX = scaleX / 2, psY = scaleY / 2;
+        if (textW * psX > getWidth())
+            psX = psY = std::max(1, getWidth() / textW);
+        x = (getWidth() - textW * psX) / 2;
+        drawFont(bitmap, x, y++ * FONT_SIZE, t, YELLOW, BLACK, psX, psY);
     }
 }
 
@@ -1725,7 +1732,7 @@ void EngineSW::drawGameStatus(CFrame &bitmap, const visualCues_t &visualcues)
         tx = snprintf(tmp, sizeof(tmp), "%.8d ", game.score());
         drawFont(bitmap, 0, Y_STATUS, tmp, WHITE);
         bx += tx;
-        tx = snprintf(tmp, sizeof(tmp), "DIAMONDS %.2d ", game.goalCount());
+        tx = snprintf(tmp, sizeof(tmp), "DIAMONDS %.2d ", std::min(game.goalCount(), 99));
         drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW);
         bx += tx;
         tx = snprintf(tmp, sizeof(tmp), "LIVES %.2d ", game.lives());

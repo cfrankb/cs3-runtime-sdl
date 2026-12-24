@@ -1132,6 +1132,23 @@ bool test_gamemixin_screens()
     if (px(bmp, 0, 192) != YELLOW) // "SORRY, YOU DIDN'T QUALIFY." footer
         return fail("scores disqualify footer");
 
+    // vertical cursor advances on the scaleY axis: at 512x384 (scaleX 4,
+    // scaleY 3) rows pack tight under the rule and the footer stays on screen
+    rt.setWidth(512);
+    rt.setHeight(384);
+    CFrame sb(512, 384);
+    rt.scoreRank_() = 3;
+    rt.recordScore_() = false;
+    rt.ticks() = 0;
+    rt.sw().drawScores(sb);
+    if (px(sb, 1, 56) != DARKGRAY) // row 0 directly below the rule
+        return fail("scores row pitch (scaleY axis)");
+    rt.recordScore_() = true;
+    rt.sw().drawScores(sb);
+    // footer shrinks to 1x (608 px > 512) and centres at x=104, y=26
+    if (px(sb, 104, 208) != YELLOW)
+        return fail("scores footer y");
+
     // drawHelpScreen: '~' headers, '!' centred lines
     auto &help = rt.helptext();
     help = {"~HEAD", "plain", "!CENTER"};

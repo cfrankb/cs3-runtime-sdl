@@ -636,6 +636,33 @@ bool test_engine_level_summary()
         return false;
     }
 
+    // prompt centres on its drawn width and shrinks to fit: at 512x384
+    // (4:3, scoreScaleX 2) the 38-char prompt is 608 px > 512 wide, so it
+    // drops to 1x and centres at x=104; at 640x480 it fits at 2x (x=16).
+    // The old 1x formula over-shifted the 2x prompt off the right edge.
+    mixin.scoreRank_() = 3;
+    mixin.recordScore_() = true;
+    engine.resize(512, 384);
+    engine.clearCalls();
+    engine.drawScores();
+    if (engine.fonts.size() != 21 || engine.fonts[20].scaleX != 1 ||
+        engine.fonts[20].x != (512 - 38 * 8) / 2)
+    {
+        LOGE("prompt shrink x=%d scale=%d", engine.fonts[20].x,
+             engine.fonts[20].scaleX);
+        return false;
+    }
+    engine.resize(640, 480);
+    engine.clearCalls();
+    engine.drawScores();
+    if (engine.fonts.size() != 21 || engine.fonts[20].scaleX != 2 ||
+        engine.fonts[20].x != (640 - 38 * 8 * 2) / 2)
+    {
+        LOGE("prompt centring x=%d scale=%d", engine.fonts[20].x,
+             engine.fonts[20].scaleX);
+        return false;
+    }
+
     // ---- drawHelpScreen -------------------------------------------------
     auto &help = mixin.helptext();
     help = {"~HEAD", "!MID", "plain"};

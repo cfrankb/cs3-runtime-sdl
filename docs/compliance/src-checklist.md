@@ -36,11 +36,11 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `07ea8834bb443f18` — covered by t_engine
+- [x] `src/engine.cpp` `c9de3b480d29e91b` — covered by t_engine
 - [x] `src/engine.h` `dd645730f4e6f1b9` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `87cf8966a7195e07` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.cpp` `4559a69a5d641e94` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `19e5a9863c4c2a74`
-- [x] `src/engine_sw.cpp` `59541988f89b6e50` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `bea140c51c3b8a22` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `dcd32fb46701f374` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
