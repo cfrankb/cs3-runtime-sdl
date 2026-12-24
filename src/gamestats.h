@@ -54,6 +54,10 @@ enum GameStat : uint16_t
     S_BUMP_Y,
     S_BUMP_TIMER, // ticks of bump flash remaining
     S_BOMB,       // carried bomb count (cap: ID_BOMB_CAP)
+    // death curse countdown (ATTR_DEATH_CURSE): 0 = not cursed, otherwise
+    // ticks until the next -1 HP drain; re-armed in the same tick it fires,
+    // so a nonzero value always means "cursed" (see death-curse.md)
+    S_DEATH_CURSE,
 };
 
 class CGameStats

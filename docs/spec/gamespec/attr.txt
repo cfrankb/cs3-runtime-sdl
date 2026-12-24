@@ -10,4 +10,6 @@ d4-d7       crusher horizontal
 e0-e9       idle until contact
 ea          freeze trap
 eb          trap
+ec          poison trap
+ed          death curse
 f0-ff       messages

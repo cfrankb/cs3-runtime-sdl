@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-23 |
-| Git HEAD | d8c270f |
+| Git HEAD | 92e0d25 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 87 / 124 |
@@ -23,7 +23,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/animzdata.h` `69dd22ca3d973aad` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [x] `src/assetman.cpp` `a60420c955498fe9` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
-- [ ] `src/attr.h` `f0c08c2f780a05dc`
+- [ ] `src/attr.h` `62080950112d0a69`
 - [x] `src/boss.cpp` `5c3de6896e454d61` — covered by t_boss
 - [x] `src/boss.h` `6906c2664d135b9d` — covered by t_boss
 - [x] `src/bossdata.cpp` `65e7fe4871012599` — covered by t_bossdata
@@ -45,7 +45,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `0757174e2033f050` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.cpp` `80e91b8a9d2d4241` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `54a6bc0fcef8fa3a` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `089f8416562c2184` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
@@ -55,7 +55,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
 - [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
-- [x] `src/gamestats.h` `d8661b4ea07a82d4` — covered by t_gamestats
+- [x] `src/gamestats.h` `94a1bc198ef7cc4e` — covered by t_gamestats
 - [x] `src/gameui.cpp` `00334bc49c514026` — covered by t_gameui
 - [x] `src/gameui.h` `846a0e2826e0a3f1` — covered by t_gameui
 - [ ] `src/isprite.h` `4207150543c2d9f5`
@@ -113,8 +113,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.h` `0073af0fa470993b` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
-- [ ] `src/valstore.cpp` `5e2a77367d8da6fb`
-- [ ] `src/valstore.h` `41200d3a6eaedfaf`
+- [x] `src/valstore.cpp` `39db913cc125d01f` — covered by t_valstore
+- [x] `src/valstore.h` `f0e4cafb702209ff` — covered by t_valstore
 
 ## src/shared/
 

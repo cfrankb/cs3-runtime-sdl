@@ -759,6 +759,117 @@ namespace
         return ok;
     }
 
+    // Death curse (docs/spec/gamespec/death-curse.md): the ATTR_DEATH_CURSE
+    // slot drains 1 HP per interval until resetStats() clears it (level
+    // load/restart, leaving the level and death all route through it).
+    // manageTrigger is private, so the test arms the slot exactly the way
+    // the trigger branch does (same convention as testPoisonDrain, which
+    // drives addPoison directly). Also pins the savegame round trip: the
+    // countdown rides the CGameStats kv map, so a mid-countdown save
+    // restores the curse still ticking.
+    bool testDeathCurse()
+    {
+        // mirrors the ID_DEATH_CURSE_INTERVAL default in valstore.cpp
+        constexpr int CURSE_INTERVAL = 12;
+
+        CBoss *boss = nullptr;
+        if (!setupAlive(&boss))
+            return true; // fixture absent: skip
+        CGame *game = g_game;
+        game->setSkill(0);
+        game->stats().set(S_SHIELD, 0);
+        game->addHealth(1000); // top up; skill 0 restores 1:1
+        const int before = game->health();
+
+        bool ok = true;
+        // arm the slot the way manageTrigger(ATTR_DEATH_CURSE) does
+        game->stats().set(S_DEATH_CURSE, CURSE_INTERVAL);
+
+        // no drain before the interval elapses
+        for (int i = 0; i < CURSE_INTERVAL - 1 && ok; ++i)
+            game->decTimers();
+        if (game->health() != before)
+        {
+            LOGE("curse/early: hp %d->%d before the interval elapsed",
+                 before, game->health());
+            ok = false;
+        }
+
+        // one drain per interval; the slot re-arms in the firing tick
+        game->decTimers();
+        if (game->health() != before - 1 ||
+            game->stats().get(S_DEATH_CURSE) != CURSE_INTERVAL)
+        {
+            LOGE("curse/drain: hp %d->%d slot %d",
+                 before, game->health(), game->stats().get(S_DEATH_CURSE));
+            ok = false;
+        }
+
+        // a second interval lands a second HP
+        for (int i = 0; i < CURSE_INTERVAL; ++i)
+            game->decTimers();
+        if (game->health() != before - 2)
+        {
+            LOGE("curse/second: hp %d expected %d",
+                 game->health(), before - 2);
+            ok = false;
+        }
+
+        // resetStats ends the curse: the drain must stop dead
+        game->resetStats();
+        const int cured = game->health();
+        for (int i = 0; i < 2 * CURSE_INTERVAL; ++i)
+            game->decTimers();
+        if (game->stats().get(S_DEATH_CURSE) != 0 || game->health() != cured)
+        {
+            LOGE("curse/reset: slot %d hp %d->%d",
+                 game->stats().get(S_DEATH_CURSE), cured, game->health());
+            ok = false;
+        }
+
+        // savegame round trip: a mid-countdown save restores the curse
+        // still ticking (zero suppression never drops an armed slot --
+        // it re-arms in the firing tick, so it is never 0 while cursed)
+        game->stats().set(S_DEATH_CURSE, 5);
+        CFileMem mem;
+        if (!mem.open("savegame-curse", "rw+") || !g_game->write(mem))
+        {
+            LOGE("curse save/load: write failed");
+            return false;
+        }
+        g_game->resetStats(); // clobber the live state
+        if (!mem.seek(0) || !g_game->read(mem))
+        {
+            LOGE("curse save/load: read failed");
+            return false;
+        }
+        if (g_game->stats().get(S_DEATH_CURSE) != 5)
+        {
+            LOGE("curse save/load: slot %d after restore",
+                 g_game->stats().get(S_DEATH_CURSE));
+            ok = false;
+        }
+        else
+        {
+            // the restored curse keeps draining on its old cadence
+            const int restored = g_game->health();
+            for (int i = 0; i < 5; ++i)
+                g_game->decTimers();
+            if (g_game->health() != restored - 1 ||
+                g_game->stats().get(S_DEATH_CURSE) != CURSE_INTERVAL)
+            {
+                LOGE("curse save/load: resumed hp %d->%d slot %d",
+                     restored, g_game->health(),
+                     g_game->stats().get(S_DEATH_CURSE));
+                ok = false;
+            }
+        }
+
+        game->addHealth(2); // restore health taken (skill 0)
+        game->clearEvents();
+        return ok;
+    }
+
     // BUG 2026-12-05 (docs/bugs/event-queue-level-switch-2026-12-05.md):
     // restartGame() must empty the raw event queue like restartLevel()/
     // loadLevel() do. loadLevel()'s own clear sits behind the BUG-C7
@@ -874,6 +985,7 @@ bool test_game()
            testClosureChute() &&
            testLevelBounds() &&
            testPoisonDrain() &&
+           testDeathCurse() &&
            testRestartGameClearsEvents() &&
            testBombSaveLoad();
 }

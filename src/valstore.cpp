@@ -74,6 +74,7 @@ namespace
         {ID_BOMB_FUSE_TICKS, "ID_BOMB_FUSE_TICKS", 66},
         {ID_BOMB_DAMAGE, "ID_BOMB_DAMAGE", static_cast<uint16_t>(-20)},
         {ID_BOMB_THROW_RANGE, "ID_BOMB_THROW_RANGE", 4},
+        {ID_DEATH_CURSE_INTERVAL, "ID_DEATH_CURSE_INTERVAL", 12},
     };
 
     std::unordered_map<uint16_t, uint16_t> g_valStore = [] {

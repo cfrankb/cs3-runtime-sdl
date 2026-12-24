@@ -550,6 +550,14 @@ void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
         // like its neighbours; addPoison queues EVENT_POISON itself
         addPoison(getValStore(ID_POISON_TRAP_DAMAGE));
     }
+    else if (attr == ATTR_DEATH_CURSE)
+    {
+        // death curse (docs/spec/gamespec/death-curse.md): arm the countdown
+        // (the slot doubles as the armed flag; 0 = free). The curse ends only
+        // via resetStats(): level load/restart, leaving the level and death
+        // all route through it.
+        m_gameStats->set(S_DEATH_CURSE, getValStore(ID_DEATH_CURSE_INTERVAL));
+    }
     else if (RANGE(attr, PASSAGE_ATTR_MIN, PASSAGE_ATTR_MAX))
     {
         if (clearAttr(attr))
@@ -818,6 +826,17 @@ void CGame::decTimers()
         if (poison)
             m_gameStats->set(S_POISON_NEXT, getValStore(ID_POISON_INTERVAL));
     }
+
+    // death curse (ATTR_DEATH_CURSE): -1 HP per interval until the level
+    // changes or the player dies. The slot re-arms in the same tick it
+    // fires, so nonzero always means "cursed"; resetStats() is the only
+    // cure. Damage routes through addHealth like poison: silent, no hit
+    // ring, shields bypassed, god-mode/i-frame forfeit (D1 model).
+    if (m_gameStats->get(S_DEATH_CURSE) > 0 && !m_gameStats->dec(S_DEATH_CURSE))
+    {
+        addHealth(-1, /*silent=*/true, /*hitRing=*/false, /*ignoreShield=*/true);
+        m_gameStats->set(S_DEATH_CURSE, getValStore(ID_DEATH_CURSE_INTERVAL));
+    }
 }
 
 /**
@@ -842,6 +861,7 @@ void CGame::resetStats()
         S_BOAT,
         S_POISON,
         S_POISON_NEXT,
+        S_DEATH_CURSE,
         S_SHAKE_TIMER,
         S_SHAKE_MAGNITUDE,
         S_BUMP_X,

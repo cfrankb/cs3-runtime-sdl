@@ -41,7 +41,8 @@
 #define ATTR_FREEZE_TRAP 0xea  // 0xea freeze trap
 #define ATTR_TRAP 0xeb         // 0xeb trap
 #define ATTR_POISON_TRAP 0xec  // 0xec poison trap
-                               // ED EE EF (unassigned)
+#define ATTR_DEATH_CURSE 0xed  // 0xed slow death curse
+                               // EE EF (unassigned)
 #define ATTR_MSG_MIN 0xf0      // 0xf0 .. 0xff message string
 #define ATTR_MSG_MAX 0xff      // 0xff .. 0xff message string
 
