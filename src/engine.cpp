@@ -146,6 +146,14 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
     // hRect.y, so flooring at the sum keeps name + bar on screen
     const int hFloor = plan.sRect.y + Y_STATUS + 2 * FONT_SIZE;
     plan.hRect.y = std::max(plan.hRect.y, hFloor);
+    // horizontal edge clamp: the details block slides along the camera
+    // window border instead of hard-cutting at the screen edge when the
+    // boss hugs it; the offscreen-hide rule below still governs bosses
+    // that walk fully out of the window
+    const int hLeft = plan.sRect.x;
+    const int hRight = plan.sRect.x + plan.sRect.width - plan.hRect.width;
+    if (hRight > hLeft)
+        plan.hRect.x = std::clamp(plan.hRect.x, hLeft, hRight);
     plan.visible = betweenRect(plan.bRect, plan.sRect);
     // the details block (bar + name) rides the sprite: an off-screen boss
     // keeps its gauge hidden (the top-pin above used to leave a floating

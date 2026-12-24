@@ -2863,6 +2863,13 @@ namespace
 
         bossData_t data = *decl;
         data.damage = 0; // MAIN contact cannot hurt: fx skills are the only source
+        // tuning-proof the scenario: phase gating (ini `phase=` / `phase switch
+        // at`) has dedicated M1/M2 coverage; here a gated slot would strand the
+        // run — the boss never drops below its own threshold, so the fx skill
+        // never casts and the damage-only-by-fx loop times out
+        data.phaseCount = 0;
+        for (uint8_t i = 0; i < data.skillCount; ++i)
+            data.skills[i].phaseMask = 0xFFFFFFFFu;
         resetWorld();
         auto &bosses = g_game->getBosses();
         bosses.emplace_back(8, 8, &data); // world tile (4,4)

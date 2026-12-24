@@ -16,8 +16,10 @@
     along with this program.  If not, see <http://www.gnu.org/licenses/>.
 */
 #include "engine_hw.h"
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <unordered_map>
 #include "menu.h"
 #include "color.h"
@@ -284,7 +286,7 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
         }
         else if (!selected && menuID == MENUID_MAINMENU)
         {
-            color = GREEN;
+            color = MAIN_MENU_COLOR_ITEM;
         }
         int x = bx;
         const int y = baseY + i * spacingY;
@@ -307,7 +309,7 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
             x = (getWidth() - len * FONT_SIZE * scaleX) / 2;
             for (size_t j = 0; j < item.size(); ++j)
             {
-                const Color color = selected && (j == (size_t)item.value()) ? YELLOW : BLUE;
+                const Color color = selected && (j == (size_t)item.value()) ? YELLOW : MENU_COLOR_ITEM;
                 const std::string option = item.option(j);
                 //                drawFont(bitmap, x, y, option.c_str(), BLACK, color, scaleX, scaleY);
                 m_font.drawText(m_renderer, option.c_str(), SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
@@ -919,6 +921,13 @@ void EngineHW::drawHealthBar(const bool isPlayerHurt)
     int health = game.health() / 2;
     int bx = 2;
     int by = getHeight() - 12;
+    // "HP" label mirrors the heart-row state color (god/hurt/poison chain)
+    const Color hpLabel = game.isGodMode()    ? WHITE
+                          : isPlayerHurt      ? PINK
+                          : game.isPoisoned() ? GREEN
+                                              : RED;
+    drawFont(bx, by, " HP ", hpLabel);
+    bx += 4 * FONT_SIZE;
     for (int i = 0; i < maxHealth; ++i)
     {
         auto hearts = health > 0 ? std::min(health, static_cast<int>(FONT_SIZE)) : 0;
@@ -1293,7 +1302,7 @@ void EngineHW::drawGlowBlit(const Tile *tile, const int x, const int y, const ui
     SDL_SetTextureAlphaMod(texture, yellow ? (on ? 0xF0 : 0x50) : (on ? 0x80 : 0x30));
     drawTile(tile, x, y, flip);
     if (yellow && on)
-        drawTile(tile, x, y, flip); // stacked blit doubles the on-phase
+        drawTile(tile, x, y, flip);                        // stacked blit doubles the on-phase
     SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND); // tiles draw in BLEND
     SDL_SetTextureColorMod(texture, 255, 255, 255);
     SDL_SetTextureAlphaMod(texture, 255);
@@ -1477,13 +1486,26 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
             if (hpRatio <= 0.0f) // boss data with maxHp()==0: skip gauge (hp()/hpRatio would be inf)
                 continue;
             SDL_FRect rectH{x * SCALEF, y * SCALEF, static_cast<int>(boss.hp() / hpRatio) * SCALEF, draw.hRect.height * SCALEF};
+            // low-hp shift: the same 25% rule as the player low-health pulse
+            const Color barColor = boss.hp() * 4 <= boss.maxHp() ? RED : boss.data()->color_hp;
             drawRect(m_renderer, rect, SColor::BLACK, true);
-            drawRect(m_renderer, rectH, SColor::toSColor(boss.data()->color_hp), true);
+            drawRect(m_renderer, rectH, SColor::toSColor(barColor), true);
+            // phase boundary ticks: 1-unit dark marks at each `phase switch
+            // at` threshold (boss-phases plan); integer grid math keeps them crisp
+            for (int i = 0; i < boss.data()->phaseCount; ++i)
+            {
+                const int txi = draw.hRect.x + draw.hRect.width * boss.data()->phasePct[i] / 100 - draw.sRect.x;
+                drawRect(m_renderer, SDL_FRect{static_cast<float>(txi) * SCALEF, y * SCALEF, SCALEF, draw.hRect.height * SCALEF},
+                         SColor::toSColor(DARKGRAY), true);
+            }
             drawRect(m_renderer, rect, SColor::WHITE, false);
 
-            // draw Boss Name
+            // draw Boss Name: glyph scale matches the score line; clamped so
+            // the (now 2x-wide) name never runs past the window edge
+            const float nameW = static_cast<float>(std::strlen(boss.name())) * static_cast<float>(FONT_SIZE);
+            const float nx = std::clamp(x, 0.0f, std::max(0.0f, static_cast<float>(draw.sRect.width) - nameW));
             m_font.drawText(m_renderer, boss.name(), SColor::toSColor(boss.data()->color_name),
-                            nullptr, x * SCALE, (y - static_cast<float>(FONT_SIZE)) * SCALE, 1, 1);
+                            nullptr, nx * SCALE, (y - static_cast<float>(FONT_SIZE)) * SCALE, SCALE, SCALE);
         }
     }
 }

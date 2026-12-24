@@ -43,6 +43,9 @@ enum Color : uint32_t
     LIME = RGB(0xbf, 0xff, 0x00),           // #bfff00
     BLUE = RGB(0x00, 0x00, 0xff),           // #0000ff
     MIDBLUE = RGB(0x00, 0x00, 0x80),        // #000080
+    LIGHTBLUE = RGB(0x55, 0x55, 0xFF),      // #5555FF
+    BRIGHTBLUE = RGB(0x88, 0x88, 0xFF),     // #8888FF
+    BRIGHTBLUE2 = RGB(0x70, 0x70, 0xFF),    // #7070FF
     CYAN = RGB(0x00, 0xff, 0xff),           // #00ffff
     RED = RGB(0xff, 0x00, 0x00),            // #ff0000
     DARKRED = RGB(0x80, 0x00, 0x00),        // #800000

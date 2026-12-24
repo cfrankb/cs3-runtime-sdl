@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -1287,13 +1288,31 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
                 .height = calcSize(y, draw.hRect.height, draw.sRect.height),
             };
             // draw healthbar
-            drawRect(bitmap, rectFullHp, BLACK, true);             // black background
-            drawRect(bitmap, rectHp, boss.data()->color_hp, true); // orange hp bar
-            drawRect(bitmap, rectFullHp, WHITE, false);            // white outline
+            // low-hp shift: the same 25% rule as the player low-health pulse
+            const Color barColor = boss.hp() * 4 <= boss.maxHp() ? RED : boss.data()->color_hp;
+            drawRect(bitmap, rectFullHp, BLACK, true); // black background
+            drawRect(bitmap, rectHp, barColor, true);  // hp bar
+            // phase boundary ticks: 1-unit dark marks at each `phase switch
+            // at` threshold (boss-phases plan)
+            for (int i = 0; i < boss.data()->phaseCount; ++i)
+            {
+                const int tx = x + draw.hRect.width * boss.data()->phasePct[i] / 100;
+                const rect_t tick{
+                    .x = std::max(0, tx),
+                    .y = std::max(0, y),
+                    .width = calcSize(tx, 1, draw.sRect.width),
+                    .height = calcSize(y, draw.hRect.height, draw.sRect.height),
+                };
+                drawRect(bitmap, tick, DARKGRAY, true);
+            }
+            drawRect(bitmap, rectFullHp, WHITE, false); // white outline
 
-            // draw Boss Name
-            drawFont6x6(bitmap, x, y - FONT_SIZE, boss.name(),
-                        boss.data()->color_name, CLEAR);
+            // draw Boss Name: 8x8 like the score line; clamped so the name
+            // never runs past the frame edge (CFrame::at throws beyond it)
+            const int nameW = static_cast<int>(std::strlen(boss.name())) * static_cast<int>(FONT_SIZE);
+            const int nx = std::clamp(x, 0, std::max(0, static_cast<int>(draw.sRect.width) - nameW));
+            drawFont(bitmap, nx, y - FONT_SIZE, boss.name(),
+                     boss.data()->color_name, CLEAR);
         }
     }
 }
@@ -1630,6 +1649,9 @@ void EngineSW::drawHealthBar(CFrame &bitmap, const bool isPlayerHurt)
         int health = game.health() / 2;
         int bx = 2;
         int by = bitmap.height() - 12;
+        // "HP" label mirrors the heart-row state color
+        drawFont(bitmap, bx, by, " HP ", static_cast<Color>(color));
+        bx += 4 * FONT_SIZE;
         // bitmap.at() throws beyond the frame; cap hearts to the bitmap width
         const int room = (bitmap.width() - bx) / FONT_SIZE;
         if (maxHealth > room)
