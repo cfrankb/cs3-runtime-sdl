@@ -83,6 +83,13 @@ int CFileMem::write(const void *buf, int size)
 bool CFileMem::open(const std::string_view &, const std::string_view &mode)
 {
     m_mode = mode;
+    // Ruling 2026-12-23: 'w' follows the CFileWrap/fopen rules — truncate.
+    // Stdio-faithful split: pure-write modes ('w', 'wb', 'w+') clear the
+    // buffer; the 'r' family ("rw+" is the read-write extension, fopen's
+    // closest is r+) and 'a' (append) preserve it.
+    if (m_mode.find('w') != std::string::npos &&
+        m_mode.find('r') == std::string::npos)
+        m_buffer.clear();
     // audit FileMem L85 (append off-by-one): the cursor was placed on the
     // last existing byte (size() - 1), so the next append clobbered it —
     // position at the end instead
@@ -91,10 +98,6 @@ bool CFileMem::open(const std::string_view &, const std::string_view &mode)
     else
         m_ptr = 0;
 
-    // NOTE (maintainer ruling 2026-12-23): the buffer is deliberately NOT
-    // cleared for 'w' modes — the divergence is pinned by the IFile contract
-    // ('w' truncates a disk file but does NOT clear CFileMem's buffer;
-    // generic code must not rely on truncation). Do not "fix".
     return m_mode.find('r') != std::string::npos ||
            m_mode.find('w') != std::string::npos ||
            m_mode.find('a') != std::string::npos;

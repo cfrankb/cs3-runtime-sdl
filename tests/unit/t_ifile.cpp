@@ -754,6 +754,62 @@ bool test_ifile_append()
     return true;
 }
 
+bool test_ifile_w_truncate()
+{
+    // ruling 2026-12-23: 'w' follows the CFileWrap/fopen rules — reopening
+    // a reused instance with a pure-write mode truncates; the 'r' family
+    // and 'a' preserve (stdio semantics)
+    CFileMem mem;
+    const uint8_t first[] = {1, 2, 3, 4, 5};
+    if (!mem.open("", "wb"))
+    {
+        LOGE("w-truncate test: open(wb) failed");
+        return false;
+    }
+    if (mem.write(first, sizeof(first)) != IFILE_OK)
+    {
+        LOGE("w-truncate test: write failed");
+        return false;
+    }
+    if (!mem.open("", "w"))
+    {
+        LOGE("w-truncate test: open(w) failed");
+        return false;
+    }
+    if (mem.getSize() != 0)
+    {
+        LOGE("w-truncate test: 'w' reopen did not truncate (size %ld)", mem.getSize());
+        return false;
+    }
+    const uint8_t second[] = {9};
+    if (mem.write(second, sizeof(second)) != IFILE_OK || mem.getSize() != 1)
+    {
+        LOGE("w-truncate test: post-truncate write failed");
+        return false;
+    }
+    if (!mem.open("", "rw+"))
+    {
+        LOGE("w-truncate test: open(rw+) failed");
+        return false;
+    }
+    if (mem.getSize() != 1 || mem.buffer()[0] != 9)
+    {
+        LOGE("w-truncate test: 'rw+' reopen must preserve contents");
+        return false;
+    }
+    if (!mem.open("", "a"))
+    {
+        LOGE("w-truncate test: open(a) failed");
+        return false;
+    }
+    if (mem.getSize() != 1 || mem.buffer()[0] != 9)
+    {
+        LOGE("w-truncate test: 'a' reopen must preserve contents");
+        return false;
+    }
+    return true;
+}
+
 bool test_ifile()
 {
     constexpr const char OUT_FILE1[] = "tests/out/fileout1.dat";

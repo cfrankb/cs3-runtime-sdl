@@ -42,10 +42,11 @@
 //   (subsequent reads then fail). Verified 2026-11-18 in FileWrap/FileMem.
 // - open() releases any previously held handle before reopening (both).
 //   Mode vocabulary is fopen-style; a legal mode contains at least one of
-//   'r', 'w', 'a' ("rb", "wb", "rw+", "ab" are in use). Divergence callers
-//   must know: 'w' truncates a disk file (fopen) but does NOT clear CFileMem's
-//   existing buffer — stale tail bytes remain visible to getSize(); generic
-//   code must not rely on truncation.
+//   'r', 'w', 'a' ("rb", "wb", "rw+", "ab" are in use). 'w' truncation is
+//   identical on both backends (ruling 2026-12-23): CFileMem clears its
+//   buffer on pure-write modes ('w', 'wb', 'w+') exactly as fopen truncates;
+//   the 'r' family ("rw+" is the read-write extension; fopen's closest is
+//   r+) and 'a' (append) preserve contents.
 // - Mode gating: CFileMem rejects read() without 'r' and write() without
 //   'w'/'a' as IFILE_NOT_OK. CFileWrap does not inspect the mode and defers
 //   to stdio (a failed open leaves a null handle; transfers then return

@@ -25,3 +25,4 @@ bool test_ifile_string_bounds();
 bool test_ifile_negative_size();
 bool test_ifile_string_tiers();
 bool test_ifile_append();
+bool test_ifile_w_truncate();
