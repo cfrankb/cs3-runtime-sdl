@@ -316,6 +316,10 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
         {
             color = MAIN_MENU_COLOR_ITEM;
         }
+        else if (!selected && menuID == MENUID_OPTIONMENU)
+        {
+            color = OPTION_MENU_COLOR_ITEM;
+        }
         int x = bx;
         const int y = baseY + i * spacingY;
         if (static_cast<int>(i) == menu.index() && !menu.isCaretDisabled())
@@ -535,6 +539,7 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
         m_font.drawText(m_renderer, tmp, visualcues.diamondShimmer ? SColor::DEEPSKYBLUE : SColor::YELLOW, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW));
         bx += tx;
         tx = snprintf(tmp, sizeof(tmp), "LIVES %.2d ", game.lives());
+        // LIVES stays PURPLE: warm family with the RED HP bar (vital-stat pair).
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.livesShimmer ? GREEN : PURPLE);
         m_font.drawText(m_renderer, tmp, visualcues.livesShimmer ? SColor::GREEN : SColor::PURPLE, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(visualcues.livesShimmer ? GREEN : PURPLE));
         bx += tx;

@@ -30,17 +30,17 @@ See [README](README.md) for the verification procedure.
 - [x] `src/bossdata.h` `6f4b3762d48c6284` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
-- [x] `src/color.h` `e4542714c65f2cbb` — covered by t_sdl_smoke (test_sdl_dualcolor_font pixel oracle: dualColorTop + DUAL_COLOR_CUT)
+- [x] `src/color.h` `7c73f3a60b02d4cd` — covered by t_sdl_smoke (test_sdl_dualcolor_font pixel oracle: dualColorTop + DUAL_COLOR_CUT)
 - [x] `src/colormap.cpp` `bf1e9f782fb3eb9c` — covered by t_tables
 - [x] `src/colormap.h` `9d8bb72364fbb2da` — covered by t_tables
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `be4629a17bfc987b` — covered by t_engine
+- [x] `src/engine.cpp` `5a46e2cd69b4b795` — covered by t_engine
 - [x] `src/engine.h` `b91bcee5cda7a0ab` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `5041da18d112c68a` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.cpp` `55cb5b43b4ae6b37` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `8476abdf5fe6ce1d`
-- [x] `src/engine_sw.cpp` `643f3c16f2cbe696` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `aeb1dc411999e2c5` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `e4fdb31fe0140527` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
@@ -105,7 +105,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/strhelper.cpp` `742d1a46a9649a36` — covered by t_strhelper
 - [x] `src/strhelper.h` `0d78453b625ad414` — covered by t_strhelper
 - [ ] `src/summary.h` `1ffe8d997dfe07f3`
-- [ ] `src/theme.h` `7865e9eef2f5fd8d`
+- [ ] `src/theme.h` `291a4603c0b163d7`
 - [x] `src/tilesdata.cpp` `6da61cc63267b22b` — covered by t_tables
 - [x] `src/tilesdata.h` `8028d705bf4df5bb` — covered by t_tables
 - [ ] `src/tilesdebug.cpp` `73d051515015d0ba` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)

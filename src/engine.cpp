@@ -272,15 +272,19 @@ void Engine::drawLevelIntro()
         t[0] = '\0';
     };
 
-    const int x = (getWidth() - strlen(t) * 2 * FONT_SIZE) / 2;
-    const int y = (getHeight() - FONT_SIZE * 2) / 2;
-    drawFont(x, y, t, YELLOW, 2, 2);
+    // Headline banners (level intro, timeout, game over) scale up to 3x when
+    // the string fits; restart/chute banners stay at 2x.
+    const bool headline = mode == CGame::MODE_LEVEL_INTRO || mode == CGame::MODE_TIMEOUT || mode == CGame::MODE_GAMEOVER;
+    const int scale = headline && static_cast<int>(strlen(t) * FONT_SIZE * 3) <= getWidth() ? 3 : 2;
+    const int x = (getWidth() - static_cast<int>(strlen(t)) * scale * FONT_SIZE) / 2;
+    const int y = (getHeight() - FONT_SIZE * scale) / 2;
+    drawFont(x, y, t, YELLOW, scale, scale);
 
     if (mode == CGame::MODE_LEVEL_INTRO || mode == CGame::MODE_CHUTE)
     {
         const char *t = m_game->getMap().title();
         const int x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
-        drawFont(x, y + 3 * FONT_SIZE, t, WHITE);
+        drawFont(x, y + (scale + 1) * FONT_SIZE, t, WHITE);
     }
 
     if (mode != CGame::MODE_GAMEOVER && getWidth() >= MIN_WIDTH_FULL)
@@ -307,7 +311,7 @@ void Engine::drawMenuHeader(const char *text, const int y)
     // Engine::FONT_SIZE is a uint32_t enumerator; keep the fit test signed.
     const int scaleX = static_cast<int>(len * FONT_SIZE * 2) <= getWidth() ? 2 : 1;
     const int x = (getWidth() - len * FONT_SIZE * scaleX) / 2;
-    drawFont(x, y, text, GRAY, scaleX, 2);
+    drawFont(x, y, text, WHITE, scaleX, 2);
 }
 
 void Engine::drawSkillMenu()
@@ -328,6 +332,7 @@ void Engine::drawLevelSummary()
         Color color;
         int scaleX;
         int scaleY;
+        int dual = -1; // -1 follows ID_ALL_FONT_DUALCOLOR; 0 forces single-color
     };
     std::vector<Text> listStr;
     char tmp[128];
@@ -399,7 +404,7 @@ void Engine::drawLevelSummary()
     if (m_state.m_countdown == 0 && summaryAnimDone() && ((m_ticks >> 3) & 1))
     {
         listStr.emplace_back(Text{"", BLACK, 1, 2});
-        listStr.emplace_back(Text{"PRESS SPACE TO CONTINUE", LIGHTGRAY, 1, 2});
+        listStr.emplace_back(Text{"PRESS SPACE TO CONTINUE", LIGHTGRAY, 1, 2, 0});
     }
     else
     {
@@ -418,7 +423,7 @@ void Engine::drawLevelSummary()
     {
         const auto &str = item.text;
         const int x = (getWidth() - str.length() * FONT_SIZE * item.scaleX) / 2;
-        drawFont(x, y, str.c_str(), item.color, item.scaleX, item.scaleY);
+        drawFont(x, y, str.c_str(), item.color, item.scaleX, item.scaleY, BLACK, item.dual);
         y += FONT_SIZE * item.scaleY + FONT_SIZE;
     }
 }

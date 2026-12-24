@@ -23,10 +23,11 @@ default 0 = off, so behavior without the file is unchanged; 1 = on):
 Sync points:
 
 - **Rule** lives in `src/color.h`: `dualColorTop()` (lightens toward
-  white with a saturation-scaled ratio `1/4 + 1/4 * S`: saturated hues
+  white with a saturation-scaled ratio `5/8 - 1/8 * S`: saturated hues
   like menu yellow/lime/red keep the historical 1/2 tint, desaturated
-  ones — menu blue `#5555FF`, the gray family — get a gentler step so
-  the top stays the same hue) and `DUAL_COLOR_CUT[8]` (glyph column ->
+  ones — the gray family — get a stronger 5/8 step; the old 1/4 floor
+  was invisible against black, the Hall of Heroes list read as flat,
+  fixed 2026-12-24) and `DUAL_COLOR_CUT[8]` (glyph column ->
   first bottom-half row; one gentle S-wave per 8-px glyph, identical for
   every glyph so the curve reads along the line, both halves keep >= 2
   rows). Single source of truth — renderer and pixel oracle both read

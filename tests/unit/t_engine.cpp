@@ -698,7 +698,7 @@ bool test_engine_level_summary()
     engine.drawUserMenu();
     if (engine.menuDraws != 1 || engine.lastMenu != menus.get(MENUID_USERS) ||
         engine.menuX != 48 ||
-        !engine.expectFont(0, "SELECT DIAMOND HUNTER", GRAY, "usermenu") ||
+        !engine.expectFont(0, "SELECT DIAMOND HUNTER", WHITE, "usermenu") ||
         engine.fonts[0].x != (320 - 21 * 8) / 2 || engine.fonts[0].scaleX != 1 ||
         engine.fonts[0].scaleY != 2)
     {
@@ -709,7 +709,7 @@ bool test_engine_level_summary()
     engine.drawSkillMenu();
     if (engine.menuDraws != 1 || engine.lastMenu != menus.get(MENUID_SKILLS) ||
         engine.menuX != -1 ||
-        !engine.expectFont(0, "GAME DIFFICULTY", GRAY, "skillmenu") ||
+        !engine.expectFont(0, "GAME DIFFICULTY", WHITE, "skillmenu") ||
         engine.fonts[0].x != (320 - 15 * 8 * 2) / 2 || engine.fonts[0].scaleX != 2 ||
         engine.fonts[0].scaleY != 2)
     {

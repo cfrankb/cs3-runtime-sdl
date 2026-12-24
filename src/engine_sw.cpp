@@ -1356,16 +1356,20 @@ void EngineSW::drawLevelIntro(CFrame &bitmap)
         t[0] = '\0';
     };
 
-    const int x = (getWidth() - strlen(t) * 2 * FONT_SIZE) / 2;
-    const int y = (getHeight() - FONT_SIZE * 2) / 2;
+    // Headline banners (level intro, timeout, game over) scale up to 3x when
+    // the string fits; restart/chute banners stay at 2x. Mirrors Engine::drawLevelIntro.
+    const bool headline = mode == CGame::MODE_LEVEL_INTRO || mode == CGame::MODE_TIMEOUT || mode == CGame::MODE_GAMEOVER;
+    const int scale = headline && static_cast<int>(strlen(t) * FONT_SIZE * 3) <= getWidth() ? 3 : 2;
+    const int x = (getWidth() - static_cast<int>(strlen(t)) * scale * FONT_SIZE) / 2;
+    const int y = (getHeight() - FONT_SIZE * scale) / 2;
     bitmap.fill(BLACK);
-    drawFont(bitmap, x, y, t, YELLOW, BLACK, 2, 2);
+    drawFont(bitmap, x, y, t, YELLOW, BLACK, scale, scale);
 
     if (mode == CGame::MODE_LEVEL_INTRO || mode == CGame::MODE_CHUTE)
     {
         const char *t = m_game->getMap().title();
         const int x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
-        drawFont(bitmap, x, y + 3 * FONT_SIZE, t, WHITE);
+        drawFont(bitmap, x, y + (scale + 1) * FONT_SIZE, t, WHITE);
     }
 
     if (mode != CGame::MODE_GAMEOVER && getWidth() >= MIN_WIDTH_FULL)
