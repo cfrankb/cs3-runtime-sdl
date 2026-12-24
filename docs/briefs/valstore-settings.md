@@ -39,7 +39,10 @@ Recipe:
    matching `data/valstore.json` entry. Replace the hardcoded literal at
    its gameplay use site with `getValStore(ID_...)` (signed values go
    through `int16_t`); the valstore default must equal the old literal so
-   behaviour without the file is unchanged.
+   behaviour without the file is unchanged. Font-style settings (e.g.
+   `ID_SCROLL_TEXT_ITALIC`) are read at the draw site and must be rendered
+   by **both** backends with the same shear rule — see
+   [option-menu-toggle.md](option-menu-toggle.md).
 
 When a stored constant feeds a savegame/recorder value, the wire format
 itself is unchanged (only the number differs), so no `ENGINE_VERSION`

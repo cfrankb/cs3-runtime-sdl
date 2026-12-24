@@ -300,12 +300,19 @@ void Engine::drawTest()
     drawFont(16, 16, "COMING SOON 2026", YELLOW, 2, 2);
 }
 
+void Engine::drawMenuHeader(const char *text, const int y)
+{
+    const int len = static_cast<int>(strlen(text));
+    // Engine::FONT_SIZE is a uint32_t enumerator; keep the fit test signed.
+    const int scaleX = static_cast<int>(len * FONT_SIZE * 2) <= getWidth() ? 2 : 1;
+    const int x = (getWidth() - len * FONT_SIZE * scaleX) / 2;
+    drawFont(x, y, text, GRAY, scaleX, 2);
+}
+
 void Engine::drawSkillMenu()
 {
     const int baseY = (getHeight() - m_menus->get(MENUID_USERS)->height()) / 2;
-    const char *t = "GAME DIFFICULTY";
-    int x = (getWidth() - strlen(t) * FONT_SIZE * 2) / 2;
-    drawFont(x, baseY - 32, t, GRAY, 2, 2);
+    drawMenuHeader("GAME DIFFICULTY", baseY - 32);
     drawMenu(*m_menus->get(MENUID_SKILLS), -1, baseY);
 }
 
@@ -500,7 +507,7 @@ void Engine::summarySoundFx(const bool finalReveal) const
 void Engine::drawUserMenu()
 {
     int baseY = (getHeight() - m_menus->get(MENUID_USERS)->height()) / 2;
-    drawFont(32, baseY - 32, "SELECT DIAMOND HUNTER", GRAY, 1, 2);
+    drawMenuHeader("SELECT DIAMOND HUNTER", baseY - 32);
     drawMenu(*m_menus->get(MENUID_USERS), 48, baseY);
 }
 

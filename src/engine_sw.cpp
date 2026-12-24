@@ -21,6 +21,7 @@
 #include "sprtypes.h"
 #include "gamestats.h"
 #include "attr.h"
+#include "valstore.h"
 #include "logger.h"
 #include "strhelper.h"
 #include "filemacros.h"
@@ -133,7 +134,7 @@ void EngineSW::presentFrame()
 #endif
 }
 
-void EngineSW::drawFont(CFrame &frame, int x, int y, const char *text, const Color color, const Color bgcolor, const int scaleX, const int scaleY)
+void EngineSW::drawFont(CFrame &frame, int x, int y, const char *text, const Color color, const Color bgcolor, const int scaleX, const int scaleY, const bool italic)
 {
     uint32_t *rgba = frame.getRGB().data();
     const int rowPixels = frame.width();
@@ -157,6 +158,9 @@ void EngineSW::drawFont(CFrame &frame, int x, int y, const char *text, const Col
 
         for (int yy = 0; yy < fontSize; ++yy)
         {
+            // italic: slant each glyph row right by row/2 px, the same
+            // rule the HW renderer applies per row slice
+            const int shear = italic ? (yy / 2) * scaleX : 0;
             for (int xx = 0; xx < fontSize; ++xx)
             {
                 const uint8_t bitFilter = 1 << xx;
@@ -168,7 +172,7 @@ void EngineSW::drawFont(CFrame &frame, int x, int y, const char *text, const Col
                         continue;
                     for (int stepX = 0; stepX < scaleX; ++stepX)
                     {
-                        const int px = xx * scaleX + x + stepX;
+                        const int px = xx * scaleX + x + stepX + shear;
                         if (px < 0 || px >= rowPixels)
                             continue;
                         if (pixColor)
@@ -1494,6 +1498,10 @@ void EngineSW::drawEventText(CFrame &bitmap)
     {
         const int baseY = bitmap.height() - 4;
         const message_t message = getEventText(baseY);
+        // Mirror of EngineHW::drawEventText: the valstore
+        // ID_SCROLL_TEXT_ITALIC setting slants only the scroll text (map
+        // message strings, ATTR_MSG 0xf0..0xff).
+        const bool italic = getValStore(ID_SCROLL_TEXT_ITALIC) != 0 && RANGE(m_currentEvent, MSG0, MSGF);
         const size_t maxLines = sizeof(message.lines) / sizeof(message.lines[0]);
         for (size_t i = 0; i < maxLines; ++i)
         {
@@ -1502,7 +1510,7 @@ void EngineSW::drawEventText(CFrame &bitmap)
                 break;
             const int x = (getWidth() - line.size() * FONT_SIZE * message.scaleX) / 2;
             const int y = message.baseY - FONT_SIZE * message.scaleY + i * 10;
-            drawFont(bitmap, x, y, line.c_str(), message.color, CLEAR, message.scaleX, message.scaleY);
+            drawFont(bitmap, x, y, line.c_str(), message.color, CLEAR, message.scaleX, message.scaleY, italic);
         }
     }
 }

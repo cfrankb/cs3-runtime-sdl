@@ -661,10 +661,17 @@ bool test_engine_level_summary()
         LOGE("drawOptions menu (%d,%d)", engine.menuX, engine.menuY);
         return false;
     }
+    // headers: centered; 2x2 glyphs when they fit the width, else 1x2
+    // (drawMenuHeader). At 320 the 21-glyph hunter header needs the 1x2
+    // fallback (336 > 320); the 15-glyph difficulty header keeps 2x2.
+    engine.resize(320, 240);
     engine.clearCalls();
     engine.drawUserMenu();
     if (engine.menuDraws != 1 || engine.lastMenu != menus.get(MENUID_USERS) ||
-        engine.menuX != 48 || !engine.expectFont(0, "SELECT DIAMOND HUNTER", GRAY, "usermenu"))
+        engine.menuX != 48 ||
+        !engine.expectFont(0, "SELECT DIAMOND HUNTER", GRAY, "usermenu") ||
+        engine.fonts[0].x != (320 - 21 * 8) / 2 || engine.fonts[0].scaleX != 1 ||
+        engine.fonts[0].scaleY != 2)
     {
         LOGE("drawUserMenu mismatch");
         return false;
@@ -673,9 +680,21 @@ bool test_engine_level_summary()
     engine.drawSkillMenu();
     if (engine.menuDraws != 1 || engine.lastMenu != menus.get(MENUID_SKILLS) ||
         engine.menuX != -1 ||
-        !engine.expectFont(0, "GAME DIFFICULTY", GRAY, "skillmenu"))
+        !engine.expectFont(0, "GAME DIFFICULTY", GRAY, "skillmenu") ||
+        engine.fonts[0].x != (320 - 15 * 8 * 2) / 2 || engine.fonts[0].scaleX != 2 ||
+        engine.fonts[0].scaleY != 2)
     {
         LOGE("drawSkillMenu mismatch");
+        return false;
+    }
+    // wider canvas: the hunter header fits at 2x2 too
+    engine.resize(400, 300);
+    engine.clearCalls();
+    engine.drawUserMenu();
+    if (engine.fonts.empty() || engine.fonts[0].x != (400 - 21 * 8 * 2) / 2 ||
+        engine.fonts[0].scaleX != 2 || engine.fonts[0].scaleY != 2)
+    {
+        LOGE("wide drawUserMenu header scale");
         return false;
     }
 

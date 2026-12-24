@@ -129,8 +129,10 @@ public:
         }
     }
 
-    // Draw a single glyph at (x,y)
-    void drawChar(SDL_Renderer *r, unsigned char c, float x, float y, float scaleH = 1.0f, float scaleV = 1.0f, const SDL_Color *bgColor = nullptr)
+    // Draw a single glyph at (x,y). italic = slant each glyph row right by
+    // row/2 pixels: one RenderTexture per row, because shearing the atlas
+    // itself would bleed glyphs into their neighbours' cells.
+    void drawChar(SDL_Renderer *r, unsigned char c, float x, float y, float scaleH = 1.0f, float scaleV = 1.0f, const SDL_Color *bgColor = nullptr, bool italic = false)
     {
         if (!m_texture)
             return;
@@ -151,6 +153,17 @@ public:
         int sx = (c % COLS) * FONT_SIZE;
         int sy = (c / COLS) * FONT_SIZE;
 
+        if (italic)
+        {
+            for (int row = 0; row < FONT_SIZE; ++row)
+            {
+                SDL_FRect rowSrc{(float)sx, (float)(sy + row), FONT_SIZE, 1};
+                SDL_FRect rowDst{x + (row / 2) * scaleH, y + row * scaleV, static_cast<float>(FONT_SIZE) * scaleH, scaleV};
+                SDL_RenderTexture(r, m_texture, &rowSrc, &rowDst);
+            }
+            return;
+        }
+
         SDL_FRect src{(float)sx, (float)sy, FONT_SIZE, FONT_SIZE};
         SDL_FRect dst{x, y, static_cast<float>(FONT_SIZE) * scaleH, static_cast<float>(FONT_SIZE) * scaleV};
 
@@ -158,7 +171,7 @@ public:
     }
 
     // Draw string left-to-right
-    void drawText(SDL_Renderer *r, const char *text, const SDL_Color color, const SDL_Color *bgColor, float x, float y, float scaleH = 1.0f, float scaleV = 1.0f)
+    void drawText(SDL_Renderer *r, const char *text, const SDL_Color color, const SDL_Color *bgColor, float x, float y, float scaleH = 1.0f, float scaleV = 1.0f, bool italic = false)
     {
         SDL_SetTextureColorMod(m_texture, color.r, color.g, color.b);
         SDL_SetTextureAlphaMod(m_texture, color.a);
@@ -172,7 +185,7 @@ public:
                 cx = x;
                 continue;
             }
-            drawChar(r, c - ' ', cx, y, scaleH, scaleV, bgColor);
+            drawChar(r, c - ' ', cx, y, scaleH, scaleV, bgColor, italic);
             cx += static_cast<float>(FONT_SIZE) * scaleH;
         }
     }

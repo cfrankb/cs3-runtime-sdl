@@ -32,6 +32,7 @@
 #include "gamesfx.h"
 #include "sfx_private.h" // telegraph marker sheet rows (combat-cues Track V)
 #include "attr.h"
+#include "valstore.h"
 #include "tilesdefs.h"
 #include "states.h"
 #include "animator.h"
@@ -292,12 +293,14 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
         const int y = baseY + i * spacingY;
         if (static_cast<int>(i) == menu.index() && !menu.isCaretDisabled())
         {
-            // draw red triangle
+            // draw red triangle, tracking the item's x (two glyphs left of
+            // the text) instead of a fixed rail: centered menus park their
+            // items far from x=32, which left the caret floating in space.
             uint8_t tmp[2];
             tmp[0] = CHARS_TRIGHT - CHARS_CUSTOM + CHARS_CUSTOM_BASE + ' ';
             tmp[1] = '\0';
-            m_font.drawText(m_renderer, (char *)tmp, SColor::toSColor(MENU_COLOR_CURSOR), nullptr, 32 * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
-            // drawFont(bitmap, 32, y, (char *)tmp, RED, CLEAR, scaleX, scaleY);
+            m_font.drawText(m_renderer, (char *)tmp, SColor::toSColor(MENU_COLOR_CURSOR), nullptr, (bx - 2 * FONT_SIZE * scaleX) * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
+            // drawFont(bitmap, bx - 2 * FONT_SIZE * scaleX, y, (char *)tmp, RED, CLEAR, scaleX, scaleY);
         }
         if (item.type() == CMenuItem::ITEM_BAR)
         {
@@ -816,6 +819,10 @@ void EngineHW::drawEventText()
     {
         const int baseY = getHeight() - 4;
         const message_t message = getEventText(baseY);
+        // The valstore ID_SCROLL_TEXT_ITALIC setting slants only the scroll
+        // text: map message strings (ATTR_MSG 0xf0..0xff); other event
+        // popups stay regular.
+        const bool italic = getValStore(ID_SCROLL_TEXT_ITALIC) != 0 && RANGE(m_state.m_currentEvent, MSG0, MSGF);
         const size_t maxLines = sizeof(message.lines) / sizeof(message.lines[0]);
         for (size_t i = 0; i < maxLines; ++i)
         {
@@ -824,7 +831,7 @@ void EngineHW::drawEventText()
                 break;
             const int x = (getWidth() - line.size() * FONT_SIZE * message.scaleX) / 2;
             const int y = message.baseY - FONT_SIZE * message.scaleY + i * 10;
-            m_font.drawText(m_renderer, line.c_str(), SColor::toSColor(message.color), nullptr, x * SCALE, y * SCALE, SCALE * message.scaleX, SCALE * message.scaleY);
+            m_font.drawText(m_renderer, line.c_str(), SColor::toSColor(message.color), nullptr, x * SCALE, y * SCALE, SCALE * message.scaleX, SCALE * message.scaleY, italic);
         }
     }
 }

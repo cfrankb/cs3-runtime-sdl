@@ -47,6 +47,7 @@ bool test_valstore_defaults()
     ok = check("ID_BOMB_FUSE_TICKS", getValStore(ID_BOMB_FUSE_TICKS), 66) && ok;
     ok = check("ID_BOMB_DAMAGE (int16)", static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), -20) && ok;
     ok = check("ID_BOMB_THROW_RANGE", getValStore(ID_BOMB_THROW_RANGE), 4) && ok;
+    ok = check("ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 0) && ok;
     ok = check("unknown id", getValStore(ID_VALSTORE_COUNT), 0) && ok;
     return ok;
 }
@@ -57,6 +58,7 @@ bool test_valstore_load_json()
     const char *json = R"({
         "ID_FREEZE_TIMER": {"value": 42},
         "ID_TRAP_DAMAGE": {"value": -32},
+        "ID_SCROLL_TEXT_ITALIC": {"value": 1},
         "ID_NOT_A_SETTING": {"value": 1},
         "ID_RAGE_TIMER": {"note": "no value field"}
     })";
@@ -68,6 +70,7 @@ bool test_valstore_load_json()
     ok = check("overridden ID_FREEZE_TIMER", getValStore(ID_FREEZE_TIMER), 42) && ok;
     ok = check("overridden ID_TRAP_DAMAGE",
                static_cast<int16_t>(getValStore(ID_TRAP_DAMAGE)), -32) && ok;
+    ok = check("overridden ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 1) && ok;
     // skipped entries keep their defaults
     ok = check("skipped ID_RAGE_TIMER", getValStore(ID_RAGE_TIMER), 150) && ok;
     if (loadValStore("{not json"))
@@ -94,5 +97,6 @@ bool test_valstore_file()
     ok = check("file ID_BOMB_FUSE_TICKS", getValStore(ID_BOMB_FUSE_TICKS), 66) && ok;
     ok = check("file ID_BOMB_DAMAGE (int16)", static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), -20) && ok;
     ok = check("file ID_BOMB_THROW_RANGE", getValStore(ID_BOMB_THROW_RANGE), 4) && ok;
+    ok = check("file ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 0) && ok;
     return ok;
 }

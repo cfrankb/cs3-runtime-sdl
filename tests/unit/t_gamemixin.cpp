@@ -38,6 +38,7 @@
 #include "../../src/tilesdefs.h"
 #include "../../src/animzdata.h"
 #include "../../src/attr.h"
+#include "../../src/valstore.h"
 #include "../../src/chars.h"
 #include "../../src/colormap.h"
 #include "../../src/colormasks.h"
@@ -285,6 +286,15 @@ bool test_gamemixin_primitives()
     if (px(bmp, 4, 4) != YELLOW || px(bmp, 19, 27) != YELLOW ||
         px(bmp, 20, 4) != BLACK || px(bmp, 4, 28) != BLACK)
         return fail("drawFont scale 2x3");
+
+    // italic: every glyph row slants right by row/2 px (row 7 -> +3),
+    // matching the HW renderer's per-row shear
+    bmp.fill(BLACK);
+    rt.sw().drawFont(bmp, 0, 0, "A", WHITE, BLACK, 1, 1, true);
+    if (px(bmp, 0, 0) != WHITE || px(bmp, 7, 0) != WHITE || px(bmp, 8, 0) != BLACK ||
+        px(bmp, 2, 7) != BLACK || px(bmp, 3, 7) != WHITE || px(bmp, 10, 7) != WHITE ||
+        px(bmp, 11, 7) != BLACK)
+        return fail("drawFont italic shear");
 
     // custom glyph (>= CHARS_CUSTOM) reads at +CHARS_CUSTOM_BASE offset
     bmp.fill(BLACK);
@@ -1194,6 +1204,34 @@ bool test_gamemixin_screens()
     rt.sw().drawEventText(eb);
     if (nonBlack(eb, 0, 0, 128, 104) != 0)
         return fail("event text none");
+
+    // scroll-text italic: valstore ID_SCROLL_TEXT_ITALIC slants the
+    // MSG0..MSGF message strings only (fontData is 0xff: solid 8x8 blocks,
+    // CLEAR background leaves the BLACK fill). "A" at MSG0: one line,
+    // scale 1, y = (104-4) - 8 - 8 = 84, x = (128-8)/2 = 60.
+    game.getMap().states().setS(MSG0, "A");
+    rt.event() = MSG0;
+    eb.fill(BLACK);
+    rt.sw().drawEventText(eb);
+    if (px(eb, 60, 84) != DARKGRAY || px(eb, 67, 91) != DARKGRAY || px(eb, 68, 91) != BLACK)
+        return fail("scroll text regular");
+    if (!loadValStore(R"({"ID_SCROLL_TEXT_ITALIC": {"value": 1}})"))
+        return fail("loadValStore italic");
+    eb.fill(BLACK);
+    rt.sw().drawEventText(eb);
+    // row 7 slants +3: the glyph now spans x 63..70 at y 91
+    if (px(eb, 60, 84) != DARKGRAY || px(eb, 62, 91) != BLACK || px(eb, 63, 91) != DARKGRAY ||
+        px(eb, 70, 91) != DARKGRAY || px(eb, 71, 91) != BLACK)
+        return fail("scroll text italic shear");
+    // scope: non-message events stay regular even with the setting on
+    // ("SECRET !" 2x1: row 7 at y 99 starts at x 0 unslanted)
+    rt.event() = EVENT_SECRET;
+    eb.fill(BLACK);
+    rt.sw().drawEventText(eb);
+    if (px(eb, 0, 99) != CYAN)
+        return fail("secret text must not slant");
+    if (!loadValStore(R"({"ID_SCROLL_TEXT_ITALIC": {"value": 0}})"))
+        return fail("loadValStore regular");
     rt.event() = eventBefore2;
 
     game.setMode(gameModeBefore);

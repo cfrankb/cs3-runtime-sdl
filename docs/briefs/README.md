@@ -11,6 +11,9 @@ Consult this directory's entries before re-deriving a process.
   consumers, tests, compliance).
 - [valstore-settings.md](valstore-settings.md) — recording a scattered
   engine constant in `data/valstore.json`.
+- [option-menu-toggle.md](option-menu-toggle.md) — adding a toggleable
+  option to the OPTIONS menu: role/member/item/apply sync points, the
+  Engine-base setter pattern, and the dual HW/SW font-shear rule.
 - [automators.md](automators.md) — automator chains: forward/reverse
   `next`/`back` stepping, trigger model, and the `automator_t`
   serialized-field version-bump ritual.
