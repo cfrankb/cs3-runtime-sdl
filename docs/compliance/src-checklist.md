@@ -36,11 +36,11 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `5a46e2cd69b4b795` — covered by t_engine
+- [x] `src/engine.cpp` `3a4270b59104a398` — covered by t_engine
 - [x] `src/engine.h` `b91bcee5cda7a0ab` — covered by t_engine
 - [ ] `src/engine_hw.cpp` `55cb5b43b4ae6b37` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `8476abdf5fe6ce1d`
-- [x] `src/engine_sw.cpp` `aeb1dc411999e2c5` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `57747b567f46fb8f` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `e4fdb31fe0140527` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`

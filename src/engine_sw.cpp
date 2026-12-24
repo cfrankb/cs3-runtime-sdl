@@ -1466,7 +1466,7 @@ void EngineSW::drawScores(CFrame &bitmap)
 
     for (int i = 0; i < static_cast<int>(MAX_SCORES); ++i)
     {
-        Color color = i & INTERLINES ? LIGHTGRAY : DARKGRAY;
+        Color color = i & INTERLINES ? LIGHTGRAY : DEEPSKYBLUE;
         if (m_recordScore && m_scoreRank == i)
         {
             color = YELLOW;

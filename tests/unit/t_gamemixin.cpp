@@ -1110,7 +1110,7 @@ bool test_gamemixin_screens()
     rt.sw().drawScores(bmp);
     if (px(bmp, 40, 8) != WHITE || px(bmp, 40, 24) != WHITE)
         return fail("scores header");
-    if (px(bmp, 1, 40) != DARKGRAY) // rows 0/1 dark, 2/3 light
+    if (px(bmp, 1, 40) != DEEPSKYBLUE) // rows 0/1 blue, 2/3 light
         return fail("scores row 0 color");
     if (px(bmp, 1, 56) != LIGHTGRAY)
         return fail("scores row 2 color");
@@ -1141,7 +1141,7 @@ bool test_gamemixin_screens()
     rt.recordScore_() = false;
     rt.ticks() = 0;
     rt.sw().drawScores(sb);
-    if (px(sb, 1, 56) != DARKGRAY) // row 0 directly below the rule
+    if (px(sb, 1, 56) != DEEPSKYBLUE) // row 0 directly below the rule
         return fail("scores row pitch (scaleY axis)");
     rt.recordScore_() = true;
     rt.sw().drawScores(sb);

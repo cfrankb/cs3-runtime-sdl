@@ -556,7 +556,7 @@ void Engine::drawScores()
     CGameMixin *mixin = m_gameMixin;
     for (int i = 0; i < static_cast<int>(MAX_SCORES); ++i)
     {
-        Color color = i & INTERLINES ? LIGHTGRAY : DARKGRAY;
+        Color color = i & INTERLINES ? LIGHTGRAY : DEEPSKYBLUE;
         if (mixin->recordScore() && mixin->scoreRank() == i)
         {
             color = YELLOW;

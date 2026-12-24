@@ -590,11 +590,11 @@ bool test_engine_level_summary()
     {
         return false;
     }
-    if (engine.fonts[2 + 4].color != DARKGRAY || engine.fonts[2 + 6].color != LIGHTGRAY)
+    if (engine.fonts[2 + 4].color != DEEPSKYBLUE || engine.fonts[2 + 6].color != LIGHTGRAY)
     {
         LOGE("unranked row colors %d/%d; expecting %d/%d",
              (int)engine.fonts[2 + 4].color, (int)engine.fonts[2 + 6].color,
-             (int)DARKGRAY, (int)LIGHTGRAY);
+             (int)DEEPSKYBLUE, (int)LIGHTGRAY);
         return false;
     }
     if (engine.fonts[20].text != "PLEASE TYPE YOUR NAME AND PRESS ENTER.")

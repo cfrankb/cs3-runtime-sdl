@@ -80,9 +80,11 @@ enum Color : uint32_t
 // truth for every consumer (BitmapFont8x8 column slices on HW, the pixel
 // oracle in t_sdl_smoke); change here, they all follow.
 // The mix ratio scales with saturation: fully saturated hues (menu yellow,
-// lime, red) keep the historical 1/2 tint, desaturated colors (menu blue
-// #5555FF, the gray family) get a gentler step so the top half stays the
-// same hue instead of washing out or jumping in luminance.
+// lime, red) keep the historical 1/2 tint; desaturated colors (the gray
+// family) get a stronger 5/8 step -- a 1/4 step on gray was invisible
+// against black (the Hall of Heroes list read as flat), and the top half
+// still keeps the same hue because lightening toward white never shifts
+// gray. White stays white: no headroom to lighten.
 inline constexpr pixel_t dualColorTop(pixel_t c) noexcept
 {
     const uint32_t r = (c >> 16) & 0xffu;
@@ -92,9 +94,9 @@ inline constexpr pixel_t dualColorTop(pixel_t c) noexcept
     const uint32_t mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
     if (mx == 0)
         return c; // pure black has no headroom to lighten
-    // ratio = 1/4 + 1/4 * (mx - mn) / mx = (2*mx - mn) / (4*mx), in integers
-    const uint32_t num = 2 * mx - mn;
-    const auto lighten = [&](uint32_t v) noexcept { return v + ((255u - v) * num) / (4u * mx); };
+    // ratio = 5/8 - 1/8 * (mx - mn) / mx = (4*mx + mn) / (8*mx), in integers
+    const uint32_t num = 4 * mx + mn;
+    const auto lighten = [&](uint32_t v) noexcept { return v + ((255u - v) * num) / (8u * mx); };
     return (c & ALPHA) | (lighten(r) << 16) | (lighten(g) << 8) | lighten(b);
 }
 
