@@ -48,6 +48,8 @@ bool test_valstore_defaults()
     ok = check("ID_BOMB_DAMAGE (int16)", static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), -20) && ok;
     ok = check("ID_BOMB_THROW_RANGE", getValStore(ID_BOMB_THROW_RANGE), 4) && ok;
     ok = check("ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 0) && ok;
+    ok = check("ID_TITLE_FONT_DUALCOLOR", getValStore(ID_TITLE_FONT_DUALCOLOR), 0) && ok;
+    ok = check("ID_ALL_FONT_DUALCOLOR", getValStore(ID_ALL_FONT_DUALCOLOR), 0) && ok;
     ok = check("unknown id", getValStore(ID_VALSTORE_COUNT), 0) && ok;
     return ok;
 }
@@ -59,6 +61,8 @@ bool test_valstore_load_json()
         "ID_FREEZE_TIMER": {"value": 42},
         "ID_TRAP_DAMAGE": {"value": -32},
         "ID_SCROLL_TEXT_ITALIC": {"value": 1},
+        "ID_TITLE_FONT_DUALCOLOR": {"value": 1},
+        "ID_ALL_FONT_DUALCOLOR": {"value": 1},
         "ID_NOT_A_SETTING": {"value": 1},
         "ID_RAGE_TIMER": {"note": "no value field"}
     })";
@@ -71,6 +75,8 @@ bool test_valstore_load_json()
     ok = check("overridden ID_TRAP_DAMAGE",
                static_cast<int16_t>(getValStore(ID_TRAP_DAMAGE)), -32) && ok;
     ok = check("overridden ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 1) && ok;
+    ok = check("overridden ID_TITLE_FONT_DUALCOLOR", getValStore(ID_TITLE_FONT_DUALCOLOR), 1) && ok;
+    ok = check("overridden ID_ALL_FONT_DUALCOLOR", getValStore(ID_ALL_FONT_DUALCOLOR), 1) && ok;
     // skipped entries keep their defaults
     ok = check("skipped ID_RAGE_TIMER", getValStore(ID_RAGE_TIMER), 150) && ok;
     if (loadValStore("{not json"))
@@ -102,6 +108,20 @@ bool test_valstore_file()
     if (italic != 0 && italic != 1)
     {
         LOGE("file ID_SCROLL_TEXT_ITALIC: got %ld; expecting 0 or 1", italic);
+        ok = false;
+    }
+    // same domain rule for the dual-color title font toggle
+    const long dual = getValStore(ID_TITLE_FONT_DUALCOLOR);
+    if (dual != 0 && dual != 1)
+    {
+        LOGE("file ID_TITLE_FONT_DUALCOLOR: got %ld; expecting 0 or 1", dual);
+        ok = false;
+    }
+    // same domain rule for the all-fonts dual-color toggle
+    const long dualAll = getValStore(ID_ALL_FONT_DUALCOLOR);
+    if (dualAll != 0 && dualAll != 1)
+    {
+        LOGE("file ID_ALL_FONT_DUALCOLOR: got %ld; expecting 0 or 1", dualAll);
         ok = false;
     }
     return ok;

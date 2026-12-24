@@ -25,7 +25,11 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <vector>
 
+#include "../../src/color.h"
+#include "../../src/font8x8.h"
 #include "../../src/game.h"
 #include "../../src/joyaim.h"
 #include "../../src/logger.h"
@@ -288,4 +292,158 @@ bool test_sdl_screenshot()
         return false;
     }
     return true;
+}
+
+bool test_sdl_dualcolor_font()
+{
+    // Pixel oracle for the dual-color main-menu glyphs (valstore
+    // ID_TITLE_FONT_DUALCOLOR): draw a synthetic solid-block font through
+    // drawText(..., dualTop), read the pixels back and check the split
+    // follows DUAL_COLOR_CUT with the top half at dualColorTop(). No window
+    // (brief rule 3 is about windows): software renderer on a bare surface,
+    // deterministic under the dummy drivers. Environment cannot render ->
+    // LOGW + true (brief rule 4).
+    const auto fontPath = std::filesystem::temp_directory_path() / "cs3_t_sdl_smoke_font.bin";
+    {
+        std::ofstream f(fontPath, std::ios::binary);
+        if (!f)
+        {
+            LOGW("cannot write %s; skipping dualcolor oracle", fontPath.string().c_str());
+            return true;
+        }
+        std::vector<uint8_t> solid(128 * 8, 0xff); // every glyph fully on
+        solid[('C' - ' ') * 8 + 3] = 0x00;         // 'C' row 3 punched empty
+                                                   // (glyphSlot is ASCII-offset):
+                                                   // lets the chip bg show through in dual mode
+        f.write(reinterpret_cast<const char *>(solid.data()), static_cast<std::streamsize>(solid.size()));
+    }
+
+    BitmapFont8x8 font;
+    const bool loaded = font.loadRawFont(fontPath.string().c_str());
+    std::filesystem::remove(fontPath);
+    if (!loaded)
+    {
+        LOGW("cannot load the synthetic font; skipping dualcolor oracle");
+        return true;
+    }
+
+    armDummyDrivers();
+    if (!SDL_Init(SDL_INIT_VIDEO))
+    {
+        LOGW("SDL_Init failed; skipping dualcolor oracle: %s", SDL_GetError());
+        return true;
+    }
+    SDL_Surface *target = SDL_CreateSurface(32, 32, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Renderer *r = target ? SDL_CreateSoftwareRenderer(target) : nullptr;
+    if (!r)
+    {
+        LOGW("software renderer unavailable; skipping dualcolor oracle: %s", SDL_GetError());
+        if (target)
+            SDL_DestroySurface(target);
+        return true;
+    }
+    if (!font.buildAtlas(r))
+    {
+        LOGW("buildAtlas failed; skipping dualcolor oracle: %s", SDL_GetError());
+        SDL_DestroyRenderer(r);
+        SDL_DestroySurface(target);
+        return true;
+    }
+
+    // Mid-tone designated color: every lightened channel stays below 255,
+    // so a wrong lighten cannot accidentally match.
+    const pixel_t bottomPx = RGB(0x30, 0x60, 0x90);
+    const pixel_t topPx = dualColorTop(bottomPx);
+    const SDL_Color bottom{static_cast<Uint8>(bottomPx), static_cast<Uint8>(bottomPx >> 8), static_cast<Uint8>(bottomPx >> 16), 255};
+    const SDL_Color top{static_cast<Uint8>(topPx), static_cast<Uint8>(topPx >> 8), static_cast<Uint8>(topPx >> 16), 255};
+
+    const SDL_Color bgRed{255, 0, 0, 255};
+
+    SDL_SetRenderDrawColor(r, 0, 0, 0, 255);
+    SDL_RenderClear(r);
+    // 'A' (slot 33) dual at (0,0), 'B' (slot 34) single at (16,0), 'C'
+    // (slot 0x43) dual with a chip bg at (0,16): the solid glyphs push
+    // every cell pixel through the assertions.
+    font.drawText(r, "A", bottom, nullptr, 0, 0, 1.0f, 1.0f, false, &top);
+    font.drawText(r, "B", bottom, nullptr, 16, 0, 1.0f, 1.0f);
+    font.drawText(r, "C", bottom, &bgRed, 0, 16, 1.0f, 1.0f, false, &top);
+
+    SDL_Surface *out = SDL_RenderReadPixels(r, nullptr);
+    bool ok = true;
+    if (!out)
+    {
+        LOGE("SDL_RenderReadPixels failed: %s", SDL_GetError());
+        ok = false;
+    }
+    else
+    {
+        if (SDL_BITSPERPIXEL(out->format) != 32)
+        {
+            LOGE("readback surface is not 32bpp");
+            ok = false;
+        }
+        else
+        {
+            const SDL_PixelFormatDetails *fmt = SDL_GetPixelFormatDetails(out->format);
+            auto pixelAt = [&](int row, int col, Uint8 *rr, Uint8 *gg, Uint8 *bb, Uint8 *aa) {
+                auto *line = reinterpret_cast<Uint32 *>(static_cast<Uint8 *>(out->pixels) + static_cast<size_t>(row) * out->pitch);
+                SDL_GetRGBA(line[col], fmt, nullptr, rr, gg, bb, aa);
+            };
+            for (int row = 0; row < 8 && ok; ++row)
+            {
+                for (int col = 0; col < 8; ++col)
+                {
+                    Uint8 rr, gg, bb, aa;
+                    pixelAt(row, col, &rr, &gg, &bb, &aa);
+                    const SDL_Color &want = row < DUAL_COLOR_CUT[col] ? top : bottom;
+                    if (rr != want.r || gg != want.g || bb != want.b)
+                    {
+                        LOGE("dual glyph col %d row %d: got (%u,%u,%u); want (%u,%u,%u)", col, row, rr, gg, bb, want.r, want.g, want.b);
+                        ok = false;
+                        break;
+                    }
+                }
+            }
+            // single-color 'B' keeps the whole cell designated (the
+            // flag-off contract), and the canvas outside both glyphs stays
+            // the cleared black
+            if (ok)
+            {
+                Uint8 rr, gg, bb, aa;
+                pixelAt(4, 16, &rr, &gg, &bb, &aa);
+                if (rr != bottom.r || gg != bottom.g || bb != bottom.b)
+                {
+                    LOGE("single glyph col 16 row 4: got (%u,%u,%u); want (%u,%u,%u)", rr, gg, bb, bottom.r, bottom.g, bottom.b);
+                    ok = false;
+                }
+                // dual + bgColor ('C' cell at row 16): the punched row shows
+                // the chip (status-bar strings rely on it under the all
+                // flag); the other rows keep the dual split
+                for (int row = 0; row < 8 && ok; ++row)
+                {
+                    for (int col = 0; col < 8 && ok; ++col)
+                    {
+                        pixelAt(16 + row, col, &rr, &gg, &bb, &aa);
+                        const SDL_Color want = row == 3 ? bgRed : (row < DUAL_COLOR_CUT[col] ? top : bottom);
+                        if (rr != want.r || gg != want.g || bb != want.b)
+                        {
+                            LOGE("dual+bg glyph col %d row %d: got (%u,%u,%u); want (%u,%u,%u)", col, row, rr, gg, bb, want.r, want.g, want.b);
+                            ok = false;
+                        }
+                    }
+                }
+                pixelAt(24, 0, &rr, &gg, &bb, &aa);
+                if (rr != 0 || gg != 0 || bb != 0)
+                {
+                    LOGE("background bled: got (%u,%u,%u); want (0,0,0)", rr, gg, bb);
+                    ok = false;
+                }
+            }
+        }
+        SDL_DestroySurface(out);
+    }
+    SDL_DestroyRenderer(r);
+    SDL_DestroySurface(target);
+    SDL_Quit();
+    return ok;
 }

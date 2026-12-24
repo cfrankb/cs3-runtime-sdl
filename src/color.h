@@ -73,3 +73,33 @@ enum Color : uint32_t
     DARK_BROWN = RGB(101, 67, 33),          // rgb(101, 67, 33)
     DARK_BROWN2 = RGB(86, 43, 0),           // rgb(86, 43, 0)
 };
+
+// Dual-color fonts (valstore ID_TITLE_FONT_DUALCOLOR / ID_ALL_FONT_DUALCOLOR):
+// a glyph splits along a curvy per-column boundary -- the bottom half keeps
+// the designated color, the top half is lightened toward white. One source of
+// truth for every consumer (BitmapFont8x8 column slices on HW, the pixel
+// oracle in t_sdl_smoke); change here, they all follow.
+// The mix ratio scales with saturation: fully saturated hues (menu yellow,
+// lime, red) keep the historical 1/2 tint, desaturated colors (menu blue
+// #5555FF, the gray family) get a gentler step so the top half stays the
+// same hue instead of washing out or jumping in luminance.
+inline constexpr pixel_t dualColorTop(pixel_t c) noexcept
+{
+    const uint32_t r = (c >> 16) & 0xffu;
+    const uint32_t g = (c >> 8) & 0xffu;
+    const uint32_t b = c & 0xffu;
+    const uint32_t mx = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    const uint32_t mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+    if (mx == 0)
+        return c; // pure black has no headroom to lighten
+    // ratio = 1/4 + 1/4 * (mx - mn) / mx = (2*mx - mn) / (4*mx), in integers
+    const uint32_t num = 2 * mx - mn;
+    const auto lighten = [&](uint32_t v) noexcept { return v + ((255u - v) * num) / (4u * mx); };
+    return (c & ALPHA) | (lighten(r) << 16) | (lighten(g) << 8) | lighten(b);
+}
+
+// Glyph column -> first bottom-half row (rows above the cut take
+// dualColorTop). One gentle S-wave per 8-px glyph, identical for every
+// glyph so the curve reads along the line; both halves always keep >= 2
+// rows.
+inline constexpr int DUAL_COLOR_CUT[8] = {3, 2, 2, 3, 5, 6, 6, 5};

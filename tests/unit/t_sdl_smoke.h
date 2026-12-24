@@ -22,3 +22,4 @@ bool test_sdl_window_init();
 bool test_sdl_input_dispatch();
 bool test_sdl_paint();
 bool test_sdl_screenshot();
+bool test_sdl_dualcolor_font();

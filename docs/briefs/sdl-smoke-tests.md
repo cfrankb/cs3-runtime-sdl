@@ -17,7 +17,11 @@ Recipe:
    drivers (`setenv` `SDL_VIDEODRIVER=dummy`, `SDL_AUDIODRIVER=dummy`)
    inside every test, before any SDL call — not once in main.
 3. Build the window through the existing `CRuntime` path (`initSDL` +
-   `createSDLWindow`); never a hand-rolled SDL window.
+   `createSDLWindow`); never a hand-rolled SDL window. Exception for
+   pixel oracles that need no window at all: `test_sdl_dualcolor_font`
+   (2026-12-24) uses `SDL_CreateSoftwareRenderer` on a bare
+   `SDL_CreateSurface` and reads back with `SDL_RenderReadPixels` —
+   deterministic and independent of any render driver.
 4. Skip, don't fail: SDL_Init/createSDLWindow failure → LOGW + `return
    true`, so headless CI without a GPU stays green. Asset loading degrades
    gracefully (since 2026-12-15): `loadRawFont` no longer throws when

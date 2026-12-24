@@ -5,10 +5,10 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-24 |
-| Git HEAD | 018ea23 |
+| Git HEAD | ff43697 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
-| Verified items | 89 / 124 |
+| Verified items | 91 / 124 |
 
 See [README](README.md) for the verification procedure.
 
@@ -30,7 +30,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/bossdata.h` `6f4b3762d48c6284` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
-- [ ] `src/color.h` `21a5fc2b1f8220c6`
+- [x] `src/color.h` `e4542714c65f2cbb` — covered by t_sdl_smoke (test_sdl_dualcolor_font pixel oracle: dualColorTop + DUAL_COLOR_CUT)
 - [x] `src/colormap.cpp` `bf1e9f782fb3eb9c` — covered by t_tables
 - [x] `src/colormap.h` `9d8bb72364fbb2da` — covered by t_tables
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
@@ -38,13 +38,13 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `b84963902f39d659` — covered by t_engine
 - [x] `src/engine.h` `32f342b47275271c` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `66a79d65a49c2788` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.cpp` `978136b1d76498ca` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `19e5a9863c4c2a74`
 - [x] `src/engine_sw.cpp` `643f3c16f2cbe696` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `5e1481a806d0c470` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
-- [ ] `src/font8x8.h` `13e758e74c36fc5f` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
+- [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `80e91b8a9d2d4241` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `54a6bc0fcef8fa3a` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `089f8416562c2184` — covered by t_game_ai
@@ -113,8 +113,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.h` `0073af0fa470993b` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
-- [x] `src/valstore.cpp` `378032c40d1c632e` — covered by t_valstore
-- [x] `src/valstore.h` `8ddebe097f573e73` — covered by t_valstore
+- [x] `src/valstore.cpp` `fe5ad26bf6b47c91` — covered by t_valstore
+- [x] `src/valstore.h` `fd51004c832367d1` — covered by t_valstore
 
 ## src/shared/
 

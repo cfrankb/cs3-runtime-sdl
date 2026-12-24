@@ -89,6 +89,23 @@ namespace EngineHW_Private
             return out;
         };
     }
+
+    // Dual-color gate for HW font draws (valstore ID_ALL_FONT_DUALCOLOR):
+    // non-zero lightens the top half of every BitmapFont8x8 string toward
+    // white (dualColorTop, color.h -- single source of truth). Returns the
+    // drawText dualTop argument: nullptr when the flag is off. Callers that
+    // must stay single-color skip the helper: ATTR_MSG message popups
+    // (drawEventText) and the menu shadow passes. The pointed-to color is
+    // scratch storage rewritten per call; drawText consumes it during the
+    // call and the draw path is single-threaded.
+    const SDL_Color *fontDualTop(const uint32_t color)
+    {
+        if (getValStore(ID_ALL_FONT_DUALCOLOR) == 0)
+            return nullptr;
+        static SDL_Color top{};
+        top = SColor::toSColor(dualColorTop(color));
+        return &top;
+    }
 }
 
 using namespace EngineHW_Private;
@@ -270,6 +287,14 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
     const int scaleY = menu.scaleY();
     const int paddingY = menu.paddingY();
     const int spacingY = scaleY * FONT_SIZE + paddingY;
+    // Dual-color menu items: bottom half keeps the designated color, top
+    // half is lightened; the shadow passes below stay single-color.
+    // ID_TITLE_FONT_DUALCOLOR covers the main menu alone; ID_ALL_FONT_DUALCOLOR
+    // extends the effect to every menu and every other HW font draw (see
+    // fontDualTop). HW-only -- the SW drawMenu stub renders no menu text.
+    const bool dualItems =
+        (menuID == MENUID_MAINMENU && getValStore(ID_TITLE_FONT_DUALCOLOR) != 0) ||
+        getValStore(ID_ALL_FONT_DUALCOLOR) != 0;
     for (size_t i = 0; i < menu.size(); ++i)
     {
         const CMenuItem &item = menu.at(i);
@@ -299,7 +324,7 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
             uint8_t tmp[2];
             tmp[0] = CHARS_TRIGHT;
             tmp[1] = '\0';
-            m_font.drawText(m_renderer, (char *)tmp, SColor::toSColor(MENU_COLOR_CURSOR), nullptr, (bx - 2 * FONT_SIZE * scaleX) * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
+            m_font.drawText(m_renderer, (char *)tmp, SColor::toSColor(MENU_COLOR_CURSOR), nullptr, (bx - 2 * FONT_SIZE * scaleX) * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE, false, fontDualTop(MENU_COLOR_CURSOR));
             // drawFont(bitmap, bx - 2 * FONT_SIZE * scaleX, y, (char *)tmp, RED, CLEAR, scaleX, scaleY);
         }
         if (item.type() == CMenuItem::ITEM_BAR)
@@ -315,7 +340,7 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
                 const Color color = selected && (j == (size_t)item.value()) ? YELLOW : MENU_COLOR_ITEM;
                 const std::string option = item.option(j);
                 //                drawFont(bitmap, x, y, option.c_str(), BLACK, color, scaleX, scaleY);
-                m_font.drawText(m_renderer, option.c_str(), SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
+                m_font.drawText(m_renderer, option.c_str(), SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE, false, fontDualTop(color));
                 x += (FONT_SIZE + 1) * option.size() * scaleX;
             }
             continue;
@@ -334,13 +359,19 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
         // drawFont(bitmap, x, y, text.c_str(), color, CLEAR, scaleX, scaleY);
         m_font.drawText(m_renderer, text.c_str(), SColor::toSColor(0), nullptr, x * SCALE + 4, y * SCALE + 4, scaleX * SCALE, scaleY * SCALE);
         m_font.drawText(m_renderer, text.c_str(), SColor::toSColor(0), nullptr, x * SCALE - 4, y * SCALE - 4, scaleX * SCALE, scaleY * SCALE);
-        m_font.drawText(m_renderer, text.c_str(), SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
+        if (dualItems)
+        {
+            const SDL_Color top = SColor::toSColor(dualColorTop(color));
+            m_font.drawText(m_renderer, text.c_str(), SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE, false, &top);
+        }
+        else
+            m_font.drawText(m_renderer, text.c_str(), SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
     }
 }
 
 void EngineHW::drawFont(const int x, const int y, const char *text, Color color, const int scaleX, const int scaleY, const Color /*bgcolor*/)
 {
-    m_font.drawText(m_renderer, text, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE);
+    m_font.drawText(m_renderer, text, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, scaleX * SCALE, scaleY * SCALE, false, fontDualTop(color));
 }
 
 void EngineHW::drawScreen()
@@ -485,7 +516,7 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
 
     if (!msg.empty())
     {
-        m_font.drawText(m_renderer, msg.data(), SColor::LIGHTGRAY, &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE);
+        m_font.drawText(m_renderer, msg.data(), SColor::LIGHTGRAY, &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(LIGHTGRAY));
     }
     else
     {
@@ -493,15 +524,15 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
         int bx = 0;
         tx = snprintf(tmp, sizeof(tmp), "%.8d ", game.score());
         // drawFont(bitmap, 0, Y_STATUS, tmp, WHITE);
-        m_font.drawText(m_renderer, tmp, SColor::WHITE, &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE);
+        m_font.drawText(m_renderer, tmp, SColor::WHITE, &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(WHITE));
         bx += tx;
         tx = snprintf(tmp, sizeof(tmp), "DIAMONDS %.2d ", std::min(game.goalCount(), 99));
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW);
-        m_font.drawText(m_renderer, tmp, visualcues.diamondShimmer ? SColor::DEEPSKYBLUE : SColor::YELLOW, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE);
+        m_font.drawText(m_renderer, tmp, visualcues.diamondShimmer ? SColor::DEEPSKYBLUE : SColor::YELLOW, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW));
         bx += tx;
         tx = snprintf(tmp, sizeof(tmp), "LIVES %.2d ", game.lives());
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.livesShimmer ? GREEN : PURPLE);
-        m_font.drawText(m_renderer, tmp, visualcues.livesShimmer ? SColor::GREEN : SColor::PURPLE, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE);
+        m_font.drawText(m_renderer, tmp, visualcues.livesShimmer ? SColor::GREEN : SColor::PURPLE, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(visualcues.livesShimmer ? GREEN : PURPLE));
         bx += tx;
 
         /*
@@ -602,7 +633,11 @@ void EngineHW::drawSugarMeter(const int bx)
         SColor::WHITE,
         nullptr,
         x * SCALE,
-        y * SCALE);
+        y * SCALE,
+        1.0f,
+        1.0f,
+        false,
+        fontDualTop(WHITE));
 
     if (updateNow)
     {
@@ -653,7 +688,7 @@ void EngineHW::drawBombMeter(const int bx, const bool shimmer)
     }
     char tmp[8];
     snprintf(tmp, sizeof(tmp), "x%.1d", game.bombs());
-    m_font.drawText(m_renderer, tmp, color, &SColor::BLACK, (x + FONT_SIZE) * SCALE, Y_STATUS * SCALE, SCALE, SCALE);
+    m_font.drawText(m_renderer, tmp, color, &SColor::BLACK, (x + FONT_SIZE) * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(shimmer ? YELLOW : WHITE));
 }
 
 void EngineHW::drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled)
@@ -820,8 +855,10 @@ void EngineHW::drawEventText()
         const message_t message = getEventText(baseY);
         // The valstore ID_SCROLL_TEXT_ITALIC setting slants only the scroll
         // text: map message strings (ATTR_MSG 0xf0..0xff); other event
-        // popups stay regular.
-        const bool italic = getValStore(ID_SCROLL_TEXT_ITALIC) != 0 && RANGE(m_state.m_currentEvent, MSG0, MSGF);
+        // popups stay regular. ID_ALL_FONT_DUALCOLOR excludes the same
+        // ATTR_MSG strings; other event popups take the dual treatment.
+        const bool isMsg = RANGE(m_state.m_currentEvent, MSG0, MSGF);
+        const bool italic = getValStore(ID_SCROLL_TEXT_ITALIC) != 0 && isMsg;
         const size_t maxLines = sizeof(message.lines) / sizeof(message.lines[0]);
         for (size_t i = 0; i < maxLines; ++i)
         {
@@ -830,7 +867,7 @@ void EngineHW::drawEventText()
                 break;
             const int x = (getWidth() - line.size() * FONT_SIZE * message.scaleX) / 2;
             const int y = message.baseY - FONT_SIZE * message.scaleY + i * 10;
-            m_font.drawText(m_renderer, line.c_str(), SColor::toSColor(message.color), nullptr, x * SCALE, y * SCALE, SCALE * message.scaleX, SCALE * message.scaleY, italic);
+            m_font.drawText(m_renderer, line.c_str(), SColor::toSColor(message.color), nullptr, x * SCALE, y * SCALE, SCALE * message.scaleX, SCALE * message.scaleY, italic, isMsg ? nullptr : fontDualTop(message.color));
         }
     }
 }
@@ -853,7 +890,7 @@ void EngineHW::drawTimeout()
         Color color = lowTime && (m_ticks >> 3) & 1 ? ORANGE : YELLOW;
         if (urgent && (m_ticks >> 2) & 1)
             color = RED;
-        m_font.drawText(m_renderer, tmp, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, SCALE * scaleX, SCALE * scaleY);
+        m_font.drawText(m_renderer, tmp, SColor::toSColor(color), nullptr, x * SCALE, y * SCALE, SCALE * scaleX, SCALE * scaleY, false, fontDualTop(color));
     }
 }
 
@@ -1511,7 +1548,8 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
             const float nameW = static_cast<float>(std::strlen(boss.name())) * static_cast<float>(FONT_SIZE);
             const float nx = std::clamp(x, 0.0f, std::max(0.0f, static_cast<float>(draw.sRect.width) - nameW));
             m_font.drawText(m_renderer, boss.name(), SColor::toSColor(boss.data()->color_name),
-                            nullptr, nx * SCALE, (y - static_cast<float>(FONT_SIZE)) * SCALE, SCALE, SCALE);
+                            nullptr, nx * SCALE, (y - static_cast<float>(FONT_SIZE)) * SCALE, SCALE, SCALE, false,
+                            fontDualTop(boss.data()->color_name));
         }
     }
 }

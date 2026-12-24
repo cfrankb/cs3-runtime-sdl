@@ -23,6 +23,7 @@
 #include <iostream>
 #include <filesystem>
 #include "chars.h"
+#include "color.h"
 
 class BitmapFont8x8
 {
@@ -152,17 +153,7 @@ public:
             return;
 
         if (bgColor)
-        {
-            // Save current draw color
-            Uint8 oldR, oldG, oldB, oldA;
-            SDL_GetRenderDrawColor(r, &oldR, &oldG, &oldB, &oldA);
-            SDL_SetRenderDrawColor(r, bgColor->r, bgColor->g, bgColor->b, bgColor->a);
-            SDL_FRect bgRect{x, y, static_cast<float>(FONT_SIZE) * scaleH, static_cast<float>(FONT_SIZE) * scaleV};
-            // SDL_RenderFillRect accepts SDL_FRect* in SDL3
-            SDL_RenderFillRect(r, &bgRect);
-            // Restore old draw color
-            SDL_SetRenderDrawColor(r, oldR, oldG, oldB, oldA);
-        }
+            fillGlyphBg(r, bgColor, x, y, scaleH, scaleV);
 
         int sx = (c % COLS) * FONT_SIZE;
         int sy = (c / COLS) * FONT_SIZE;
@@ -184,8 +175,46 @@ public:
         SDL_RenderTexture(r, m_texture, &src, &dst);
     }
 
-    // Draw string left-to-right
-    void drawText(SDL_Renderer *r, const char *text, const SDL_Color color, const SDL_Color *bgColor, float x, float y, float scaleH = 1.0f, float scaleV = 1.0f, bool italic = false)
+    // Dual-color glyph (valstore ID_TITLE_FONT_DUALCOLOR /
+    // ID_ALL_FONT_DUALCOLOR): column slices above/below the curvy
+    // DUAL_COLOR_CUT boundary -- the top slice is tinted `top`, the bottom
+    // slice keeps `bottom`. One color-mod switch per half; not combined
+    // with italic (dual mode ignores it).
+    void drawCharDual(SDL_Renderer *r, unsigned char c, float x, float y, float scaleH, float scaleV, const SDL_Color &bottom, const SDL_Color &top)
+    {
+        if (!m_texture)
+            return;
+
+        const int sx = (c % COLS) * FONT_SIZE;
+        const int sy = (c / COLS) * FONT_SIZE;
+
+        SDL_SetTextureColorMod(m_texture, top.r, top.g, top.b);
+        for (int col = 0; col < FONT_SIZE; ++col)
+        {
+            const int cut = DUAL_COLOR_CUT[col];
+            if (cut <= 0)
+                continue;
+            SDL_FRect src{(float)(sx + col), (float)sy, 1, (float)cut};
+            SDL_FRect dst{x + col * scaleH, y, scaleH, cut * scaleV};
+            SDL_RenderTexture(r, m_texture, &src, &dst);
+        }
+        SDL_SetTextureColorMod(m_texture, bottom.r, bottom.g, bottom.b);
+        for (int col = 0; col < FONT_SIZE; ++col)
+        {
+            const int cut = DUAL_COLOR_CUT[col];
+            if (cut >= FONT_SIZE)
+                continue;
+            SDL_FRect src{(float)(sx + col), (float)(sy + cut), 1, (float)(FONT_SIZE - cut)};
+            SDL_FRect dst{x + col * scaleH, y + cut * scaleV, scaleH, (FONT_SIZE - cut) * scaleV};
+            SDL_RenderTexture(r, m_texture, &src, &dst);
+        }
+    }
+
+    // Draw string left-to-right. A non-null dualTop switches every glyph to
+    // drawCharDual (bottom half = `color`, top half = *dualTop); italic is
+    // ignored in that mode, bgColor is honored (the chip is painted before
+    // the slices, so status-bar strings keep their backgrounds).
+    void drawText(SDL_Renderer *r, const char *text, const SDL_Color color, const SDL_Color *bgColor, float x, float y, float scaleH = 1.0f, float scaleV = 1.0f, bool italic = false, const SDL_Color *dualTop = nullptr)
     {
         SDL_SetTextureColorMod(m_texture, color.r, color.g, color.b);
         SDL_SetTextureAlphaMod(m_texture, color.a);
@@ -199,7 +228,14 @@ public:
                 cx = x;
                 continue;
             }
-            drawChar(r, static_cast<unsigned char>(glyphSlot(c)), cx, y, scaleH, scaleV, bgColor, italic);
+            if (dualTop)
+            {
+                if (bgColor)
+                    fillGlyphBg(r, bgColor, cx, y, scaleH, scaleV);
+                drawCharDual(r, static_cast<unsigned char>(glyphSlot(c)), cx, y, scaleH, scaleV, color, *dualTop);
+            }
+            else
+                drawChar(r, static_cast<unsigned char>(glyphSlot(c)), cx, y, scaleH, scaleV, bgColor, italic);
             cx += static_cast<float>(FONT_SIZE) * scaleH;
         }
     }
@@ -210,6 +246,21 @@ public:
     }
 
 private:
+    // Opaque chip behind one glyph cell: drawChar's bgColor, also painted by
+    // drawText before drawCharDual so dual strings keep glyph backgrounds.
+    void fillGlyphBg(SDL_Renderer *r, const SDL_Color *bg, float x, float y, float scaleH, float scaleV)
+    {
+        // Save current draw color
+        Uint8 oldR, oldG, oldB, oldA;
+        SDL_GetRenderDrawColor(r, &oldR, &oldG, &oldB, &oldA);
+        SDL_SetRenderDrawColor(r, bg->r, bg->g, bg->b, bg->a);
+        SDL_FRect bgRect{x, y, static_cast<float>(FONT_SIZE) * scaleH, static_cast<float>(FONT_SIZE) * scaleV};
+        // SDL_RenderFillRect accepts SDL_FRect* in SDL3
+        SDL_RenderFillRect(r, &bgRect);
+        // Restore old draw color
+        SDL_SetRenderDrawColor(r, oldR, oldG, oldB, oldA);
+    }
+
     enum
     {
         COLS = 16,
