@@ -91,7 +91,10 @@ bool CFileMem::open(const std::string_view &, const std::string_view &mode)
     else
         m_ptr = 0;
 
-    // TODO: fix that later
+    // NOTE (maintainer ruling 2026-12-23): the buffer is deliberately NOT
+    // cleared for 'w' modes — the divergence is pinned by the IFile contract
+    // ('w' truncates a disk file but does NOT clear CFileMem's buffer;
+    // generic code must not rely on truncation). Do not "fix".
     return m_mode.find('r') != std::string::npos ||
            m_mode.find('w') != std::string::npos ||
            m_mode.find('a') != std::string::npos;

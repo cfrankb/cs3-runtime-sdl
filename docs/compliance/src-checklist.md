@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-23 |
-| Git HEAD | 7073054 |
+| Git HEAD | 9ddb109 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 87 / 124 |
@@ -118,7 +118,7 @@ See [README](README.md) for the verification procedure.
 
 ## src/shared/
 
-- [x] `src/shared/FileMem.cpp` `9ad712b75c7583cd` — covered by t_ifile
+- [x] `src/shared/FileMem.cpp` `4dead6aa52ede6ff` — covered by t_ifile
 - [x] `src/shared/FileMem.h` `2ac961028e923bbc` — covered by t_ifile
 - [x] `src/shared/FileWrap.cpp` `8b18af8e0da232e1` — covered by t_ifile, t_recorder
 - [x] `src/shared/FileWrap.h` `08387513c4671a21` — covered by t_ifile, t_recorder
