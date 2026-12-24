@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-23 |
-| Git HEAD | 1b23fdc |
+| Git HEAD | c6bf988 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 87 / 124 |
@@ -18,7 +18,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/actor.h` `9e58209d32c84039` — covered by t_actor
 - [x] `src/ai_path.cpp` `b11846ca8bf242bb` — covered by t_ai_path, t_actor
 - [x] `src/ai_path.h` `cea50ecaea62c5da` — covered by t_ai_path, t_actor
-- [x] `src/animator.cpp` `cef6076b5983dce4` — covered by t_animator
+- [x] `src/animator.cpp` `530f5bb79c56dda7` — covered by t_animator
 - [x] `src/animator.h` `f54e7cab488027bb` — covered by t_animator
 - [ ] `src/animzdata.h` `69dd22ca3d973aad` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [x] `src/assetman.cpp` `a60420c955498fe9` — covered by t_assetman
@@ -45,7 +45,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [ ] `src/font8x8.h` `826a3c648846fd5a` — header-only table, deferred (Tier 6 note 2026-12-15; `loadRawFont` degrades to `false` without `data/bitfont.bin` — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `e9828cf1173c2a52` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.cpp` `0757174e2033f050` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `54a6bc0fcef8fa3a` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `089f8416562c2184` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
@@ -125,15 +125,15 @@ See [README](README.md) for the verification procedure.
 - [x] `src/shared/Frame.cpp` `4f34d3072e9b89b9` — covered by t_frame, t_frameset
 - [x] `src/shared/Frame.h` `5c37498760966603` — covered by t_frame, t_frameset
 - [x] `src/shared/FrameSet.cpp` `d6aa64a05d2706d6` — covered by t_frameset
-- [x] `src/shared/FrameSet.h` `a8f8a79cbc917e70` — covered by t_frameset
+- [x] `src/shared/FrameSet.h` `388f53a557ac3a9c` — covered by t_frameset
 - [x] `src/shared/IFile.h` `ffac8b69a6de4d72` — covered by t_ifile
-- [x] `src/shared/ISerial.h` `87bd32141eb53be8` — covered by t_ifile
 - [x] `src/shared/PngMagic.cpp` `8c644ec38f8f4962` — covered by t_pngmagic
 - [x] `src/shared/PngMagic.h` `8c9b54494f7128b9` — covered by t_pngmagic
 - [x] `src/shared/dot.h` `7c2b6c1c22085889` — covered by t_frame (Dot POD; CDotArray deleted 2026-11-18)
 - [x] `src/shared/helper.cpp` `17d69de5871db8d5` — covered by t_helper, t_runtime, t_map*
 - [x] `src/shared/helper.h` `c8c7b6c9c26b49c9` — covered by t_runtime, t_map*
 - [ ] `src/shared/logger.h` `675db989f5a0c1a1`
+- [x] `src/shared/serialize.h` `96ce7e995c8e7c25` — covered by t_ifile (test_ifile_vector round-trip; relocated from ISerial.h 2026-12-23)
 - [x] `src/shared/ss_limits.h` `003e636bb933f61f` — covered by t_frame, t_frameset
 
 ## src/shared/implementers/

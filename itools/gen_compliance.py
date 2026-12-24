@@ -57,7 +57,7 @@ COVERED = {
     "src/shared/Frame": "t_frameset",
     "src/shared/helper": "t_runtime, t_map*",
     "src/shared/IFile": "t_ifile",
-    "src/shared/ISerial": "t_ifile",
+    "src/shared/serialize": "t_ifile",
     "src/shared/PngMagic": "t_pngmagic",
 }
 

@@ -24,7 +24,7 @@
 #include "../../src/shared/FileWrap.h"
 #include "../../src/shared/FileMem.h"
 #include "../../src/shared/IFile.h"
-#include "../../src/shared/ISerial.h"
+#include "../../src/shared/serialize.h"
 #include "../../src/game_auto.h"
 #include "../../src/shared/helper.h"
 #include "../../src/logger.h"

@@ -27,13 +27,15 @@
 // Stringify an object's name for log context, e.g. OBJECT_NAME(spawns) -> "spawns"
 #define OBJECT_NAME(__O__) #__O__
 
-class ISerial
-{
-public:
-    virtual ~ISerial() {};
-    virtual bool read(IFile &file) = 0;
-    virtual bool write(IFile &file) = 0;
-};
+// The former ISerial base class was removed per maintainer ruling
+// 2026-12-23 (audit ISerial.h, both Mediums): one implementer
+// (CFrameSet), zero uses of the base type anywhere in the runtime or
+// the external editor, and a write() constness incompatible with the
+// writeVector element contract. The helpers below are the only
+// serialization contract: element types provide bool read(IFile&) /
+// bool write(IFile&) const directly (spawn_t, automator_t).
+// They were relocated here from ISerial.h the same day (the file name
+// no longer matched its content); ISerial.h no longer exists.
 
 /**
  * @brief Serialize a std::vector<T> to an IFile stream.

@@ -26,7 +26,7 @@
 #include "shared/IFile.h"
 #include "logger.h"
 #include "game.h"
-#include "shared/ISerial.h"
+#include "shared/serialize.h"
 
 #define _U(_v) static_cast<uint32_t>(_v)
 

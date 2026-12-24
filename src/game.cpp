@@ -50,7 +50,7 @@
 #include "tilesdefs.h"
 #include "layerdata.h"
 #include "animator.h"
-#include "shared/ISerial.h"
+#include "shared/serialize.h"
 #include "valstore.h"
 
 namespace GamePrivate

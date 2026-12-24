@@ -24,13 +24,15 @@
 #include <cstdint>
 #include <vector>
 #include <memory>
-#include "ISerial.h"
 #include "ss_limits.h"
 
 class CFrame;
 class IFile;
 
-class CFrameSet : public ISerial
+// ISerial base removed 2026-12-23 (maintainer ruling; zero base-type
+// uses repo-wide and in the external editor — helpers relocated to
+// serialize.h, see the note there).
+class CFrameSet
 {
 public:
     CFrameSet();
@@ -73,8 +75,8 @@ public:
     void toSubset(CFrameSet &dest, int start, int end = -1);
 
     bool write(IFile &file, const Format format);
-    bool write(IFile &file) override;
-    bool read(IFile &file) override;
+    bool write(IFile &file);
+    bool read(IFile &file);
 
     void set(const int i, CFrame *frame);
     void reserve(int n);
