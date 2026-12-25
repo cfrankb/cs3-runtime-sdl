@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-24 |
-| Git HEAD | 2cc6239 |
+| Git HEAD | b139539 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 124 |
@@ -47,7 +47,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `80e91b8a9d2d4241` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `54a6bc0fcef8fa3a` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `089f8416562c2184` — covered by t_game_ai
+- [x] `src/game_ai.cpp` `b9f154769f814aa2` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `d67bce2b0dad3395` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)

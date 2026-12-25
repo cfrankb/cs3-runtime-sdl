@@ -436,21 +436,19 @@ content in data/levels.mapz map 32 (maintainer; read-only byte scan
 confirmed, CI mapzutil authoritative).
 
 ## 30. `egg-wake-tell-plan.md`
-- blob `54c8950e3340` @ HEAD `2cc6239` (2026-12-24 snapshot)
-Planned, not implemented. M2 row #1 egg half (user-s digest): ruling
-2026-12-24 — no hatch telegraph VFX; instead the existing
-TELEGRAPH_YELLOW Stellar-Blade tell on the egg tile at the wake
-edge, 6 ticks (1/4 s at TICK_RATE 24), once per egg (the
-leave-and-return re-arm clause is moot: the wake edge consumes the
-wait attr, so the block cannot re-enter; maintainer confirmed "once
-at wake edge" after the unreachability analysis). One call site in
-`game_ai.cpp`'s wake block + file-local `EGG_WAKE_TELL_TICKS`; zero
-renderer diff, no serialized state, no ENGINE_VERSION. Pins
-specified against the `t_game_ai::testIdleAttr` harness (far / wake /
-no-repeat / egg-only-control) + mutation check. Row #1's monster
-aggro-tell half remains unruled.
-- **Action:** maintainer go-ahead to implement (ruling received
-  2026-12-24; "do not write code yet").
+- blob `7fc62680903f` @ HEAD `b139539` (2026-12-24 blob recompute at
+  the archive path; pre-archive snapshot `54c8950e3340` @ `2cc6239`)
+ARCHIVED 2026-12-24, now at archive/egg-wake-tell-plan.md — landed
+per maintainer ruling (M2 row #1 egg half): TELEGRAPH_YELLOW
+Stellar-Blade tell on the egg tile at the wake edge, 6 ticks (1/4 s),
+once per egg (re-arm clause moot — the wake edge consumes the wait
+attr). One call site in `game_ai.cpp`'s wake block + file-local
+`EGG_WAKE_TELL_TICKS`; zero renderer diff, no serialized state, no
+ENGINE_VERSION. Pins in `t_game_ai::testEggWakeTell` (far / wake /
+no-repeat / egg-only-control), mutation-checked (duration 6→5 red,
+call deleted red). Build clean, ctest 155/155, `t_trace` goldens
+neutral, compliance regen post-test. Row #1's monster aggro-tell
+half remains unruled.
 
 ## Decision queue (everything blocked on maintainer)
 

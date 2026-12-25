@@ -211,6 +211,14 @@ telegraph VFX; instead the existing TELEGRAPH_YELLOW Stellar-Blade
 tell on the egg tile at the wake edge, 1/4 s (6 ticks), once per egg
 (re-arm clause proven moot — the wake edge consumes the wait attr;
 maintainer confirmed "once at wake edge"). Plan:
-`docs/plans/egg-wake-tell-plan.md` (README §30). Implementation
-awaiting go-ahead ("do not write code yet"). Row #1's monster
-aggro-tell half remains unruled.
+`docs/plans/archive/egg-wake-tell-plan.md` (README §30).
+
+2026-12-24 (shipped): egg half implemented per plan — one call site
+in `game_ai.cpp`'s wake block (`scheduleTell` YELLOW tile glow +
+file-local `EGG_WAKE_TELL_TICKS = 6`) and `t_game_ai::testEggWakeTell`
+pins (far / wake / no-repeat / egg-only-control), mutation-checked
+(duration 6→5 red, call deleted red, restored). Zero renderer diff,
+no serialized state, no ENGINE_VERSION. Build clean, ctest 155/155,
+`t_trace` goldens neutral; compliance regen (game_ai.cpp hash bumped
+post-test). Plan archived (README §30). Row #1's monster aggro-tell
+half remains unruled.

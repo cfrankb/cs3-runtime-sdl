@@ -73,6 +73,10 @@ namespace
     constexpr int PATROL_RADIUS = 6;
     constexpr int PATROL_LEG_TICKS = 10;
 
+    // mirrors EGG_WAKE_TELL_TICKS in game_ai.cpp; the egg wake scenario
+    // fails if it drifts (same pattern as BARREL_TTL)
+    constexpr int EGG_WAKE_TELL_TICKS = 6;
+
     CGame *g_game = nullptr;
 
     uint16_t tileOf(const uint8_t type, const uint8_t minSpeed = 0, const uint16_t aiMustBeClear = 0)
@@ -166,6 +170,78 @@ namespace
         if (monster.pos() == Pos{5, 5})
         {
             LOGE("idle: monster never woke up");
+            return false;
+        }
+        return true;
+    }
+
+    bool testEggWakeTell()
+    {
+        // Egg wake signal (maintainer ruling 2026-12-24): the existing
+        // YELLOW Stellar-Blade tell on the egg tile at the wake edge, 1/4 s,
+        // once per egg. Monsters get no tell (the aggro tell is unruled).
+        resetWorld();
+        spawn(tileOf(TYPE_EGG), TYPE_EGG, 5, 5, AIM_UP);
+        CMap &map = CGame::getMap();
+        map.setAttr(5, 5, ATTR_IDLE_MIN + 1); // wake up when player within 2
+
+        // far: player parked at the far corner -- no attr loss, no tell
+        g_game->manageMonsters(TICKS_ALL);
+        if (map.getAttr(5, 5) != ATTR_IDLE_MIN + 1)
+        {
+            LOGE("egg wake: attr cleared while player far away");
+            return false;
+        }
+        if (!g_game->pendingFx().empty())
+        {
+            LOGE("egg wake: tell fired while player far away");
+            return false;
+        }
+
+        // wake: player crosses the radius -- exactly one YELLOW tell on the
+        // egg tile (the growl/puff land on the same tick)
+        g_game->player().move(5, 7);
+        g_game->manageMonsters(TICKS_ALL);
+        if (map.getAttr(5, 5) != 0)
+        {
+            LOGE("egg wake: attr not cleared with player in range");
+            return false;
+        }
+        if (g_game->pendingFx().size() != 1)
+        {
+            LOGE("egg wake: %zu pending entries on the wake tick, want 1",
+                 g_game->pendingFx().size());
+            return false;
+        }
+        const CGame::pendingFx_t &tell = g_game->pendingFx()[0];
+        if (tell.glowColor != TELEGRAPH_YELLOW || tell.tileX != 5 || tell.tileY != 5 ||
+            tell.ticks != EGG_WAKE_TELL_TICKS)
+        {
+            LOGE("egg wake: tell color %d tile (%d,%d) ticks %d; want YELLOW (5,5) %d",
+                 static_cast<int>(tell.glowColor), tell.tileX, tell.tileY, tell.ticks,
+                 EGG_WAKE_TELL_TICKS);
+            return false;
+        }
+
+        // no repeat: attr consumed, the wake edge cannot re-enter (one call
+        // advances one crack frame of eight, so the egg is still an egg)
+        g_game->manageMonsters(TICKS_ALL);
+        if (g_game->pendingFx().size() != 1)
+        {
+            LOGE("egg wake: %zu pending entries after the repeat tick, want 1",
+                 g_game->pendingFx().size());
+            return false;
+        }
+
+        // egg-only control: a monster wake at the same radius carries no tell
+        resetWorld();
+        spawn(tileOf(TYPE_MONSTER), TYPE_MONSTER, 5, 5, AIM_UP);
+        map.setAttr(5, 5, ATTR_IDLE_MIN + 1);
+        g_game->player().move(5, 7);
+        g_game->manageMonsters(TICKS_ALL);
+        if (!g_game->pendingFx().empty())
+        {
+            LOGE("egg wake control: monster wake scheduled a tell");
             return false;
         }
         return true;
@@ -3364,6 +3440,7 @@ bool test_game_ai()
         const char *name;
     } scenarios[] = {
         {testIdleAttr, "idle attr"},
+        {testEggWakeTell, "egg wake tell"},
         {testSpeedGating, "speed gating"},
         {testMonsterContact, "monster contact"},
         {testDrone, "drone"},

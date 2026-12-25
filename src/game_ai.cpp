@@ -63,6 +63,10 @@ namespace GamePrivate
 
 using namespace GamePrivate;
 
+// Egg wake signal duration: 1/4 s at TICK_RATE 24 -- maintainer
+// ruling 2026-12-24 (M2 #1, egg half). Not a valstore: ruling-fixed.
+constexpr int EGG_WAKE_TELL_TICKS = 6;
+
 // Species voice table (docs/plans/combat-cues-implementation-plan.md A2):
 // confirmed maintainer picks only; a tile with no entry stays silent, so
 // rows join independently as picks are confirmed. Linear scan is fine at
@@ -779,7 +783,14 @@ void CGame::manageMonsters(const uint32_t ticks)
                 // toot the boss alarm (maintainer ruling 2026-12-07).
                 m_map.setAttr(pos.x, pos.y, 0);
                 if (actor.tileID() == TILES_EGG_WHOLE)
+                {
                     playSound(SOUND_MONSTER_WAKE);
+                    // Egg wake signal (maintainer ruling 2026-12-24): 1/4 s
+                    // yellow tell on the egg tile as the player crosses the
+                    // wake radius; once per egg -- this attr clear is the
+                    // only edge.
+                    scheduleTell(pos.x, pos.y, EGG_WAKE_TELL_TICKS, TELEGRAPH_YELLOW, -1);
+                }
                 else
                     playSound(SOUND_MONSTER_WAKE2);
                 spawnFx(FX_WAKE_PUFF, pos.x, pos.y);
