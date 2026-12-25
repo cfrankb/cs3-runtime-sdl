@@ -168,7 +168,7 @@ constexpr const TileDef tileDefs[] = {
     // 47 TILES_SCROLL
     {.flags=0x2000, .type=TYPE_PICKUP, .score=27, .health=0, .speed=0, .ai=0, .hidden=false, .basename="scroll.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 48 TILES_SHIELD
-    {.flags=0x6000, .type=TYPE_PICKUP, .score=37, .health=0, .speed=0, .ai=0, .hidden=false, .basename="shield.obl", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x6000, .type=TYPE_PICKUP, .score=37, .health=0, .speed=0, .ai=0, .hidden=false, .basename="shields.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 49 TILES_POTION1
     {.flags=0x2000, .type=TYPE_PICKUP, .score=44, .health=0, .speed=0, .ai=0, .hidden=false, .basename="potion1.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 4a TILES_POTION2
@@ -182,9 +182,9 @@ constexpr const TileDef tileDefs[] = {
     // 4e TILES_CHERRY
     {.flags=0x1000, .type=TYPE_PICKUP, .score=32, .health=0, .speed=0, .ai=0, .hidden=false, .basename="cherry.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 4f TILES_FLOWERS
-    {.flags=0x2000, .type=TYPE_PICKUP, .score=45, .health=4, .speed=0, .ai=0, .hidden=false, .basename="flowers.obl", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x800, .type=TYPE_PICKUP, .score=45, .health=4, .speed=0, .ai=0, .hidden=false, .basename="flowers.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 50 TILES_FLOWERS_2
-    {.flags=0x2000, .type=TYPE_PICKUP, .score=35, .health=4, .speed=0, .ai=0, .hidden=false, .basename="flowers.obl", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x800, .type=TYPE_PICKUP, .score=35, .health=4, .speed=0, .ai=0, .hidden=false, .basename="flowers.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 51 TILES_DOOR03
     {.flags=0x00, .type=TYPE_DOOR, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="door03.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 52 TILES_KEY03
@@ -214,7 +214,7 @@ constexpr const TileDef tileDefs[] = {
     // 5e TILES_ORB
     {.flags=0x2000, .type=TYPE_PICKUP, .score=67, .health=10, .speed=0, .ai=0, .hidden=false, .basename="orb.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 5f TILES_BOMB
-    {.flags=0x2000, .type=TYPE_PICKUP, .score=66, .health=0, .speed=0, .ai=0, .hidden=false, .basename="bomb.png", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x2000, .type=TYPE_BOMB, .score=66, .health=0, .speed=0, .ai=0, .hidden=false, .basename="bomb.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 60 TILES_SKELETON
     {.flags=0x00, .type=TYPE_MONSTER, .score=0, .health=-20, .speed=4, .ai=3, .hidden=false, .basename="skeletondn.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 61 TILES_BABYDRAGON
@@ -248,13 +248,13 @@ constexpr const TileDef tileDefs[] = {
     // 6f TILES_YIGA
     {.flags=0x00, .type=TYPE_MONSTER, .score=0, .health=-6, .speed=4, .ai=3, .hidden=false, .basename="yiga.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 70 TILES_GHOST
-    {.flags=0x00, .type=TYPE_GHOST, .score=0, .health=-9, .speed=6, .ai=0, .hidden=false, .basename="ghost.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=7},
+    {.flags=0x00, .type=TYPE_GHOST, .score=0, .health=-9, .speed=6, .ai=0, .hidden=false, .basename="ghost.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=12},
     // 71 TILES_WHTEWORM
     {.flags=0x8000, .type=TYPE_DRONE, .score=0, .health=-5, .speed=4, .ai=0, .hidden=false, .basename="whteworm.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 72 TILES_ETURTLE
     {.flags=0x8000, .type=TYPE_DRONE, .score=0, .health=-8, .speed=4, .ai=0, .hidden=false, .basename="eturtle.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 73 TILES_ZOMBIE
-    {.flags=0x00, .type=TYPE_MONSTERV3, .score=0, .health=-9, .speed=6, .ai=AI_PATROL, .hidden=false, .basename="zombie.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=7},
+    {.flags=0x00, .type=TYPE_MONSTERV3, .score=0, .health=-9, .speed=6, .ai=0, .hidden=false, .basename="zombie.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=7},
     // 74 TILES_DOORS_LEAF
     {.flags=0x8000, .type=TYPE_BACKGROUND, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="doors_leaf.zip", .bullet=0, .rate=0, .path=0, .range=0},
     // 75 TILES_ICECUBE

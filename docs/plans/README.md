@@ -450,6 +450,44 @@ call deleted red). Build clean, ctest 155/155, `t_trace` goldens
 neutral, compliance regen post-test. Row #1's monster aggro-tell
 half remains unruled.
 
+## 31. `new_powerup.md`
+- blob `5d04fd96b5a8` @ HEAD `609d9ea` (2026-12-25 snapshot; hash
+  refreshed after the Q2 revision (reward-card system) + gap-section
+  sync were recorded)
+RULED 2026-12-24; Q2 REVISED 2026-12-25 (reward-card trading) —
+design-only elaboration of the draft power-up/currency brief (currency
+candidates, tiered %-heal, mob HP, bonuses, perk trading, VFX/UI asset
+hunt). Nothing implemented; no code written, per the brief.
+- All seven questions ruled by the maintainer 2026-12-24 and recorded
+  in-file ("questions & rulings"): Q1 wallet + per-category tallies
+  (diamonds/fruit excluded); Q2 map-report shop — revised 2026-12-25:
+  reward-card system (tier-gated hand dealt between maps in the
+  post-reveal slot, pick one or wait, gradation unlocks better/dearer
+  perks; no new mode/tile/mcxz dep; follow-ups Q8 wait-semantics + Q9
+  gating metric pending); Q3 %-heal keyed to
+  TILES ids via an engine-side id→tier table (supersedes the flag-bit
+  option A); Q4 defer mob HP to ruling 15, death-poof tiers only; Q5 all
+  four bonus ideas mini-planned; Q6 free-first assets; Q7 max-HP-up split
+  into its own plan.
+- Grounded in `src/` 2026-12-24: currency tiles exist (flowers 0x4f/0x50,
+  chest 0x35, diamond 0x5c, orb 0x5e, fruit `FLAG_FRUIT` ×7); healing is
+  flat `TileDef.health` (int8_t cap 127 — no % mechanic); mobs one-hit
+  (`burnTile`/`blastRadius` kill branches); mushroom/boat/shield/bomb
+  bonuses exist; max-HP-up, currency counters and shop/perk trading do
+  not (zero shop hits in `src/`). Diamond + fruit flagged
+  load-bearing (closure logic / sugar rush) — excluded from the wallet.
+- Mob-HP section adopts traps-ini v11 ruling 15 wholesale (#27) — no
+  duplication; only the currency payout on death is new here.
+- Asset hunt recorded in-file 2026-12-24 (CC0/PD + free itch packs,
+  paid Gridwright/CraftPix links + licence terms); local-first per
+  `docs/briefs/vfx_sources.md`; ingestion ritual per
+  `docs/ASSET_LICENSES.md` (crusher precedent).
+- "Changes from draft" table appended 2026-12-24 — the draft was never
+  committed, so that table is the only baseline for the delta.
+- **Action:** Q8/Q9 rulings (Q2-revision follow-ups); phase go-ahead
+  (phases 1–5); draft the four bonus mini-plans (Q5) + the max-HP-up
+  plan (Q7).
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
@@ -493,6 +531,13 @@ half remains unruled.
     R8-R18 landed 2026-12-21 (rounds 2-4)~~ — all phases landed
     2026-12-21 (engine 1-5 verified; Phase 6 content in levels.mapz
     map 32); file moved to `docs/plans/archive/`.
+15. ~~New-power-up rulings Q1–Q7~~ ruled 2026-12-24 (wallet + tallies;
+    %-heal keyed to TILES ids; defer to ruling 15 + poof tiers; all four
+    bonuses mini-planned; free-first assets; max-HP-up own plan); Q2
+    revised 2026-12-25 → reward-card system (tier-gated hand, pick one
+    or wait; gradation) — follow-ups Q8 (wait semantics) + Q9 (gating
+    metric) pending; remaining gate for #31: Q8/Q9 rulings + phase
+    go-ahead + mini-plan drafts.
 
 ## Immediate archive candidates (no pending mandatory work)
 

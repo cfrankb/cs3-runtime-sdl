@@ -350,7 +350,7 @@ void CGame::throwBomb(const JoyAim dir)
     // born at the thrower's cell: bombFlight slides it to land
     m_monsters.emplace_back(m_player.pos(), TYPE_BOMB, dir);
     CActor &bomb = m_monsters.back();
-    bomb.setTileID(TILES_BOMB); // render identity travels with the actor (P0)
+    bomb.setTileID(TILES_BOMB);                   // render identity travels with the actor (P0)
     bomb.setTTL(getValStore(ID_BOMB_FUSE_TICKS)); // flight clock: bombFlight re-arms it at touchdown
     updateMonsterGrid(bomb, static_cast<int>(m_monsters.size()) - 1);
     // placeholder throw cue (R13 pattern): SOUND_SHOOT3 has zero play sites
@@ -2245,6 +2245,11 @@ bool CGame::isFruit(const uint8_t tileID)
     return getTileDef(tileID).flags & FLAG_FRUIT;
 }
 
+bool CGame::isFlower(const uint8_t tileID)
+{
+    return getTileDef(tileID).flags & FLAG_FLOWER;
+}
+
 /**
  * @brief is this tile a treasure
  *
@@ -2315,6 +2320,7 @@ MapReport CGame::generateMapReport(CMap &map)
     }
     report.bonuses = 0;
     report.fruits = 0;
+    report.flowers = 0;
     report.secrets = secrets.size();
     for (const auto [tile, count] : tiles)
     {
@@ -2325,6 +2331,8 @@ MapReport CGame::generateMapReport(CMap &map)
             report.fruits += count;
         if (isBonusItem(tile))
             report.bonuses += count;
+        if (isFlower(tile))
+            report.flowers += count;
     }
     return report;
 }

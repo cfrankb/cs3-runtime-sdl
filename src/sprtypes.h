@@ -45,6 +45,8 @@ enum TileFlag:uint16_t
     FLAG_RAGE                 = 0x08,
     FLAG_ANTIPOISON           = 0x10,
     FLAG_POISON               = 0x20,
+    FLAG_SCROLL               = 0x400,
+    FLAG_FLOWER               = 0x800,
     FLAG_FRUIT                = 0x1000,
     FLAG_TREASURE             = 0x2000,
     FLAG_ONE_TIME             = 0x4000,

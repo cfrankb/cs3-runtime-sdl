@@ -47,6 +47,7 @@ struct MapReport
     int fruits;
     int bonuses;
     int secrets;
+    int flowers;
 };
 
 struct bulletData_t
@@ -214,11 +215,11 @@ public:
         // locks a destination into tileX/tileY and re-arms ticks for the
         // red/yellow flashing silhouette window, then jumps on that expiry.
         // Saved like any other pending entry.
-        int16_t tileX;    // -1 = no target tile (boss bullet muzzle tell)
+        int16_t tileX; // -1 = no target tile (boss bullet muzzle tell)
         int16_t tileY;
         int16_t ticks;
-        uint8_t glowColor = TELEGRAPH_NONE;  // combat-cues B3: caster charge glow
-        int16_t glowCaster = -1;             // boss-list index while glowing; -1 = tile tell
+        uint8_t glowColor = TELEGRAPH_NONE; // combat-cues B3: caster charge glow
+        int16_t glowCaster = -1;            // boss-list index while glowing; -1 = tile tell
     };
     static constexpr int16_t TELEPORT_TELL = -2;
     void scheduleFx(const int effectID, const int tileX, const int tileY, const int ticks,
@@ -287,6 +288,7 @@ public:
     static bool countWithinBudget(uint32_t count, long remainingBytes, uint32_t minRecordBytes);
     bool isMonsterType(const uint8_t typeID) const;
     static bool isFruit(const uint8_t tileID);
+    static bool isFlower(const uint8_t tileID);
     static bool isBonusItem(const uint8_t tileID);
     static bool isBulletType(const uint8_t typeID);
     static bool isMoveableType(const uint8_t typeID);
@@ -342,8 +344,8 @@ private:
     }
     std::vector<uint32_t> m_bossLungeDue;
     std::vector<std::pair<uint8_t, int16_t>>
-        m_secretHints; // secret hint cooldowns (attr, ticks); not saved
-    uint32_t m_fxTick = 0;                // free-running fx clock (poison aura); not saved
+        m_secretHints;     // secret hint cooldowns (attr, ticks); not saved
+    uint32_t m_fxTick = 0; // free-running fx clock (poison aura); not saved
     CActor m_player;
     CMapArch *m_mapArch = nullptr;
     std::shared_ptr<ISound> m_sound;

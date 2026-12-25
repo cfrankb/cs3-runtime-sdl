@@ -240,6 +240,8 @@ static const std::unordered_map<uint16_t, std::string> g_flagsNames = {
     _S(FLAG_RAGE),
     _S(FLAG_ANTIPOISON),
     _S(FLAG_POISON),
+    _S(FLAG_SCROLL),
+    _S(FLAG_FLOWER),
     _S(FLAG_FRUIT),
     _S(FLAG_TREASURE),
     _S(FLAG_ONE_TIME),
