@@ -549,6 +549,9 @@ protected:
     bool m_summarySkipped = false;
     int m_summaryLastStep = -1;
     bool m_summaryJingled = false;
+    // title screen: set once the main menu has been displayed; retires the
+    // "PRESS SPACE TO START" prompt for good (ruling 2026-12-24)
+    bool m_titleMenuShown = false;
     static int summarySteps10(int value);
     int summaryTimeStep() const;
     int summaryTimeSteps() const;

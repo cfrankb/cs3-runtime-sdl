@@ -54,8 +54,11 @@ Sync points:
     path is single-threaded.
   - `EngineHW::drawFont` takes a `dualMode` tri-state (-1 = follow the
     all flag, 0/1 = override): the title scroller in `src/engine.cpp`
-    passes `ID_TITLE_SCROLL_DUALCOLOR` straight through; every other
-    caller keeps the default. The SW override ignores it.
+    passes `ID_TITLE_SCROLL_DUALCOLOR` straight through; the title
+    screen's blinking "PRESS SPACE TO START" prompt passes 0 (forced
+    single-color white + BLACK drop shadow, maintainer ruling
+    2026-12-24); every other caller keeps the default. The SW
+    override ignores it.
   - `drawEventText`: `ID_EVENT_TEXT_DUALCOLOR` gates event popups on its
     own (forced); `isMsg` (RANGE MSG0..MSGF, the ATTR_MSG strings)
     always stays single-color.

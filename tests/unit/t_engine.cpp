@@ -58,6 +58,7 @@ public:
         Color color;
         int scaleX;
         int scaleY;
+        int dual; // dualMode argument as passed (-1 = follow valstore flag)
     };
     struct RectCall
     {
@@ -94,9 +95,9 @@ public:
     void drawFont(const int x, const int y, const char *text,
                   const Color color = WHITE, const int scaleX = 1,
                   const int scaleY = 1, const Color /*bgcolor*/ = BLACK,
-                  const int /*dualMode: mock records single-color draws*/ = -1) override
+                  const int dualMode = -1) override
     {
-        fonts.push_back({x, y, text, color, scaleX, scaleY});
+        fonts.push_back({x, y, text, color, scaleX, scaleY, dualMode});
     }
     int drawTitlePix(int) override
     {
@@ -970,10 +971,55 @@ bool test_engine_screens()
     game->setLevel(savedLevel);
     game->setLives(savedLives);
 
-    // title screen: main menu active gates faze + menu draw
+    // title screen: the start prompt shows while the main menu has never
+    // been displayed; once the menu has been shown the prompt is retired
+    // for good (maintainer ruling 2026-12-24)
     CMenu *mainMenu = menus.get(MENUID_MAINMENU);
-    menus.setActive(MENUID_MAINMENU, true);
     engine.resize(600, 400); // width * 2 > 800 shifts the menu down
+    menus.setActive(MENUID_MAINMENU, false);
+
+    // menu never shown, blink ON: "PRESS SPACE TO START" leads the font list --
+    // BLACK drop shadow (+2/+2) then WHITE, single-color (dual 0), 1x2,
+    // x-centered, 32px above the scroller (ruling 2026-12-24)
+    menus.setActive(MENUID_MAINMENU, false);
+    engine.setTicks(8);
+    engine.clearCalls();
+    engine.drawTitleScreen("SCROLL");
+    if (engine.fazes != 0 || engine.menuDraws != 0 || engine.fonts.size() != 4)
+    {
+        LOGE("inactive title screen still drew menu");
+        return false;
+    }
+    if (!engine.expectFont(0, "PRESS SPACE TO START", BLACK, "prompt shadow") ||
+        engine.fonts[0].scaleX != 1 || engine.fonts[0].scaleY != 2 ||
+        !engine.expectFont(1, "PRESS SPACE TO START", WHITE, "start prompt") ||
+        engine.fonts[1].dual != 0 || engine.fonts[1].scaleX != 1 ||
+        engine.fonts[1].scaleY != 2 ||
+        engine.fonts[1].x != (600 - 20 * 8) / 2 ||
+        engine.fonts[1].y != 400 - 8 * 2 - 32 ||
+        engine.fonts[0].x != engine.fonts[1].x + 2 ||
+        engine.fonts[0].y != engine.fonts[1].y + 2 ||
+        !engine.expectFont(2, "SCROLL", BLACK, "scroll shadow") ||
+        engine.fonts[3].color != MENU_COLOR_ITEM_SELECTED ||
+        engine.fonts[2].y != engine.fonts[3].y + 2)
+    {
+        return false;
+    }
+
+    // menu never shown, blink OFF: prompt hidden, scroller layout unchanged
+    engine.setTicks(0);
+    engine.clearCalls();
+    engine.drawTitleScreen("SCROLL");
+    if (engine.fonts.size() != 2)
+    {
+        LOGE("blink-off title screen drew %zu fonts; expecting 2",
+             engine.fonts.size());
+        return false;
+    }
+
+    // main menu displayed: faze + menu draw + scroller only; this arms the
+    // retire latch
+    menus.setActive(MENUID_MAINMENU, true);
     engine.clearCalls();
     engine.drawTitleScreen("SCROLL");
     if (engine.titlePixCalls != 1 || engine.fazes != 1 || engine.fazeStr != 128 ||
@@ -991,12 +1037,16 @@ bool test_engine_screens()
         return false;
     }
 
+    // menu closed again after being displayed, blink phase ON: the prompt
+    // must stay retired
     menus.setActive(MENUID_MAINMENU, false);
+    engine.setTicks(8);
     engine.clearCalls();
     engine.drawTitleScreen("SCROLL");
     if (engine.fazes != 0 || engine.menuDraws != 0 || engine.fonts.size() != 2)
     {
-        LOGE("inactive title screen still drew menu");
+        LOGE("retired start prompt reappeared after menu display (%zu fonts)",
+             engine.fonts.size());
         return false;
     }
     return true;

@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-24 |
-| Git HEAD | ff43697 |
+| Git HEAD | 2cc6239 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 124 |
@@ -36,8 +36,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `3a4270b59104a398` — covered by t_engine
-- [x] `src/engine.h` `b91bcee5cda7a0ab` — covered by t_engine
+- [x] `src/engine.cpp` `1cc784a8844f4ce2` — covered by t_engine
+- [x] `src/engine.h` `45892572be338077` — covered by t_engine
 - [ ] `src/engine_hw.cpp` `55cb5b43b4ae6b37` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `8476abdf5fe6ce1d`
 - [x] `src/engine_sw.cpp` `57747b567f46fb8f` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
@@ -105,7 +105,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/strhelper.cpp` `742d1a46a9649a36` — covered by t_strhelper
 - [x] `src/strhelper.h` `0d78453b625ad414` — covered by t_strhelper
 - [ ] `src/summary.h` `1ffe8d997dfe07f3`
-- [ ] `src/theme.h` `291a4603c0b163d7`
+- [ ] `src/theme.h` `d3d4eb96d015a41d`
 - [x] `src/tilesdata.cpp` `6da61cc63267b22b` — covered by t_tables
 - [x] `src/tilesdata.h` `8028d705bf4df5bb` — covered by t_tables
 - [ ] `src/tilesdebug.cpp` `73d051515015d0ba` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)

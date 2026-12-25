@@ -1072,6 +1072,7 @@ void Engine::drawTitleScreen(const char *scroll)
     // const int baseY = 2 * offsetY + titleHeigth;
     if (m_menus->isMenuActive(MENUID_MAINMENU))
     {
+        m_titleMenuShown = true; // arms the start-prompt retire latch
         fazeScreen(128);
         CMenu &menu = *m_menus->get(MENUID_MAINMENU);
         int menuBaseY = 100 - 8;
@@ -1080,6 +1081,20 @@ void Engine::drawTitleScreen(const char *scroll)
             menuBaseY += 32;
         }
         drawMenu(menu, -1, menuBaseY);
+    }
+    else if (!m_titleMenuShown && ((m_ticks >> 3) & 1))
+    {
+        // "PRESS SPACE TO START" (maintainer ruling 2026-12-24, feedback
+        // digest M1): blinks at the level-summary cadence; hidden while the
+        // main menu is open, and retired for good once the menu has been
+        // displayed at all (Space / left click / START opens it). White
+        // with the scroller's +2/+2 BLACK drop-shadow pass, single-color
+        // (dual 0); 32px above the title scroller.
+        const char t[] = "PRESS SPACE TO START";
+        const int x = (getWidth() - static_cast<int>(strlen(t)) * FONT_SIZE) / 2;
+        const int y = getHeight() - FONT_SIZE * 2 - 32;
+        drawFont(x + 2, y + 2, t, BLACK, 1, 2, BLACK, 0);
+        drawFont(x, y, t, WHITE, 1, 2, BLACK, 0);
     }
     // Title scroller (bottom of the title screen): dual-color is its own
     // valstore toggle -- ID_TITLE_SCROLL_DUALCOLOR 0 = single color even

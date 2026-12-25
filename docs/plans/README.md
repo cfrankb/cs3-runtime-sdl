@@ -435,6 +435,23 @@ landed: engine 1-5 implemented + verified (151/151 ctest), Phase 6
 content in data/levels.mapz map 32 (maintainer; read-only byte scan
 confirmed, CI mapzutil authoritative).
 
+## 30. `egg-wake-tell-plan.md`
+- blob `54c8950e3340` @ HEAD `2cc6239` (2026-12-24 snapshot)
+Planned, not implemented. M2 row #1 egg half (user-s digest): ruling
+2026-12-24 — no hatch telegraph VFX; instead the existing
+TELEGRAPH_YELLOW Stellar-Blade tell on the egg tile at the wake
+edge, 6 ticks (1/4 s at TICK_RATE 24), once per egg (the
+leave-and-return re-arm clause is moot: the wake edge consumes the
+wait attr, so the block cannot re-enter; maintainer confirmed "once
+at wake edge" after the unreachability analysis). One call site in
+`game_ai.cpp`'s wake block + file-local `EGG_WAKE_TELL_TICKS`; zero
+renderer diff, no serialized state, no ENGINE_VERSION. Pins
+specified against the `t_game_ai::testIdleAttr` harness (far / wake /
+no-repeat / egg-only-control) + mutation check. Row #1's monster
+aggro-tell half remains unruled.
+- **Action:** maintainer go-ahead to implement (ruling received
+  2026-12-24; "do not write code yet").
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
