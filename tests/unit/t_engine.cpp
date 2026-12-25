@@ -1065,6 +1065,7 @@ bool test_engine_boss_draw_plan()
     d.mirror = AIM_LEFT;
     d.moving.base = 0;
     d.moving.lenght = 1;
+    d.death.lenght = 1; // keeps setState(Death/Corpse) from bouncing to Hidden
     d.hitbox = hitbox_t{4, 2, 2, 2, 0}; // main doubles as draw anchor
     d.show_details = true;
     d.hpbar_off_x = 3;
@@ -1149,6 +1150,27 @@ bool test_engine_boss_draw_plan()
         return false;
     }
     d.show_details = true;
+
+    // dead boss (Death/Corpse): the sprite still draws, but the name and
+    // hp gauge must disappear (beholder boss bug). idle.lenght goes to 1
+    // only for the block: the zero-length idle seq is what pins every aim
+    // on frame 0 for the walkbox pins below (setState would otherwise
+    // bounce the restore to Hidden).
+    d.idle.lenght = 1;
+    for (const CBoss::BossState dead : {CBoss::BossState::Death, CBoss::BossState::Corpse})
+    {
+        boss.setState(dead);
+        const auto deadPlan = TestEngine::planBossDraw(boss, 16, 32, 5, 10, 40, 30);
+        if (!deadPlan.visible || deadPlan.hpVisible)
+        {
+            LOGE("boss plan state %d: sprite %d hp %d; expecting 1 0",
+                 dead, deadPlan.visible, deadPlan.hpVisible);
+            d.idle.lenght = 0;
+            return false;
+        }
+    }
+    boss.setState(CBoss::BossState::Patrol);
+    d.idle.lenght = 0;
 
     // top-edge pin (boss-healthbar-top-pin plan): boss at the window top
     // used to cull the gauge; now the block floors under the score line

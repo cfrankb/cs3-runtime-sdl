@@ -158,8 +158,11 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
     plan.visible = betweenRect(plan.bRect, plan.sRect);
     // the details block (bar + name) rides the sprite: an off-screen boss
     // keeps its gauge hidden (the top-pin above used to leave a floating
-    // bar for bosses that walked out of the camera window)
+    // bar for bosses that walked out of the camera window), and a dead
+    // boss (Death/Corpse) shows no name/hp at all
     plan.hpVisible = boss.data()->show_details && plan.visible &&
+                     boss.state() != CBoss::BossState::Death &&
+                     boss.state() != CBoss::BossState::Corpse &&
                      betweenRect(plan.hRect, plan.sRect);
     // draw_walkbox debug overlay (bosses.ini): the CBoss::canMove probe box
     // in the same 8px boss-grid space as bRect; mirrors canMove's mode
