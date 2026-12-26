@@ -87,6 +87,7 @@ public:
         MODE_CHUTE,
         MODE_TEST,
         MODE_SPLASH,
+        MODE_YOU_WIN,
     };
 
     enum : uint32_t
@@ -149,7 +150,7 @@ public:
     void addKey(const uint8_t c);
     int goalCount() const;
     static CMap &getMap();
-    void nextLevel();
+    bool nextLevel();
     void restartLevel();
     void restartGame();
     void setMode(const GameMode mode);

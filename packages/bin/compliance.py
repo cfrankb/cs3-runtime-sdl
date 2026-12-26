@@ -46,6 +46,7 @@ with open("data/game.cfg") as sfile:
 music_used = config["musics"] + [
     config["config"]["theme"],
     config["config"]["gameover_theme"],
+    config["config"]["victory_theme"],
 ]
 
 

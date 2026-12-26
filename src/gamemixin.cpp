@@ -136,6 +136,8 @@ void CGameMixin::mainLoop()
         [[fallthrough]];
     case CGame::MODE_GAMEOVER:
         [[fallthrough]];
+    case CGame::MODE_YOU_WIN:
+        [[fallthrough]];
     case CGame::MODE_CHUTE:
         [[fallthrough]];
     case CGame::MODE_TIMEOUT:
@@ -143,7 +145,7 @@ void CGameMixin::mainLoop()
         {
             return;
         }
-        if (game.mode() == CGame::MODE_GAMEOVER)
+        if (game.mode() == CGame::MODE_GAMEOVER || game.mode() == CGame::MODE_YOU_WIN)
         {
             if (!m_hiscoreEnabled)
             {
@@ -538,6 +540,10 @@ void CGameMixin::runPendingSwitch()
     {
     case PENDING_CHUTE:
         nextLevel();
+        // victory on the final level already took over the mode; do not
+        // override it with the chute banner
+        if (m_game->mode() == CGame::MODE_YOU_WIN)
+            break;
         m_game->setMode(CGame::MODE_CHUTE);
         startCountdown(1 * COUNTDOWN_INTRO);
         break;
@@ -561,8 +567,17 @@ void CGameMixin::nextLevel()
     m_game->clearEvents();
     stopRecorder();
     m_healthRef = 0;
-    m_game->nextLevel();
+    const bool won = m_game->nextLevel();
     sanityTest();
+    if (won)
+    {
+        // final level cleared: victory banner, then the Hall of Heroes via
+        // the mainLoop countdown group. No level to load or play.
+        m_game->setMode(CGame::MODE_YOU_WIN);
+        changeMoodMusic(CGame::MODE_YOU_WIN);
+        startCountdown(COUNTDOWN_INTRO);
+        return;
+    }
     beginLevelIntro(CGame::MODE_LEVEL_INTRO);
     openMusicForLevel(m_game->level());
 }

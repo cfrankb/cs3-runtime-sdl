@@ -963,6 +963,18 @@ bool test_engine_screens()
         return false;
     }
 
+    // victory banner: 3x headline, hint line skipped like game-over
+    // (docs/plans/you_win.md)
+    game->setMode(CGame::MODE_YOU_WIN);
+    engine.clearCalls();
+    engine.drawLevelIntro();
+    if (!engine.expectFont(0, "YOU WIN", YELLOW, "youwin") ||
+        engine.fonts.size() != 1 || engine.fonts[0].scaleX != 3)
+    {
+        game->setMode(savedMode);
+        return false;
+    }
+
     game->setMode(CGame::MODE_TIMEOUT);
     engine.clearCalls();
     engine.drawLevelIntro();

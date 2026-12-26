@@ -34,6 +34,10 @@ Consult this directory's entries before re-deriving a process.
   the HW/SW mirror rule, the `drawPanel()` surface trap, the font
   bgColor chip trap, coordinate conventions, blink cadences, and the
   golden refresh sites.
+- [victory-screen.md](victory-screen.md) — terminal banner modes (YOU WIN
+  recipe): trigger contract, both-backend banner mirror, mainLoop terminal
+  branch, paint dispatch, theme config key, and the test pins (including
+  the `hiscores-cs3.dat` cwd trap).
 
 More briefs to be added as recurring tasks show up.
 

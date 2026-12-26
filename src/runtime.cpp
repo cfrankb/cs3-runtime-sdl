@@ -189,6 +189,7 @@ void CRuntime::paint()
     case CGame::MODE_LEVEL_INTRO:
     case CGame::MODE_RESTART:
     case CGame::MODE_GAMEOVER:
+    case CGame::MODE_YOU_WIN:
     case CGame::MODE_TIMEOUT:
     case CGame::MODE_CHUTE:
         m_mutex.lock();
@@ -1748,9 +1749,9 @@ void CRuntime::updateScroller()
 void CRuntime::setupTitleScreen()
 {
     m_game->resetStatsUponDeath();
-    size_t len = scrollerBufSize();
-    memset(m_scroll, ' ', len);
-    m_scroll[len] = 0;
+    // allocate/refresh the credits buffer: hosts that never resized (or
+    // never ran init()) reach the title with m_scroll still null
+    resizeScroller();
     m_scrollPtr = 0;
     clearJoyStates();
     clearKeyStates();
@@ -2930,6 +2931,10 @@ void CRuntime::changeMoodMusic(CGame::GameMode mode)
     if (mode == CGame::MODE_GAMEOVER)
     {
         openMusic(m_config["gameover_theme"]);
+    }
+    else if (mode == CGame::MODE_YOU_WIN)
+    {
+        openMusic(m_config["victory_theme"]);
     }
     else if (mode == CGame::MODE_RESTART)
     {

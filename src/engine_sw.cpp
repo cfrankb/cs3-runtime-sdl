@@ -1395,6 +1395,9 @@ void EngineSW::drawLevelIntro(CFrame &bitmap)
     case CGame::MODE_GAMEOVER:
         strncpy(t, "GAME OVER", sizeof(t));
         break;
+    case CGame::MODE_YOU_WIN:
+        strncpy(t, "YOU WIN", sizeof(t));
+        break;
     case CGame::MODE_TIMEOUT:
         strncpy(t, "OUT OF TIME", sizeof(t));
         break;
@@ -1405,9 +1408,9 @@ void EngineSW::drawLevelIntro(CFrame &bitmap)
         t[0] = '\0';
     };
 
-    // Headline banners (level intro, timeout, game over) scale up to 3x when
-    // the string fits; restart/chute banners stay at 2x. Mirrors Engine::drawLevelIntro.
-    const bool headline = mode == CGame::MODE_LEVEL_INTRO || mode == CGame::MODE_TIMEOUT || mode == CGame::MODE_GAMEOVER;
+    // Headline banners (level intro, timeout, game over, victory) scale up to
+    // 3x when the string fits; restart/chute banners stay at 2x. Mirrors Engine::drawLevelIntro.
+    const bool headline = mode == CGame::MODE_LEVEL_INTRO || mode == CGame::MODE_TIMEOUT || mode == CGame::MODE_GAMEOVER || mode == CGame::MODE_YOU_WIN;
     const int scale = headline && static_cast<int>(strlen(t) * FONT_SIZE * 3) <= getWidth() ? 3 : 2;
     const int x = (getWidth() - static_cast<int>(strlen(t)) * scale * FONT_SIZE) / 2;
     const int y = (getHeight() - FONT_SIZE * scale) / 2;
@@ -1421,7 +1424,7 @@ void EngineSW::drawLevelIntro(CFrame &bitmap)
         drawFont(bitmap, x, y + (scale + 1) * FONT_SIZE, t, WHITE);
     }
 
-    if (mode != CGame::MODE_GAMEOVER && getWidth() >= MIN_WIDTH_FULL)
+    if (mode != CGame::MODE_GAMEOVER && mode != CGame::MODE_YOU_WIN && getWidth() >= MIN_WIDTH_FULL)
     {
         const char *hint = m_game->getHintText();
         const int x = (getWidth() - strlen(hint) * FONT_SIZE) / 2;

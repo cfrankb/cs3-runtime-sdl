@@ -1024,10 +1024,24 @@ namespace
         begin(0, false);
         game->nextLevel();
         expect(1, "no state");
-        // 5. wrap preserved at the last index
+        // 5. final index, no target: victory -- the level stays put so
+        //    rankUserScore() records the final level played
+        //    (docs/plans/you_win.md)
         begin(2, false);
-        game->nextLevel();
-        expect(0, "wrap");
+        if (!game->nextLevel())
+        {
+            LOGE("next-level uuid (victory): nextLevel() returned false at the final index");
+            ok = false;
+        }
+        expect(2, "victory keeps final level");
+        // 5b. mid-archive: no victory, sequential advance
+        begin(1, false);
+        if (game->nextLevel())
+        {
+            LOGE("next-level uuid (no victory): nextLevel() returned true mid-archive");
+            ok = false;
+        }
+        expect(2, "sequential, no victory");
         // 6a. chute: CHUTE_LEVEL_UUID wins over NEXT_LEVEL_UUID (D1)
         begin(0, true);
         map.states().setS(CHUTE_LEVEL_UUID, "uuid-b");

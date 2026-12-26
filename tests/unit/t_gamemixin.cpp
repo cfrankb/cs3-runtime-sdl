@@ -33,6 +33,7 @@
 #include "../../src/shared/FrameSet.h"
 #include "../../src/shared/FileMem.h"
 #include "../../src/map.h"
+#include "../../src/maparch.h"
 #include "../../src/animator.h"
 #include "../../src/tilesdata.h"
 #include "../../src/tilesdefs.h"
@@ -67,6 +68,7 @@ public:
     using CRuntime::getEventText;
     using CRuntime::manageTimer;
     using CRuntime::moveCamera;
+    using CRuntime::nextLevel;
     using CRuntime::rankUserScore;
     using CRuntime::INVALID;
     using CRuntime::MAX_SCORES;
@@ -166,6 +168,7 @@ public:
     int &healthBar_() { return m_healthBar; }
     bool &recordScore_() { return m_recordScore; }
     bool &hiscoreEnabled_() { return m_hiscoreEnabled; }
+    bool &scoresLoaded_() { return m_scoresLoaded; }
     int &scoreRank_() { return m_scoreRank; }
     uint8_t &keyState_(int k) { return m_keyStates[k]; }
     uint8_t &keyRepeter_(int k) { return m_keyRepeters[k]; }
@@ -1307,6 +1310,7 @@ bool test_gamemixin_screens()
         {CGame::MODE_RESTART, 2, 24},       // "LIVES LEFT 02"
         {CGame::MODE_RESTART, 1, 40},       // "LAST LIFE !"
         {CGame::MODE_GAMEOVER, 1, 80},      // "GAME OVER"
+        {CGame::MODE_YOU_WIN, 1, 80},       // "YOU WIN"
         {CGame::MODE_TIMEOUT, 1, 40},       // "OUT OF TIME"
         {CGame::MODE_CHUTE, 1, 0},          // "DROP TO LEVEL 01"
     };
@@ -2314,6 +2318,83 @@ bool test_gamemixin_event_reset()
     rt.event() = eventBefore;
     rt.eventCountdown_() = countdownBefore;
     rt.countdown_() = introBefore;
+    game.setMode(modeBefore);
+    return ok;
+}
+
+// --- docs/plans/you_win.md: victory flow -------------------------------------
+// Clearing the final level (no uuid target) must keep m_level on the final
+// index (rankUserScore() records the level actually played), raise the
+// MODE_YOU_WIN banner behind a countdown, then route to the Hall of Heroes
+// (MODE_HISCORES) with a qualifying score; with hi-scores disabled the same
+// expiry must land back on the title screen via restartGame().
+// scoresLoaded_ is pre-set so the expiry leg never loadScores()es the repo's
+// real hiscores-cs3.dat (suites run with cwd = source root).
+bool test_gamemixin_you_win()
+{
+    CGame &game = *CGame::getGame();
+    const CGame::GameMode modeBefore = game.mode();
+    const int levelBefore = game.level();
+    bool ok = true;
+
+    CMapArch arch;
+    for (int i = 0; i < 3; ++i)
+        arch.add(std::make_unique<CMap>(12, 12));
+    game.setMapArch(&arch);
+    CMap &map = game.getMap();
+    map.states().clear(); // no uuid targets, no timeout bonus
+    game.stats().set(S_CHUTE, 0);
+    game.setLevel(2); // final index of the 3-map archive
+
+    // leg 1: qualifying score -> Hall of Heroes records the final level
+    {
+        TestRuntime rt;
+        installFixture(rt);
+        rt.clearScores();
+        rt.scoresLoaded_() = true; // skip loadScores() (see header comment)
+        rt.enableHiScore();
+        const int scoreBefore = game.score();
+        rt.nextLevel();
+        if (game.mode() != CGame::MODE_YOU_WIN)
+            ok = fail("you win: banner mode not set");
+        else if (game.level() != 2)
+            ok = fail("you win: level wrapped off the final index");
+        else if (game.score() < scoreBefore + 500)
+            ok = fail("you win: level bonus not banked");
+        else if (rt.countdown_() <= 0)
+            ok = fail("you win: no intro countdown");
+        // drain the banner countdown; the widened game-over branch routes
+        // to the Hall of Heroes. inputPlayerName() never completes headless,
+        // so the flow parks at HISCORES -- exactly where the plan puts it.
+        for (int i = 0; i < 200 && game.mode() == CGame::MODE_YOU_WIN; ++i)
+            rt.mainLoop();
+        if (game.mode() != CGame::MODE_HISCORES)
+            ok = fail("you win: Hall of Heroes not reached");
+        else if (rt.scoreRank_() == TestRuntime::INVALID)
+            ok = fail("you win: score did not qualify");
+        else if (rt.scoreAt(rt.scoreRank_()).level != 3)
+            ok = fail("you win: recorded level != final level played");
+    }
+
+    // leg 2: hi-scores disabled -> countdown expiry returns to the title
+    game.setLevel(2);
+    {
+        TestRuntime rt;
+        installFixture(rt);
+        rt.nextLevel();
+        if (game.mode() != CGame::MODE_YOU_WIN)
+            ok = fail("you win (no hi-scores): banner mode not set");
+        for (int i = 0; i < 200 && game.mode() != CGame::MODE_TITLE; ++i)
+            rt.mainLoop();
+        if (game.mode() != CGame::MODE_TITLE)
+            ok = fail("you win (no hi-scores): no return to title");
+    }
+
+    // restore shared singleton state for later suites
+    map.states().clear();
+    game.stats().set(S_CHUTE, 0);
+    game.setMapArch(nullptr);
+    game.setLevel(levelBefore);
     game.setMode(modeBefore);
     return ok;
 }

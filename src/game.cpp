@@ -751,7 +751,7 @@ int CGame::levelIndexForUUID(const std::string &uuid) const
 }
 
 /**
- * @brief Increase Level by 1. Wraps back to 0.
+ * @brief Increase Level by 1; returns true on victory.
  *
  * Next-level modifier (docs/plans/next_level_modifier.md): when the current
  * map designates a target -- NEXT_LEVEL_UUID on a normal exit,
@@ -759,8 +759,12 @@ int CGame::levelIndexForUUID(const std::string &uuid) const
  * loadLevel() clears it) -- that uuid resolves the level instead; an
  * unknown/invalid uuid keeps the sequential order (D1: the two keys never
  * cross over).
+ *
+ * Victory (docs/plans/you_win.md): clearing the final level with no target
+ * uuid does not wrap -- m_level stays on the final level (so rankUserScore()
+ * records the level actually played) and the function returns true.
  */
-void CGame::nextLevel()
+bool CGame::nextLevel()
 {
     addPoints(getValStore(ID_LEVEL_BONUS) + m_health);
     addPoints(m_map.states().getU(TIMEOUT) * 2);
@@ -777,8 +781,9 @@ void CGame::nextLevel()
     }
     else
     {
-        m_level = 0;
+        return true; // final level cleared: victory, no wrap
     }
+    return false;
 }
 
 /**
