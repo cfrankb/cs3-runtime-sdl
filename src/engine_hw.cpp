@@ -540,16 +540,35 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
         int bx = 0;
         // HUD_COLOR_* tokens (theme.h, plan F12): one palette source for
         // the status row, mirrored by EngineSW::drawGameStatus.
+        // P3 pickup pops (docs/plans/professional-ui-ux-plan.md §6):
+        // the one-frame shimmer edges arm a countdown (sugarFx idiom:
+        // set on the edge frame, decay on updateNow frames); the GAIN
+        // color holds while the pop is live. Display-only, never
+        // serialized (visualStates_t siblings -- BUG-H12 untouched).
+        constexpr int POP_FX = 6;
+        const bool updateNow = ((m_ticks >> 1) & 1);
+        if (visualcues.diamondShimmer)
+            m_visualStates.diamondPop = POP_FX;
+        else if (updateNow && m_visualStates.diamondPop)
+            --m_visualStates.diamondPop;
+        if (visualcues.livesShimmer)
+            m_visualStates.livesPop = POP_FX;
+        else if (updateNow && m_visualStates.livesPop)
+            --m_visualStates.livesPop;
+        if (visualcues.bombShimmer)
+            m_visualStates.bombPop = POP_FX;
+        else if (updateNow && m_visualStates.bombPop)
+            --m_visualStates.bombPop;
         tx = snprintf(tmp, sizeof(tmp), "%.8d ", game.score());
         // drawFont(bitmap, 0, Y_STATUS, tmp, WHITE);
         m_font.drawText(m_renderer, tmp, SColor::toSColor(HUD_COLOR_SCORE), &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(HUD_COLOR_SCORE));
         bx += tx;
-        const Color diamonds = visualcues.diamondShimmer ? HUD_COLOR_DIAMONDS_GAIN : HUD_COLOR_DIAMONDS;
+        const Color diamonds = (visualcues.diamondShimmer || m_visualStates.diamondPop) ? HUD_COLOR_DIAMONDS_GAIN : HUD_COLOR_DIAMONDS;
         tx = snprintf(tmp, sizeof(tmp), "DIAMONDS %.2d ", std::min(game.goalCount(), 99));
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW);
         m_font.drawText(m_renderer, tmp, SColor::toSColor(diamonds), &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(diamonds));
         bx += tx;
-        const Color lives = visualcues.livesShimmer ? HUD_COLOR_LIVES_GAIN : HUD_COLOR_LIVES;
+        const Color lives = (visualcues.livesShimmer || m_visualStates.livesPop) ? HUD_COLOR_LIVES_GAIN : HUD_COLOR_LIVES;
         tx = snprintf(tmp, sizeof(tmp), "LIVES %.2d ", game.lives());
         // LIVES stays PURPLE: warm family with the RED HP bar (vital-stat pair).
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.livesShimmer ? GREEN : PURPLE);
@@ -583,7 +602,7 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
         if (getWidth() >= MIN_WIDTH_FULL)
         {
             drawSugarMeter(bx);
-            drawBombMeter(bx, visualcues.bombShimmer);
+            drawBombMeter(bx, visualcues.bombShimmer || m_visualStates.bombPop);
         }
     }
 }

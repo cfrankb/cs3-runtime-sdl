@@ -38,3 +38,10 @@ these. The rules that cost a full recon session to establish:
    (DARKSLATEGREY), prompt text LIGHTGRAY, footer GRAY. 8px grid
    discipline: margins and offsets in multiples of 8 where the layout
    allows.
+7. **Pop countdown (P3-A).** Shimmer gain edges are one frame; a scale
+   pop would collide with the fixed-width status packing, so pops hold
+   the GAIN color instead: `POP_FX = 6` armed on the edge frame,
+   decayed on `updateNow` frames (`(m_ticks >> 1) & 1`, sugarFx
+   idiom). Trap: `visualStates_t` exists **twice** — `Engine::`
+   (`engine.h`) and the `CGameMixin` mirror (`gamemixin.h`) that SW
+   aliases; new display-only fields go in both.

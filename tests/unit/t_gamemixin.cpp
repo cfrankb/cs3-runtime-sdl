@@ -1053,6 +1053,47 @@ bool test_gamemixin_screen()
         return fail("bomb meter not bright on gain");
     game.stats().set(S_BOMB, 0);
 
+    // P3 pickup pops (docs/plans/professional-ui-ux-plan.md §6): the
+    // one-frame shimmer edges arm a countdown (sugarFx idiom) that holds
+    // the GAIN color, decays on updateNow frames and releases the base
+    // palette at zero.
+    rt.visual_().diamondPop = 0;
+    rt.visual_().livesPop = 0;
+    rt.visual_().bombPop = 0;
+    rt.ticks() = 0; // updateNow = ((0 >> 1) & 1) == false: set frame, no decay
+    sbmp.fill(BLACK);
+    rt.sw().drawGameStatus(sbmp, cues); // diamondShimmer + livesShimmer arm
+    if (!rt.visual_().diamondPop || !rt.visual_().livesPop)
+        return fail("pickup pop not armed on gain edge");
+    if (rt.visual_().bombPop)
+        return fail("bomb pop armed without edge");
+    if (px(sbmp, 72, 2) != DEEPSKYBLUE || px(sbmp, 168, 2) != GREEN)
+        return fail("pickup pop not holding GAIN color");
+    rt.visual_().diamondPop = 1;
+    rt.visual_().livesPop = 0;
+    rt.ticks() = 2; // updateNow = ((2 >> 1) & 1) == true: decay frame
+    sbmp.fill(BLACK);
+    rt.sw().drawGameStatus(sbmp, {}); // empty cues: pure decay + release
+    if (rt.visual_().diamondPop)
+        return fail("pickup pop did not decay to expiry");
+    if (px(sbmp, 72, 2) != YELLOW || px(sbmp, 168, 2) != PURPLE)
+        return fail("pickup pop did not release the base palette");
+    // bomb pop reaches the meter through the wide-status call site
+    // (bx = score 9 + "DIAMONDS %.2d " 12 + "LIVES %.2d " 9 = 30 chars;
+    // icon x = 30 * 8 + 5 * 5 + 2 = 267, "xN" text at 275 -- P1 offsets)
+    rt.setWidth(384);
+    CFrame wmeter(384, 64);
+    wmeter.fill(BLACK);
+    game.stats().set(S_BOMB, 2);
+    rt.visual_().bombPop = 6;
+    rt.ticks() = 0; // no decay: pure consumption
+    rt.sw().drawGameStatus(wmeter, {});
+    if (px(wmeter, 275, 2) != YELLOW)
+        return fail("bomb pop not holding GAIN color");
+    game.stats().set(S_BOMB, 0);
+    rt.visual_().bombPop = 0;
+    rt.setWidth(240);
+
     // classic health bar
     CFrame hb(240, 64);
     rt.healthBar_() = TestRuntime::HEALTHBAR_CLASSIC;
@@ -1251,7 +1292,8 @@ bool test_gamemixin_screens()
             return fail("level intro state reset");
     }
 
-    // drawPreScreen: blinking prompt (digest §3), 29 glyphs centered at 320w
+    // drawPreScreen: blinking prompt, "CLICK TO START" kept per ruling
+    // 2026-12-25 (digest §3 relabel dropped); visible/hidden halves only
     rt.setWidth(320);
     CFrame pb(320, 104);
     rt.ticks() = 8; // (8 >> 3) & 1 -> visible half

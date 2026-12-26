@@ -493,14 +493,16 @@ hunt). Nothing implemented; no code written, per the brief.
   plan (Q7).
 
 ## 32. `professional-ui-ux-plan.md`
-- blob `07605b7f50d8` @ HEAD `0de280f` (2026-12-25 snapshot; hash
-  refreshed after the P2 landing edits)
+- blob `c72dba8d4fae` (2026-12-25 worktree snapshot on top of `3569518`;
+  hash refreshed after the Q7-hold ruling + P3-A landing + start-prompt
+  ruling edits, uncommitted)
 IN PROGRESS — Q1-Q6 ruled 2026-12-25; **P1 LANDED same day**: theme.h
 HUD stat tokens (F12), sugar cubes + `Lvl` hidden at zero (Q2; R1
 placement stands), bomb dim-at-0 / bright-on-gain (F4); mirrored
 HW+SW; `t_gamemixin` gained the `bombMeter_` harness + Q2/F4 pixel
-asserts. **P2 LANDED same day**: "CLICK OR PRESS SPACE TO START" +
-`>>3` blink + Space parity in `doInput()` (digest §3); caret blink
+asserts. **P2 LANDED same day**: "CLICK TO START" + `>>3` blink +
+Space parity in `doInput()` (digest §3; relabel dropped per ruling
+2026-12-25); caret blink
 (HW-only — SW `drawMenu` is a stub); trait line + controls footer
 (Q1, display-only — the §5 wiring sketch is deferred, flagged);
 F4 → `MENUID_GAMEMENU` via the Esc path (Q4; pause draw branches kept
@@ -512,8 +514,17 @@ Re-verified: full ctest 154/155 — the sole red suite `test_game_ai`
 unrelated, untouched. Q3 recorded as "do NOT touch font logic"
 (interpretation flagged; one-line flip stays available). Stale
 `data/text/help.txt:17` "F4 Pause Game" flagged (data/ leave-alone).
-- **Action:** none pending — Q5 (1→2→3) pre-authorizes P3 juice next;
-  maintainer may want a visual pass on the P1+P2 chrome first.
+**P3-A LANDED 2026-12-25 (uncommitted):** pickup pops — `POP_FX = 6`
+GAIN-color countdown on the shimmer edges (no scale pop: fixed-width
+packing), `drawGameStatus` state machine HW+SW, fields in **both**
+`visualStates_t` structs; `t_gamemixin` arm/hold/decay asserts.
+**Start-prompt ruling:** maintainer 2026-12-25 keeps "CLICK TO START"
+(digest §3 relabel dropped; the `t_engine` golden realigned to the
+14-glyph label). Re-verified: ctest 154/155 (sole red `test_game_ai`,
+pre-existing).
+- **Action:** P3-A landed (uncommitted); B (vignette, Q8) + C (phase
+  flash) queued under Q5; Q7 hit-stop on hold. Suggested commits:
+  P3-A code, then the label follow-up + docs separately.
 
 ## Decision queue (everything blocked on maintainer)
 

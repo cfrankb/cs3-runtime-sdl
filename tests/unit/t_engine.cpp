@@ -891,13 +891,14 @@ bool test_engine_screens()
         return false;
     }
 
-    // blinking start prompt (digest §3): 29 glyphs centered, hidden on the
-    // other half of the (m_ticks >> 3) & 1 cadence
+    // blinking start prompt: maintainer ruling 2026-12-25 keeps the
+    // 14-glyph "CLICK TO START" (digest §3 relabel dropped); hidden on
+    // the other half of the (m_ticks >> 3) & 1 cadence
     engine.setTicks(8);
     engine.clearCalls();
     engine.drawPreScreen();
-    if (!engine.expectFont(0, "CLICK OR PRESS SPACE TO START", WHITE, "prescreen") ||
-        engine.fonts[0].x != (320 - 29 * 8) / 2)
+    if (!engine.expectFont(0, "CLICK TO START", WHITE, "prescreen") ||
+        engine.fonts[0].x != (320 - 14 * 8) / 2)
     {
         return false;
     }

@@ -1,7 +1,8 @@
 # Plan — professional UI/UX pass
 
-Status: **PHASES 1+2 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 3 queued
-under the Q5 go-ahead.**
+Status: **PHASES 1+2 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 3 underway
+— A (pickup pops) LANDED 2026-12-25 (uncommitted), B+C queued; Q7 on
+hold, Q8-Q10 defaults (§8).**
 Source: maintainer direction 2026-12-25 ("it need a professional looking
 UI/UX") + eight-screenshot review + code audit of `src/` at HEAD `f838d6e`.
 Builds on [../feedback/user-s-digest.md](../feedback/user-s-digest.md) §3
@@ -79,10 +80,10 @@ S7/S8 title variants.
 
 | Screen | Changes | Findings |
 |--------|---------|----------|
-| Title | Blinking "CLICK OR PRESS [KEY] TO START" (Space already bound), dual-color font (Q3), consistent blinking cursor, version footer | F6 |
+| Title | Blinking "CLICK TO START" (relabel to "CLICK OR PRESS [KEY] TO START" dropped per maintainer ruling 2026-12-25; Space already bound), dual-color font (Q3), consistent blinking cursor, version footer | F6 |
 | Character select | Trait line under menu for highlighted hunter (gated Q1), controls footer, bigger preview of selection | F5 |
 | HUD | Sugar cubes + `Lvl` hidden at zero (Q2/R4), `Lvl` stays put when shown (R1), bombs dimmed at 0 / bright on gain (F4); no layout rework (F3 corrected); counter pop → P3 | F1, F2, F4 |
-| Boss bar | Nameplate panel + segment pips + flash on phase break | F10 |
+| Boss bar | **Corrected at P3 review (2026-12-25):** segment pips already ship in both renderers (boss-phases M1: HW `engine_hw.cpp:1573-1580`, SW `engine_sw.cpp:1303-1307`); nameplate panel skipped (Q9 default — bar carries white border + clamped dual-color name; F10 is feedback, not readability); remaining gap = flash on phase break (P3) | F10 |
 | Level card | Designed layout on panel style — level no., name, hint; the template for first-time-mechanic hints | F11 |
 | Pause | **Ruled (Q4): F4 routes into the existing `MENUID_GAMEMENU`** (dimmed via fazeScreen); lone text line goes away; no dedicated panel | F9 |
 | Game over / summary | HALL OF HEROES + level summary exist; apply panel + hierarchy only | F8 |
@@ -137,8 +138,9 @@ Design notes:
   `t_gamemixin`, `t_trace` green; the one red suite, `test_game_ai`
   (bomb pickup), fails identically on clean HEAD — pre-existing,
   unrelated, untouched.
-- **Phase 2 — chrome** (LANDED 2026-12-25): start prompt relabels to
-  "CLICK OR PRESS SPACE TO START" with the `>>3` blink + Space parity
+- **Phase 2 — chrome** (LANDED 2026-12-25): start prompt keeps
+  "CLICK TO START" (relabel dropped per maintainer ruling 2026-12-25)
+  with the `>>3` blink + Space parity
   in `doInput()` (F6, digest §3); menu caret blinks at CARET_SPEED
   (HW-only — SW `drawMenu` is a stub) (F6); trait line + controls
   footer on the user menu (Q1, F5); F4 routes into `MENUID_GAMEMENU`
@@ -155,10 +157,33 @@ Design notes:
   [../briefs/ui-chrome-patterns.md](../briefs/ui-chrome-patterns.md).
   Gaps flagged to maintainer: traits are display-only (§5);
   `data/text/help.txt:17` still says "F4 Pause Game" (data/ is
-  leave-alone).
-- **Phase 3 — juice**: boss phase flash, damage flash/vignette,
-  hit-stop on boss impact, pickup pops (if not landed in P1).
-  Findings: F10, F11 (hint expansion is content-side).
+  leave-alone). Follow-up (2026-12-25, P3-A tree): the `t_engine`
+  prescreen golden (29 glyphs, digest §3) disagreed with the shipped
+  14-glyph label — maintainer ruling: keep "CLICK TO START"; golden +
+  comments realigned, relabel dropped.
+- **Phase 3 — juice** (reviewed 2026-12-25; rulings Q7-Q10 §8):
+  sequence **A** pickup pops **(LANDED 2026-12-25, uncommitted)** —
+  no scale pop (fixed-width packing `bx += tx` would overlap the next
+  field): `POP_FX = 6` bright-color countdown armed on the shimmer
+  gain edges and decayed on `updateNow` frames (`sugarFx` idiom),
+  state machine inside `drawGameStatus` in both renderers, GAIN color
+  while `(shimmer || pop)`; fields `diamondPop`/`livesPop`/`bombPop`
+  in **both** `visualStates_t` structs (`engine.h` + the
+  `gamemixin.h` mirror SW aliases), display-only, never serialized.
+  `t_gamemixin` gained arm/hold/decay pixel asserts; `t_engine`/
+  `t_trace` untouched (status row not golden-pinned; trace is
+  logic-only); **B** damage vignette (Q8) — red border frame, alpha ∝
+  existing `S_PLAYER_HURT` stage across the existing ~375 ms hurt
+  window, zero new state; **C** boss-bar phase-break flash (F10) —
+  renderer-local per-boss phase snapshot + countdown blink (precedents:
+  `m_visualStates` edges keyed by boss index `engine_hw.cpp:426-432`,
+  `sugarFx` decay `:607-617`). Hit-stop on boss impact **ON HOLD (Q7)**
+  — not in this phase; revisit render-side if impacts read weightless
+  after the visual pass. All three items are renderer-local: no
+  serialized state, no new stat keys, `t_trace` untouched by
+  construction (golden level 12 spawns 0 bosses; nothing here touches
+  logic). Findings: F10 only (F11 hint expansion is content-side,
+  `data/` leave-alone → no P3 code work, Q10).
 
 ## 7. Constraints & verification
 
@@ -193,3 +218,33 @@ Design notes:
 - **Q5 ruled:** execute phases 1→2→3.
 - **Q6 ruled:** title item relabels to `LEVEL SELECT: %.2d`
   (`runtime.cpp:1791`).
+- **Q7 ON HOLD (maintainer, 2026-12-25, "put q7 on hold for now"):**
+  hit-stop on boss impact deferred — not implemented in P3, kept as a
+  backlog candidate. Review evidence: no §1 finding or digest item
+  motivates it; the impact moment already carries boss pain sounds
+  (combat-cues Track A), blast viewport shake (G1) and the full player
+  hurt treatment; the trace golden (level 12) spawns **0 bosses**, so a
+  logic tick-skip would be golden-invisible — shipped unverified. If
+  reopened after the visual in-game pass, the safe shape is render-side
+  shake on a per-boss hp-drop edge (shares item C's snapshot state); a
+  true tick-skip would additionally need a golden-refresh + coverage
+  ruling.
+- **Q8 default (P3 review 2026-12-25, converged unopposed):** damage
+  vignette = red border frame (1-2 px), alpha proportional to the
+  existing `S_PLAYER_HURT` stage (Flash→Inv→Faz), riding the existing
+  ~375 ms hurt window (stage decays every 3 ticks at `TICK_RATE = 24`,
+  `gamemixin.cpp:290-316`); zero new state, mirrored HW/SW. Distinct
+  from the low-health breath (1 Hz full-screen wash at ≤ 25% HP,
+  `engine_hw.cpp:399-415`) on trigger, geometry and cadence. The
+  commented-out HW hurt-shift twin (`engine_hw.cpp:420-422`) stays
+  untouched (never-remove).
+- **Q9 default (P3 review):** nameplate panel skipped — segment pips
+  already ship in both renderers, the bar carries a white border +
+  clamped dual-color name; F10's complaint is phase-break feedback, not
+  readability. `drawPanel()` remains available if the visual pass
+  objects.
+- **Q10 default (P3 review):** P3 stays screen-chrome-only; the
+  fc-phase2 "phase 3 backlog" (environmental cues, fx-sheet art)
+  remains its own track; §0's no-new-art-pipeline stands. F11's hint
+  expansion is content-side (`data/text/` leave-alone) — no P3 code
+  work.

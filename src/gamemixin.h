@@ -242,6 +242,14 @@ protected:
         int rBombs = 0;
         int rSugar = 0;
         int sugarFx = 0;
+        // P3 pickup pops (docs/plans/professional-ui-ux-plan.md §6):
+        // mirror of Engine::visualStates_t -- this struct is a P5c-era
+        // redeclared mirror (single-home follow-up flagged); countdowns
+        // extending the one-frame shimmer edges into a visible GAIN
+        // hold; display-only, never serialized.
+        int diamondPop = 0;
+        int livesPop = 0;
+        int bombPop = 0;
         uint8_t sugarCubes[SUGAR_CUBES] = {};
     };
 
