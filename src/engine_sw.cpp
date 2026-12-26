@@ -563,9 +563,12 @@ void EngineSW::drawScreen(CFrame &bitmap)
 #else
         const uint32_t beat = static_cast<uint32_t>(m_ticks) >> 5; // Qt host: no SDL clock
 #endif
-        blendTint(bitmap, 0, 0, getWidth(), getHeight(), 0xc80000,
+        blendTint(bitmap, 0, 0, getWidth(), getHeight(), 0x0000c8, // red 200, ABGR
                   beat % 2 ? 55 : 25, 255);
     }
+
+    // P3-B damage vignette (plan §6, Q8 default): see drawHurtVignette()
+    drawHurtVignette(bitmap);
 
     // visual cues
     const visualCues_t visualcues{
@@ -617,6 +620,25 @@ void EngineSW::drawScreen(CFrame &bitmap)
     drawTimeout(bitmap);
 }
 
+// P3-B damage vignette (plan §6, Q8 default): mirror of
+// EngineHW::drawHurtVignette -- 2 px red border frame (hw: SDL_Color
+// {200,0,0}), blend strength riding the hurt stage (Faz 40 -> Inv 80 ->
+// Flash 120 of 255); sides inset past the top/bottom strips so corners
+// blend once. Zero new state.
+void EngineSW::drawHurtVignette(CFrame &bitmap)
+{
+    const int hurtStage = m_game->statsConst().at(S_PLAYER_HURT);
+    if (hurtStage == CGame::HurtNone)
+        return;
+    constexpr int b = 2;
+    constexpr uint32_t tint = 0x0000c8; // red 200, ABGR low byte
+    const int num = hurtStage * 40;
+    blendTint(bitmap, 0, 0, getWidth(), b, tint, num, 255);
+    blendTint(bitmap, 0, getHeight() - b, getWidth(), b, tint, num, 255);
+    blendTint(bitmap, 0, b, b, getHeight() - 2 * b, tint, num, 255);
+    blendTint(bitmap, getWidth() - b, b, b, getHeight() - 2 * b, tint, num, 255);
+}
+
 void EngineSW::drawScroll(CFrame &bitmap)
 {
     const CFrameSet &sheet = *m_uisheet;
@@ -655,10 +677,13 @@ void EngineSW::drawTimeout(CFrame &bitmap)
     }
 }
 
-// blend opaque pixels in the rect num/den toward tint (0xRRGGBB): the SW
-// stand-in for hw's alpha-blended fills (parity gap 4). Shared by the
-// telegraph hint tint (1/4 severity), the low-health red breath and the
-// locked-door deny blink (hw RED_BUMP). Clipped to the view by the helper.
+// blend opaque pixels in the rect num/den toward tint: the SW stand-in for
+// hw's alpha-blended fills (parity gap 4). Shared by the telegraph hint
+// tint (1/4 severity), the low-health red breath, the locked-door deny
+// blink (hw RED_BUMP) and the P3-B hurt vignette. Clipped to the view by
+// the helper. Tint hex follows the canonical 0xAABBGGRR pixel layout
+// (SDL ABGR8888, see color.h RGB()): red-200 is 0x0000c8 -- 0xc80000 is
+// BLUE. Channels lerp positionally; the names below match that layout.
 void EngineSW::blendTint(CFrame &bitmap, int x, int y, int w, int h,
                          const uint32_t tint, const int num, const int den)
 {
@@ -674,9 +699,9 @@ void EngineSW::blendTint(CFrame &bitmap, int x, int y, int w, int h,
     }
     w = std::min(w, getWidth() - x);
     h = std::min(h, getHeight() - y);
-    const uint32_t tr = (tint >> 16) & 0xff;
-    const uint32_t tg = (tint >> 8) & 0xff;
-    const uint32_t tb = tint & 0xff;
+    const uint32_t bb = (tint >> 16) & 0xff;
+    const uint32_t gg = (tint >> 8) & 0xff;
+    const uint32_t rr = tint & 0xff;
     for (int py = y; py < y + h; ++py)
     {
         for (int px = x; px < x + w; ++px)
@@ -684,10 +709,10 @@ void EngineSW::blendTint(CFrame &bitmap, int x, int y, int w, int h,
             const uint32_t p = bitmap.at(px, py);
             if ((p & 0xff000000) == 0)
                 continue; // keep transparent pixels clean
-            const uint32_t r = (((p >> 16) & 0xff) * (den - num) + tr * num) / den;
-            const uint32_t g = (((p >> 8) & 0xff) * (den - num) + tg * num) / den;
-            const uint32_t b = ((p & 0xff) * (den - num) + tb * num) / den;
-            bitmap.at(px, py) = (p & 0xff000000) | (r << 16) | (g << 8) | b;
+            const uint32_t nb = (((p >> 16) & 0xff) * (den - num) + bb * num) / den;
+            const uint32_t ng = (((p >> 8) & 0xff) * (den - num) + gg * num) / den;
+            const uint32_t nr = ((p & 0xff) * (den - num) + rr * num) / den;
+            bitmap.at(px, py) = (p & 0xff000000) | (nb << 16) | (ng << 8) | nr;
         }
     }
 }
@@ -699,7 +724,7 @@ void EngineSW::tintTelegraphTile(CFrame &bitmap, const int tx, const int ty,
 {
     blendTint(bitmap, tx * TILE_SIZE - viewLeft, ty * TILE_SIZE - viewTop,
               TILE_SIZE, TILE_SIZE,
-              color == TELEGRAPH_YELLOW ? 0xffff00 : 0xff0000, 1, 4);
+              color == TELEGRAPH_YELLOW ? 0x00ffff : 0x0000ff, 1, 4); // ABGR yellow/red
 }
 
 // combat-cues B3: pendingFx charge-glow lookups (parity gap 6, mirrors
@@ -1138,7 +1163,7 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
         {
             const int px = (bx - g.mx) * TILE_SIZE + (g.ox ? -g.halfOffset : 0) + shakeX;
             const int py = (by - g.my) * TILE_SIZE + (g.oy ? -g.halfOffset : 0) + shakeY;
-            blendTint(bitmap, px, py, TILE_SIZE, TILE_SIZE, 0xff0000, 120, 255);
+            blendTint(bitmap, px, py, TILE_SIZE, TILE_SIZE, 0x0000ff, 120, 255); // hw RED_BUMP
         }
     }
 }

@@ -415,6 +415,9 @@ void EngineHW::drawScreen()
         SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
     }
 
+    // P3-B damage vignette (plan §6, Q8 default): see drawHurtVignette()
+    drawHurtVignette();
+
     const int hurtStage = game.statsConst().at(S_PLAYER_HURT);
     const bool isPlayerHurt = hurtStage != CGame::HurtNone;
     //  if (isPlayerHurt)
@@ -486,6 +489,32 @@ void EngineHW::drawScreen()
     }
 
     // TRACE("leave drawScreen");
+}
+
+// P3-B damage vignette (plan §6, Q8 default): 2 logical px red border
+// frame whose blend strength rides the hurt stage (Faz 40 -> Inv 80 ->
+// Flash 120 of 255); the stage decays every 3 ticks, so the frame fades
+// across the existing ~375 ms hurt window. Mirrored by
+// EngineSW::drawHurtVignette. Zero new state; distinct from the
+// low-health breath above (full-screen 1 Hz wash).
+void EngineHW::drawHurtVignette()
+{
+    const int hurtStage = m_game->statsConst().at(S_PLAYER_HURT);
+    if (hurtStage == CGame::HurtNone)
+        return;
+    const float b = 2 * SCALEF;
+    const float w = getWidth() * SCALEF;
+    const float h = getHeight() * SCALEF;
+    const SDL_Color red{200, 0, 0, static_cast<Uint8>(hurtStage * 40)};
+    SDL_BlendMode oldMode = 0;
+    SDL_GetRenderDrawBlendMode(m_renderer, &oldMode);
+    SDL_SetRenderDrawBlendMode(m_renderer, SDL_BLENDMODE_BLEND);
+    // sides inset past the top/bottom strips: corners blend once
+    drawRect(m_renderer, SDL_FRect{0, 0, w, b}, red, true);
+    drawRect(m_renderer, SDL_FRect{0, h - b, w, b}, red, true);
+    drawRect(m_renderer, SDL_FRect{0, b, b, h - 2 * b}, red, true);
+    drawRect(m_renderer, SDL_FRect{w - b, b, b, h - 2 * b}, red, true);
+    SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
 }
 
 void EngineHW::drawGameStatus(const visualCues_t &visualcues)

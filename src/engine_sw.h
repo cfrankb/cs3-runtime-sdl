@@ -178,6 +178,7 @@ public:
     void drawTileFaz(CFrame &bitmap, const int x, const int y, CFrame &tile, int fazBitShift = 0, const ColorMask colorMask = COLOR_NOCHANGE);
     void drawHealthBar(CFrame &bitmap, const bool isPlayerHurt);
     void drawGameStatus(CFrame &bitmap, const visualCues_t &visualcues);
+    void drawHurtVignette(CFrame &bitmap);
     void drawScroll(CFrame &bitmap);
     void drawScores(CFrame &bitmap);
     void drawEventText(CFrame &bitmap);

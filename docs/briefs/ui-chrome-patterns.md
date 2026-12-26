@@ -45,3 +45,10 @@ these. The rules that cost a full recon session to establish:
    idiom). Trap: `visualStates_t` exists **twice** — `Engine::`
    (`engine.h`) and the `CGameMixin` mirror (`gamemixin.h`) that SW
    aliases; new display-only fields go in both.
+8. **Tint hex is ABGR (P3-B).** `blendTint`'s tint follows the
+   canonical `0xAABBGGRR` pixel layout — red-200 is `0x0000c8`;
+   `0xc80000` is **blue** (this bit three pre-existing call sites;
+   `../bugs/resolved/sw-tint-hue-abgr-2026-12-25.md`). Border
+   vignettes: four strips with the sides inset past the top/bottom so
+   corners blend exactly once — a double-blended corner reads darker
+   and breaks exact-pixel asserts.

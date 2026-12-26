@@ -60,6 +60,7 @@ private:
     void drawGameStatus(const visualCues_t &visualcues);
     void drawSugarMeter(const int bx);
     void drawBombMeter(const int bx, const bool shimmer);
+    void drawHurtVignette();
     void drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled);
 
     void drawViewPortDynamic();

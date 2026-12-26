@@ -506,32 +506,33 @@ bool test_gamemixin_blend_tint()
     CFrame bmp(8, 8);
 
     // telegraph parity: red 1/4 keeps the old tintTelegraphTile maths
+    // (tint hex is ABGR: red rides the low byte)
     bmp.fill(0xff804020);
-    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xff0000, 1, 4);
-    if (px(bmp, 0, 0) != 0xff9f3018) // (128*3+255)/4, (64*3)/4, (32*3)/4
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0x0000ff, 1, 4);
+    if (px(bmp, 0, 0) != 0xff603057) // (128*3)/4, (64*3)/4, (32*3+255)/4
         return fail("blend red 1/4");
 
     // yellow 1/4 keeps R+G
     bmp.fill(0xff804020);
-    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xffff00, 1, 4);
-    if (px(bmp, 0, 0) != 0xff9f6f18)
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0x00ffff, 1, 4);
+    if (px(bmp, 0, 0) != 0xff606f57) // (128*3)/4, (64*3+255)/4, (32*3+255)/4
         return fail("blend yellow 1/4");
 
-    // low-health breath: white toward 0xc80000 at alpha 25/255
+    // low-health breath: white toward red-200 at alpha 25/255
     bmp.fill(0xffffffff);
-    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xc80000, 25, 255);
-    if (px(bmp, 7, 7) != 0xfff9e6e6) // (255*230+200*25)/255, 255*230/255
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0x0000c8, 25, 255);
+    if (px(bmp, 7, 7) != 0xffe6e6f9) // 255*230/255, 255*230/255, (255*230+200*25)/255
         return fail("blend breath 25/255");
 
     // door-deny blink: hw RED_BUMP = black toward red at 120/255
     bmp.fill(0xff000000);
-    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0xff0000, 120, 255);
-    if (px(bmp, 0, 0) != 0xff780000)
+    rt.sw().blendTint(bmp, 0, 0, 8, 8, 0x0000ff, 120, 255);
+    if (px(bmp, 0, 0) != 0xff000078)
         return fail("blend bump 120/255");
 
     // transparent pixels stay clean; rect clipping must not crash off-view
     bmp.fill(0x00abcdef);
-    rt.sw().blendTint(bmp, -2, -2, 12, 12, 0xff0000, 1, 4);
+    rt.sw().blendTint(bmp, -2, -2, 12, 12, 0x0000ff, 1, 4);
     if (px(bmp, 0, 0) != 0x00abcdef)
         return fail("blend transparent kept");
     bmp.fill(0xffffffff);
@@ -1093,6 +1094,36 @@ bool test_gamemixin_screen()
     game.stats().set(S_BOMB, 0);
     rt.visual_().bombPop = 0;
     rt.setWidth(240);
+
+    // P3-B damage vignette (plan §6, Q8 default): 2 px border frame whose
+    // blend strength rides the hurt stage (Faz 40 -> Inv 80 -> Flash 120 of
+    // 255). Exact pixels pin the single corner blend (sides inset) and the
+    // ABGR red-200 tint (low byte): r = (200*num)/255.
+    CFrame vf(240, 64);
+    game.stats().set(S_PLAYER_HURT, CGame::HurtNone);
+    vf.fill(BLACK);
+    rt.sw().drawHurtVignette(vf);
+    if (px(vf, 0, 0) != BLACK || px(vf, 239, 63) != BLACK || px(vf, 0, 32) != BLACK)
+        return fail("vignette drawn at HurtNone");
+    game.stats().set(S_PLAYER_HURT, CGame::HurtFlash); // r = 24000/255 = 94
+    vf.fill(BLACK);
+    rt.sw().drawHurtVignette(vf);
+    if (px(vf, 0, 0) != 0xff00005e || px(vf, 239, 63) != 0xff00005e ||
+        px(vf, 0, 32) != 0xff00005e || px(vf, 120, 63) != 0xff00005e)
+        return fail("vignette frame not red at Flash");
+    if (px(vf, 120, 32) != BLACK || px(vf, 2, 2) != BLACK)
+        return fail("vignette bleeds past the 2 px frame");
+    game.stats().set(S_PLAYER_HURT, CGame::HurtInv); // r = 16000/255 = 62
+    vf.fill(BLACK);
+    rt.sw().drawHurtVignette(vf);
+    if (px(vf, 0, 0) != 0xff00003e)
+        return fail("vignette not dimmer at Inv");
+    game.stats().set(S_PLAYER_HURT, CGame::HurtFaz); // r = 8000/255 = 31
+    vf.fill(BLACK);
+    rt.sw().drawHurtVignette(vf);
+    if (px(vf, 0, 0) != 0xff00001f)
+        return fail("vignette not dimmest at Faz");
+    game.stats().set(S_PLAYER_HURT, CGame::HurtNone);
 
     // classic health bar
     CFrame hb(240, 64);

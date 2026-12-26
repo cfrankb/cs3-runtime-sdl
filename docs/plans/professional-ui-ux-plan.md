@@ -1,8 +1,9 @@
 # Plan — professional UI/UX pass
 
 Status: **PHASES 1+2 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 3 underway
-— A (pickup pops) LANDED 2026-12-25 (uncommitted), B+C queued; Q7 on
-hold, Q8-Q10 defaults (§8).**
+— A (pickup pops) LANDED `a2da183`, B (damage vignette) LANDED
+(uncommitted) with the SW tint-hue fix, C queued; Q7 on hold, Q8-Q10
+defaults (§8).**
 Source: maintainer direction 2026-12-25 ("it need a professional looking
 UI/UX") + eight-screenshot review + code audit of `src/` at HEAD `f838d6e`.
 Builds on [../feedback/user-s-digest.md](../feedback/user-s-digest.md) §3
@@ -162,7 +163,7 @@ Design notes:
   14-glyph label — maintainer ruling: keep "CLICK TO START"; golden +
   comments realigned, relabel dropped.
 - **Phase 3 — juice** (reviewed 2026-12-25; rulings Q7-Q10 §8):
-  sequence **A** pickup pops **(LANDED 2026-12-25, uncommitted)** —
+  sequence **A** pickup pops **(LANDED 2026-12-25, `a2da183`)** —
   no scale pop (fixed-width packing `bx += tx` would overlap the next
   field): `POP_FX = 6` bright-color countdown armed on the shimmer
   gain edges and decayed on `updateNow` frames (`sugarFx` idiom),
@@ -172,9 +173,16 @@ Design notes:
   `gamemixin.h` mirror SW aliases), display-only, never serialized.
   `t_gamemixin` gained arm/hold/decay pixel asserts; `t_engine`/
   `t_trace` untouched (status row not golden-pinned; trace is
-  logic-only); **B** damage vignette (Q8) — red border frame, alpha ∝
-  existing `S_PLAYER_HURT` stage across the existing ~375 ms hurt
-  window, zero new state; **C** boss-bar phase-break flash (F10) —
+  logic-only); **B** damage vignette (Q8) **(LANDED 2026-12-25,
+  uncommitted)** — `drawHurtVignette()` in both renderers: 2 px red
+  border frame, blend `stage * 40 / 255` (Faz 40 → Inv 80 → Flash 120)
+  riding the existing `S_PLAYER_HURT` decay (~375 ms), sides inset past
+  the top/bottom strips so corners blend once, called after the
+  low-health breath in both `drawScreen`s; zero new state;
+  `t_gamemixin` exact-pixel asserts. En route the SW tint-hue parity
+  bug was found and fixed (ABGR convention —
+  `../bugs/resolved/sw-tint-hue-abgr-2026-12-25.md`);
+  **C** boss-bar phase-break flash (F10) —
   renderer-local per-boss phase snapshot + countdown blink (precedents:
   `m_visualStates` edges keyed by boss index `engine_hw.cpp:426-432`,
   `sugarFx` decay `:607-617`). Hit-stop on boss impact **ON HOLD (Q7)**
