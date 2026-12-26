@@ -170,6 +170,7 @@ public:
     visualStates_t &visual_() { return m_visualStates; }
     ColorMaps &colormaps_() { return m_colormaps; }
     void sugarMeter_(CFrame &bitmap, int bx) { sw().drawSugarMeter(bitmap, bx); }
+    void bombMeter_(CFrame &bitmap, int bx, bool shimmer) { sw().drawBombMeter(bitmap, bx, shimmer); }
 
     EngineSW &sw() { return *m_sw; }
 
@@ -1001,6 +1002,47 @@ bool test_gamemixin_screen()
     rt.visual_().sugarFx = 0;
     memset(rt.visual_().sugarCubes, 0, sizeof(rt.visual_().sugarCubes));
     rt.visual_().rSugar = 0;
+
+    // Q2 ruling (docs/plans/professional-ui-ux-plan.md §8): cubes + Lvl
+    // readout hide at zero sugar; the state machine still ran, so
+    // rSugar/sugarFx stay live for the next gain.
+    CFrame smeter(64, 24);
+    smeter.fill(BLACK);
+    rt.sugarMeter_(smeter, 0);
+    if (nonBlack(smeter, 0, 4, 24, 8) != 0 || nonBlack(smeter, 0, 12, 40, 20) != 0)
+        return fail("sugar meter visible at zero sugar");
+    gs.stats().set(S_SUGAR, 1);
+    rt.visual_().rSugar = 0;
+    rt.visual_().sugarFx = 0;
+    memset(rt.visual_().sugarCubes, 0, sizeof(rt.visual_().sugarCubes));
+    smeter.fill(BLACK);
+    rt.sugarMeter_(smeter, 0);
+    if (px(smeter, 0, 4) != YELLOW) // cube 0 fills with the fresh-gain fx color
+        return fail("sugar cube missing at sugar=1");
+    if (nonBlack(smeter, 0, 12, 40, 20) == 0)
+        return fail("Lvl readout missing at sugar=1");
+    gs.stats().set(S_SUGAR, 0);
+    rt.visual_().rSugar = 0;
+    rt.visual_().sugarFx = 0;
+    memset(rt.visual_().sugarCubes, 0, sizeof(rt.visual_().sugarCubes));
+
+    // F4 ruling: bomb readout dims at zero, white when carried, bright on gain.
+    CFrame bmeter(64, 24);
+    game.stats().set(S_BOMB, 0);
+    bmeter.fill(BLACK);
+    rt.bombMeter_(bmeter, 0, false);
+    if (px(bmeter, 32, 2) != DARKGRAY || px(bmeter, 35, 2) != DARKGRAY)
+        return fail("bomb meter not dim at zero"); // icon bit + "x0" glyph block
+    game.stats().set(S_BOMB, 2);
+    bmeter.fill(BLACK);
+    rt.bombMeter_(bmeter, 0, false);
+    if (px(bmeter, 32, 2) != WHITE || px(bmeter, 35, 2) != WHITE)
+        return fail("bomb meter not white when carried");
+    bmeter.fill(BLACK);
+    rt.bombMeter_(bmeter, 0, true);
+    if (px(bmeter, 32, 2) != YELLOW)
+        return fail("bomb meter not bright on gain");
+    game.stats().set(S_BOMB, 0);
 
     // classic health bar
     CFrame hb(240, 64);

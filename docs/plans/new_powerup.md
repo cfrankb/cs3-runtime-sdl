@@ -296,8 +296,8 @@ phases below. Maintainer verdicts landed same day — Q1–Q7 ruled, see
    HUD element lands twice.
 2. **Perk/trade UI** — nothing exists (no shop/trade surface at all, see
    above). Q2 revision 2026-12-25: the surface is the reward-card hand —
-   card frame, perk icon, cost + tier badge all new; the free hunt kits
-   below cover frame + icons.
+   card frame, perk icon, cost + tier badge all new; the hunt below covers
+   icons, card frames added by the 2026-12-25 market sweep.
 3. **Tiered-heal VFX** — no heal-burst effect exists; closest are
    `FX_SFX_SPARKLE` (item sparkle, `src/gamesfx.h:34`) and the impact-ring
    family (`FX_IMPACT_RING`, baseid 97, `src/sfx_private.h:35`). A
@@ -329,7 +329,7 @@ phases below. Maintainer verdicts landed same day — Q1–Q7 ruled, see
 | Pack | Link | License | Covers |
 |---|---|---|---|
 | Tiny Pixel FX Pack Vol.1 (yema7582) | https://yema7582.itch.io/tiny-pixel-fx-vol1 | CC0 | hit spark, impact ring, explosion, dash dust, **sparkle (pickup)**, **heal plus**, lightning zap, parry flash, fire burst; 5 colour palettes × 4 colours = 50 sheets — palette-limited friendly |
-| PVFX Foundry (nerijs) | https://nerijs.itch.io/pvfx-foundry | public domain | production-ready transparent pixel-VFX sprite sheets |
+| PVFX Foundry (nerijs) | https://nerijs.itch.io/pvfx-foundry | public domain | production-ready transparent pixel-VFX sprite sheets; 453 CC0 effects incl. 113 spell FX (heals, shields, buffs, curses) — covers gaps 2–3 |
 | Game UI Kit FREE 16×16 (michelclauwaert) | https://michelclauwaertgmailcom.itch.io/game-ui-kit-free-16x16-pixel-menus-hud-dialogue-fonts | name-your-price (free) | HUD hearts (4 styles + container upgrades), health/stamina/mana bars, **coins & gems**, HUD digits, boss bar, toasts, XP/level-up; 16×16 style matches the game's 16px tiles |
 | Free Pixel UI Pack, 869 elements (ArslanEren-Dev) | https://arslaneren-dev.itch.io/free-pixel-ui-pack | free | icons, input prompts, fonts, 8 themes |
 | CraftPix — Free Basic Pixel Art UI for RPG | https://craftpix.net/freebies/free-basic-pixel-art-ui-for-rpg | CraftPix free tier (royalty-free, unlimited projects) | shop window, buttons, potion/coin/crystal icons, HP/mana bars |
@@ -360,6 +360,29 @@ No asset is ingested before the maintainer picks (**Q6**).
 the free 16×16 UI kit cover every gap above at zero cost and zero licence
 risk; pay only if the style hunt comes up short (Gridwright for VFX,
 CraftPix 16×16 icons for the wallet HUD).
+
+**Gamedev-market sweep (2026-12-25, Q2-revision follow-up):** the revised
+trading design needs card frames — the one gap the free table above does
+not already cover. Swept itch.io (card-game / TCG tags), OpenGameArt and
+GameDev Market:
+
+| Pack | Link | Price / licence | Covers |
+|---|---|---|---|
+| Pixel Art Trading Card Pack — Free Sample Edition (Ivalpe) | https://ivalpe.itch.io/pixel-art-trading-card-pack-free-sample-edition | free (sample of a paid pack) | 48 pre-drawn pixel trading cards — usable as-is for the perk hand; **licence to verify on-page before ingestion** |
+| Pixel Card UI Kit (IndigoLay) | https://indigolay.itch.io/pixelcardui | $4.99+ (paid fallback) | modular frames / backs / gems / tokens, 5 themes + master PSDs, monster frames — full card-hand kit |
+| FREE - RPG Pixel pack (Ellielza, GameDev Market) | https://www.gamedevmarket.net/asset/free-rpg-pixel-pack | free (GDM standard licence, per asset page) | currency / rank / medal / quest icons — perk + wallet-icon candidates |
+| CC0 Currency Icons (OpenGameArt) | https://opengameart.org/content/cc0-currency-icons | CC0 | 32×32 coin / gem icons — wallet-HUD fallback |
+
+Heal-VFX free shortlist widened (Phase 2 / gap 3): pixelartvfx.com heal
+(https://pixelartvfx.com/effects/heal/ — MIT, 80×104 px, 58 frames @ 30 fps,
+one-shot, recolourable sprite-sheet export), spritefusion heal & mana
+(https://www.spritefusion.com/pixel-art-vfx/heal — open source),
+particlefx.studio heal (https://particlefx.studio/effects/heal —
+commercial use, no credit, 48-frame loop). Tiny Pixel FX "heal plus" stays
+the in-style pick; these are drop-in alternatives.
+
+Q6 free-first stands: Ivalpe sample is the free card-frame candidate
+(licence to verify); IndigoLay $4.99 is the paid fallback.
 
 ## possible implementation
 

@@ -1,0 +1,176 @@
+# Plan — professional UI/UX pass
+
+Status: **PHASE 1 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 2 queued
+under the Q5 go-ahead.**
+Source: maintainer direction 2026-12-25 ("it need a professional looking
+UI/UX") + eight-screenshot review + code audit of `src/` at HEAD `f838d6e`.
+Builds on [../feedback/user-s-digest.md](../feedback/user-s-digest.md) §3
+(start prompt, font contrast) — not re-litigated here.
+Gates/companions:
+[../briefs/dualcolor-title-font.md](../briefs/dualcolor-title-font.md),
+[../briefs/option-menu-toggle.md](../briefs/option-menu-toggle.md) (dual
+HW/SW rule), [egg-wake-tell-plan.md](archive/egg-wake-tell-plan.md)
+(telegraph infra precedent).
+
+## 0. Scope & doctrine
+
+Goal: a consistent, polished retro look. **Professional = consistent, not
+modern.** Non-goals: new mechanics, new art pipeline, serialized-state
+changes, font-renderer/dualcolor logic changes (Q3 ruling: leave existing
+font logic untouched). No `ENGINE_VERSION` bump — pure visuals (hunter traits in §5 are
+derived from the already-persisted `S_USER`, so they stay serialization-
+free; do not save derived stats — BUG-H12).
+
+Screenshot keys (2026-12-25 review): S1/S2 Beholder fights, S3 stone
+corridor, S4 "LEVEL 13" card, S5 character select, S6 title menu,
+S7/S8 title variants.
+
+## 1. Findings (screenshot review + code audit)
+
+| # | Finding | Evidence |
+|---|---------|----------|
+| F1 | Sugar meter shows 8 empty outlined boxes at zero sugar — cryptic, unlabeled | S1 top-right; `engine_hw.cpp:608-631` (empty-outline branch `:627-630`), `engine_sw.cpp` mirror |
+| F2 | "Lvl N" under the cubes is the **sugar-rush level** (`S_SUGAR_LEVEL + 1`), not the game level — misread at a glance as "Lv1 1"/game level | `engine_hw.cpp:633-649`, `engine_sw.cpp:1590`; placement is intentional and connected (ruling R1 below) |
+| F3 | ~~HUD variable-width jitter~~ **corrected 2026-12-25 (pre-implementation audit): fields are already fixed-width** — score `%.8d`, diamonds/lives `%.2d` capped at 99 — sequential packing does not jitter in normal play. Residual: score > 99,999,999 would widen `%.8d` (precision is a minimum). Fixed-slot rework dropped as YAGNI | `engine_hw.cpp:533-544`, `engine_sw.cpp:1742-1745` |
+| F4 | Bomb counter inert at zero ("x0" gray); no dim/bright state language, shimmer only event-driven | S1; `drawBombMeter` `engine_hw.cpp:574`; `bombShimmer` cue exists |
+| F5 | Character select is a bare name list — no traits, no controls prompt, no enlarged preview; hunters are purely cosmetic (sprite frame block + per-user colormap) | S5; `drawUserMenu` `engine.cpp:516-521`; menu build `runtime.cpp:2594-2596`; `engine_hw.cpp:797-798`; `loadColorMaps` `runtime.cpp:2843` (`data/colormaps/<Name>.ini`) |
+| F6 | Title: no start prompt; menu cursor is a small red arrow; dual-color title font defaults **off** | S6; digest §3; Space already bound `runtime.cpp:1428`; `ID_TITLE_FONT_DUALCOLOR` default 0 |
+| F7 | "LEVEL 13" menu item opaque — level-select label unclear | S6 |
+| F8 | Chrome inconsistency: Y/N prompts draw raw text while menus have borders | `engine_hw.cpp:525-528`, `engine_sw.cpp:1339` vs `theme.h:10` `MENU_COLOR_BORDER` |
+| F9 | Pause is one status line ("PRESS [F4] TO RESUME PLAYING...") while a separate Esc game menu exists — two menu systems, neither feels real | `engine_hw.cpp:495-497` vs `MENUID_GAMEMENU` `engine_hw.cpp:479-484`; pause hotkeys `gamemixin.cpp:707-710` |
+| F10 | Boss bar static: name + 3 segments, no phase-break feedback | S1/S2 |
+| F11 | Level-card hint system is the best screen in the game ("Eat Fruits => Sugar Rush") — natural onboarding template; extend to first-time mechanics | S4; `data/text/hints.txt` (+ `help.txt`, `credits.txt`); digest §1 (predictability promise — aggro tell lives there, not here) |
+| F12 | Color discipline split: `theme.h` centralizes menu colors but HUD/stat colors are hardcoded in both renderers (two sources of truth) | `theme.h:5-10` vs `engine_hw.cpp:537-544` (YELLOW/PURPLE), `engine_sw.cpp:1742-1745` |
+
+## 2. Maintainer rulings recorded (2026-12-25 conversation)
+
+- **R1:** the `Lvl` display stays under the sugar meter — they are
+  connected (it *is* the sugar level, F2). The earlier "move/rename"
+  suggestion is withdrawn; at most a readability tweak (size/spacing),
+  never relocation.
+- **R2:** hunters have no characteristics today; trait advice requested
+  → proposal in §5, awaiting ruling Q1.
+
+## 3. Design system
+
+1. **Tokens — extend `src/theme.h` into the single source of truth.**
+   Menu tokens already live there; formalize: panel fill + border (one
+   style), text hierarchy (primary white / secondary light-gray / muted
+   dark-gray for hints), stat-family colors (diamonds=yellow, lives=
+   purple, HP=red, boss=pink — already in use, centralized per F12).
+2. **8px grid.** The font is 8×8 — snap every margin, pad and position to
+   multiples of 8. Fixes the floating/cluttered feel (F3, menu spacing).
+3. **One `drawPanel()` helper** (border + dark fill) on the Engine base,
+   mirrored HW/SW. Used for: Y/N prompts (F8), boss nameplate (F10),
+   level card (F11), pause overlay (F9), select detail (F5). Text never
+   sits raw on busy backgrounds. Must not break the `drawScreenFx`
+   ordering rule — a fully-covered transition window stays plain black
+   (`engine_hw.cpp:472-476` comment).
+4. **Typography.** Two faces max, both as shipped: display = existing
+   title font, UI = font8x8. **Q3 ruling: do not touch existing font
+   logic** — `ID_TITLE_FONT_DUALCOLOR` stays 0, no font-renderer
+   changes. Scale discipline: titles 2×, headers 1× bright, body/hints
+   1× muted.
+5. **Motion.** Transitions exist (`transition dissolve`, `shutter_open 8`
+   in `data/game.cfg`) — use between *all* screen changes. Menu cursor
+   blinks; navigation tick SFX (sfx system shipped).
+
+## 4. Per-screen changes
+
+| Screen | Changes | Findings |
+|--------|---------|----------|
+| Title | Blinking "CLICK OR PRESS [KEY] TO START" (Space already bound), dual-color font (Q3), consistent blinking cursor, version footer | F6 |
+| Character select | Trait line under menu for highlighted hunter (gated Q1), controls footer, bigger preview of selection | F5 |
+| HUD | Sugar cubes + `Lvl` hidden at zero (Q2/R4), `Lvl` stays put when shown (R1), bombs dimmed at 0 / bright on gain (F4); no layout rework (F3 corrected); counter pop → P3 | F1, F2, F4 |
+| Boss bar | Nameplate panel + segment pips + flash on phase break | F10 |
+| Level card | Designed layout on panel style — level no., name, hint; the template for first-time-mechanic hints | F11 |
+| Pause | **Ruled (Q4): F4 routes into the existing `MENUID_GAMEMENU`** (dimmed via fazeScreen); lone text line goes away; no dedicated panel | F9 |
+| Game over / summary | HALL OF HEROES + level summary exist; apply panel + hierarchy only | F8 |
+| "LEVEL 13" item | **Ruled (Q6): `LEVEL SELECT: %.2d`** (`runtime.cpp:1791` format string) | F7 |
+
+## 5. Hunter traits (advice — awaiting Q1)
+
+Current state: purely cosmetic (§1 F5). But `userID` is already persisted
+via `S_USER` (`game.cpp:2804-2808`), and every knob below already exists
+in valstore — traits can be **derived from the saved userID at run
+start**, no serialization change, no engine-version bump.
+
+| Hunter | Persona hook | Trait (existing knob) |
+|--------|--------------|-----------------------|
+| Annie (redhead, default) | The rookie | **+1 starting life** (`ID_DEFAULT_LIVES`, `valstore.cpp:69`) — a no-trait default feels strictly worst; this is her identity |
+| Lisa (blonde) | Sweet tooth | **Sugar rush ~50% longer** (`ID_SUGAR_RUSH_BASE_DELAY`, `valstore.cpp:42` / level timers) |
+| Alana (purple) | Tough | **+1 shield** (`ID_MAX_SHIELDS` 2→3, `valstore.cpp:63`) |
+| Paul (cowboy) | Demolitionist | **Starts levels with 3 bombs** and/or safer throws (`ID_BOMB_FUSE_TICKS` `valstore.cpp:74`, `ID_BOMB_THROW_RANGE` `:76`) |
+
+Design notes:
+
+- **Strengths only for now.** Add weaknesses later (Lisa −25% HP via
+  `ID_MAX_HEALTH` `valstore.cpp:67`; Alana slower base speed
+  `ID_DEFAULT_PLAYER_SPEED` `:61`, 3→4) only if playtesting shows one
+  hunter dominating.
+- **Wiring sketch (when ruled):** extend `[users]` in `data/game.cfg`
+  (~line 93, names only today) with per-user deltas; parse where
+  `m_userNames` is filled (`runtime.cpp:1652`) into a parallel delta
+  table; apply at run init next to `setUserID()`/`loadColorMaps()`
+  (`runtime.cpp:2330-2334`); reset deltas on game-over/restart so
+  valstore globals do not leak between runs.
+- **Display:** trait line below the select menu (`drawUserMenu`,
+  `engine.cpp:516-521`); optionally repeat on the restart screen.
+
+## 6. Phases
+
+- **Phase 1 — tokens + HUD** (LANDED 2026-12-25): theme.h stat-color
+  tokens (F12); sugar cubes + `Lvl` hidden at zero (Q2); bomb dim at 0 /
+  bright on gain (F4). Files: `theme.h`, `engine_hw.cpp`,
+  `engine_sw.cpp`. Findings: F1, F2, F4, F12. Scope adjustments recorded
+  at start (ponytail): `drawPanel()` ships with its first P2 consumer
+  (prompt panels) instead of unused scaffolding; counter pop deferred to
+  P3 (`diamondShimmer`/`livesShimmer` already signal changes);
+  fixed-slot rework dropped (F3 corrected). Verification: `t_gamemixin`
+  gained a `bombMeter_` harness + Q2/F4 pixel asserts (hidden at zero,
+  cube fill + Lvl on gain, bomb dim/white/yellow); `t_engine`,
+  `t_gamemixin`, `t_trace` green; the one red suite, `test_game_ai`
+  (bomb pickup), fails identically on clean HEAD — pre-existing,
+  unrelated, untouched.
+- **Phase 2 — chrome** (QUEUED): start prompt + Space parity, cursor
+  blink, select trait line + controls footer (Q1), F4 routing into
+  `MENUID_GAMEMENU` (Q4 — no dedicated panel), prompt panels,
+  "LEVEL SELECT" label (Q6). ~~dualcolor flip~~ dropped per Q3 (font
+  logic untouched). Findings: F5-F9.
+- **Phase 3 — juice**: boss phase flash, damage flash/vignette,
+  hit-stop on boss impact, pickup pops (if not landed in P1).
+  Findings: F10, F11 (hint expansion is content-side).
+
+## 7. Constraints & verification
+
+- **Dual-renderer rule:** every change mirrors in `engine_hw.cpp` +
+  `engine_sw.cpp` (option-menu-toggle brief).
+- **Goldens:** render diffs touch `tests/unit/t_engine.cpp` (expectFont,
+  e.g. `:702`, `:917`), `tests/unit/t_gamemixin.cpp` (pixel asserts,
+  e.g. `:971`), `t_trace` — refresh after each phase; `t_trace` must
+  stay neutral for logic-free phases.
+- **Build/test:** `cmake -B build && cmake --build build`;
+  `ctest --test-dir build`.
+- **No serialized-state change** → no `ENGINE_VERSION` bump; trait
+  derivation must not add save fields (BUG-H12).
+- Compliance docs untouched unless a spec module changes (then AGENTS.md
+  hash/tally rules apply).
+
+## 8. Questions & rulings (maintainer, 2026-12-25)
+
+- **Q1 ruled:** ratify the §5 table, strengths only (Annie +1 life,
+  Lisa sugar +50%, Alana +1 shield, Paul starts with bombs). Weaknesses
+  deferred until playtesting shows dominance.
+- **Q2 ruled:** hide the sugar cubes **and** the `Lvl` text at zero
+  sugar; both appear when sugar > 0 (or while rush FX / extra-speed is
+  active). Keeps the R1 pairing intact.
+- **Q3 ruled (interpretation flagged):** answer recorded as "do touch
+  existing logic", read as **do NOT** touch — `ID_TITLE_FONT_DUALCOLOR`
+  stays 0, no font-renderer changes. If the intent was the opposite, the
+  flip remains a one-line valstore change (digest §3).
+- **Q4 ruled:** F4 pause routes into the existing `MENUID_GAMEMENU`
+  (already has RESUME/SAVE/RESET MAP/OPTIONS, `runtime.cpp:2442-2450`);
+  no dedicated pause panel.
+- **Q5 ruled:** execute phases 1→2→3.
+- **Q6 ruled:** title item relabels to `LEVEL SELECT: %.2d`
+  (`runtime.cpp:1791`).

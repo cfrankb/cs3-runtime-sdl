@@ -530,18 +530,22 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
     {
         int tx;
         int bx = 0;
+        // HUD_COLOR_* tokens (theme.h, plan F12): one palette source for
+        // the status row, mirrored by EngineSW::drawGameStatus.
         tx = snprintf(tmp, sizeof(tmp), "%.8d ", game.score());
         // drawFont(bitmap, 0, Y_STATUS, tmp, WHITE);
-        m_font.drawText(m_renderer, tmp, SColor::WHITE, &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(WHITE));
+        m_font.drawText(m_renderer, tmp, SColor::toSColor(HUD_COLOR_SCORE), &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(HUD_COLOR_SCORE));
         bx += tx;
+        const Color diamonds = visualcues.diamondShimmer ? HUD_COLOR_DIAMONDS_GAIN : HUD_COLOR_DIAMONDS;
         tx = snprintf(tmp, sizeof(tmp), "DIAMONDS %.2d ", std::min(game.goalCount(), 99));
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW);
-        m_font.drawText(m_renderer, tmp, visualcues.diamondShimmer ? SColor::DEEPSKYBLUE : SColor::YELLOW, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(visualcues.diamondShimmer ? DEEPSKYBLUE : YELLOW));
+        m_font.drawText(m_renderer, tmp, SColor::toSColor(diamonds), &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(diamonds));
         bx += tx;
+        const Color lives = visualcues.livesShimmer ? HUD_COLOR_LIVES_GAIN : HUD_COLOR_LIVES;
         tx = snprintf(tmp, sizeof(tmp), "LIVES %.2d ", game.lives());
         // LIVES stays PURPLE: warm family with the RED HP bar (vital-stat pair).
         // drawFont(bitmap, bx * FONT_SIZE, Y_STATUS, tmp, visualcues.livesShimmer ? GREEN : PURPLE);
-        m_font.drawText(m_renderer, tmp, visualcues.livesShimmer ? SColor::GREEN : SColor::PURPLE, &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(visualcues.livesShimmer ? GREEN : PURPLE));
+        m_font.drawText(m_renderer, tmp, SColor::toSColor(lives), &SColor::BLACK, bx * FONT_SIZE * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(lives));
         bx += tx;
 
         /*
@@ -605,48 +609,55 @@ void EngineHW::drawSugarMeter(const int bx)
         --m_visualStates.sugarFx;
     }
     m_visualStates.rSugar = sugar;
-    for (int i = 0; i < (int)CGame::MAX_SUGAR_RUSH_LEVEL; ++i)
+    // Q2 ruling (docs/plans/professional-ui-ux-plan.md §8): cubes and the
+    // Lvl readout hide at zero sugar -- the empty outlined boxes read as
+    // cryptic furniture. The state machine above still runs while hidden,
+    // so rSugar/sugarFx stay live for the next gain.
+    if (sugar > 0 || m_visualStates.sugarFx || game.hasExtraSpeed())
     {
-        const SDL_FRect rect{
-            .x = SCALEF * bx * (int)FONT_SIZE + SCALEF * i * 5,
-            .y = SCALEF * (Y_STATUS + 2),
-            .w = SCALEF * 4,
-            .h = SCALEF * 4};
-        if (static_cast<int>(i) < sugar || game.hasExtraSpeed())
+        for (int i = 0; i < (int)CGame::MAX_SUGAR_RUSH_LEVEL; ++i)
         {
-            if (sugar < SUGAR_CUBES && !game.hasExtraSpeed())
+            const SDL_FRect rect{
+                .x = SCALEF * bx * (int)FONT_SIZE + SCALEF * i * 5,
+                .y = SCALEF * (Y_STATUS + 2),
+                .w = SCALEF * 4,
+                .h = SCALEF * 4};
+            if (static_cast<int>(i) < sugar || game.hasExtraSpeed())
             {
-                const uint8_t &idx = m_visualStates.sugarCubes[i];
-                drawRect(m_renderer, rect, sugarColors[idx], true);
+                if (sugar < SUGAR_CUBES && !game.hasExtraSpeed())
+                {
+                    const uint8_t &idx = m_visualStates.sugarCubes[i];
+                    drawRect(m_renderer, rect, sugarColors[idx], true);
+                }
+                else
+                {
+                    drawRect(m_renderer, rect, sugarColors[m_visualStates.sugarFx], true);
+                }
             }
             else
             {
-                drawRect(m_renderer, rect, sugarColors[m_visualStates.sugarFx], true);
+                drawRect(m_renderer, rect, SColor::WHITE, false);
             }
         }
-        else
-        {
-            drawRect(m_renderer, rect, SColor::WHITE, false);
-        }
-    }
 
-    // indicate sugar level
-    const int x = bx * (int)FONT_SIZE;
-    const int y = Y_STATUS + 2 + (int)FONT_SIZE;
-    char tmp[20];
-    snprintf(tmp, sizeof(tmp), "Lvl %d", m_game->stats().get(S_SUGAR_LEVEL) + 1);
-    // drawFont6x6(bitmap, x, y, tmp, WHITE, CLEAR);
-    m_font.drawText(
-        m_renderer,
-        tmp,
-        SColor::WHITE,
-        nullptr,
-        x * SCALE,
-        y * SCALE,
-        1.0f,
-        1.0f,
-        false,
-        fontDualTop(WHITE));
+        // indicate sugar level
+        const int x = bx * (int)FONT_SIZE;
+        const int y = Y_STATUS + 2 + (int)FONT_SIZE;
+        char tmp[20];
+        snprintf(tmp, sizeof(tmp), "Lvl %d", m_game->stats().get(S_SUGAR_LEVEL) + 1);
+        // drawFont6x6(bitmap, x, y, tmp, WHITE, CLEAR);
+        m_font.drawText(
+            m_renderer,
+            tmp,
+            SColor::WHITE,
+            nullptr,
+            x * SCALE,
+            y * SCALE,
+            1.0f,
+            1.0f,
+            false,
+            fontDualTop(WHITE));
+    }
 
     if (updateNow)
     {
@@ -678,7 +689,12 @@ void EngineHW::drawBombMeter(const int bx, const bool shimmer)
         0x00,
     };
     CGame &game = *m_game;
-    const SDL_Color color = shimmer ? SColor::YELLOW : SColor::WHITE;
+    // F4 ruling (docs/plans/professional-ui-ux-plan.md §8): dim at zero
+    // bombs, bright on gain; HUD_COLOR_* tokens (theme.h, F12).
+    const Color bombColor = game.bombs() == 0 ? HUD_COLOR_BOMB_EMPTY
+                            : shimmer         ? HUD_COLOR_BOMB_GAIN
+                                              : HUD_COLOR_BOMB;
+    const SDL_Color color = SColor::toSColor(bombColor);
     const int x = bx * (int)FONT_SIZE + (int)CGame::MAX_SUGAR_RUSH_LEVEL * 5 + 2;
     for (uint32_t row = 0; row < FONT_SIZE; ++row)
     {
@@ -697,7 +713,7 @@ void EngineHW::drawBombMeter(const int bx, const bool shimmer)
     }
     char tmp[8];
     snprintf(tmp, sizeof(tmp), "x%.1d", game.bombs());
-    m_font.drawText(m_renderer, tmp, color, &SColor::BLACK, (x + FONT_SIZE) * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(shimmer ? YELLOW : WHITE));
+    m_font.drawText(m_renderer, tmp, color, &SColor::BLACK, (x + FONT_SIZE) * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(bombColor));
 }
 
 void EngineHW::drawRect(SDL_Renderer *renderer, const SDL_FRect &rect, const SDL_Color &color, const bool filled)

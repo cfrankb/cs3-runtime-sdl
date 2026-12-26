@@ -451,9 +451,8 @@ neutral, compliance regen post-test. Row #1's monster aggro-tell
 half remains unruled.
 
 ## 31. `new_powerup.md`
-- blob `5d04fd96b5a8` @ HEAD `609d9ea` (2026-12-25 snapshot; hash
-  refreshed after the Q2 revision (reward-card system) + gap-section
-  sync were recorded)
+- blob `0102530e2a3d` @ HEAD `63045f8` (2026-12-25 snapshot; hash
+  refreshed after the gamedev-market sweep was recorded)
 RULED 2026-12-24; Q2 REVISED 2026-12-25 (reward-card trading) —
 design-only elaboration of the draft power-up/currency brief (currency
 candidates, tiered %-heal, mob HP, bonuses, perk trading, VFX/UI asset
@@ -482,11 +481,32 @@ hunt). Nothing implemented; no code written, per the brief.
   paid Gridwright/CraftPix links + licence terms); local-first per
   `docs/briefs/vfx_sources.md`; ingestion ritual per
   `docs/ASSET_LICENSES.md` (crusher precedent).
+- Gamedev-market sweep recorded in-file 2026-12-25 (Q2-revision
+  follow-up): card-frame candidates (Ivalpe free sample — licence to
+  verify before ingestion; IndigoLay $4.99 paid fallback), free currency /
+  perk icon packs (GDM Ellielza pack, OGA CC0 32×32), three free heal-VFX
+  sources (MIT / open-source); Q6 free-first stands.
 - "Changes from draft" table appended 2026-12-24 — the draft was never
   committed, so that table is the only baseline for the delta.
 - **Action:** Q8/Q9 rulings (Q2-revision follow-ups); phase go-ahead
   (phases 1–5); draft the four bonus mini-plans (Q5) + the max-HP-up
   plan (Q7).
+
+## 32. `professional-ui-ux-plan.md`
+- blob `727bb98d85b4` @ HEAD `f838d6e` (2026-12-25 snapshot; hash
+  refreshed after the P1 landing edits)
+IN PROGRESS — Q1-Q6 ruled 2026-12-25; **P1 LANDED same day**: theme.h
+HUD stat tokens (F12), sugar cubes + `Lvl` hidden at zero (Q2; R1
+placement stands), bomb dim-at-0 / bright-on-gain (F4); mirrored
+HW+SW; `t_gamemixin` gained the `bombMeter_` harness + Q2/F4 pixel
+asserts. Re-verified: `t_engine`, `t_gamemixin`, `t_trace` green
+(full ctest 154/155); the sole red suite `test_game_ai` (bomb pickup)
+fails identically on clean HEAD with the P1 edits stashed —
+pre-existing, unrelated, left untouched. Q3 recorded as "do NOT touch
+font logic" (interpretation flagged; one-line flip stays available).
+Q4: F4 routes into `MENUID_GAMEMENU`. Q6: `LEVEL SELECT: %.2d`.
+- **Action:** none pending — Q5 (1→2→3) pre-authorizes P2 chrome next;
+  maintainer may want a visual pass on the P1 HUD first.
 
 ## Decision queue (everything blocked on maintainer)
 
@@ -538,6 +558,11 @@ hunt). Nothing implemented; no code written, per the brief.
     or wait; gradation) — follow-ups Q8 (wait semantics) + Q9 (gating
     metric) pending; remaining gate for #31: Q8/Q9 rulings + phase
     go-ahead + mini-plan drafts.
+16. ~~Professional UI/UX plan (#32) — Q1-Q6~~ all ruled 2026-12-25
+    (traits strengths-only; sugar meter hides at zero; Q3 read as "do
+    NOT touch font logic" — flagged; F4 routes into `MENUID_GAMEMENU`;
+    phases 1→2→3; `LEVEL SELECT` label). P1 landed; P2 queued under
+    the Q5 go-ahead — nothing pending on the maintainer.
 
 ## Immediate archive candidates (no pending mandatory work)
 
