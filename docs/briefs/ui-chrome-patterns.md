@@ -59,3 +59,14 @@ these. The rules that cost a full recon session to establish:
    pre-pass *before* the draw loop's visibility gates (`continue`
    paths), or hidden/skipped bosses keep stale snapshots and
    false-flash the moment they return on screen.
+10. **Two level files, and display is 1-based (boss-level facts).**
+    Shipped `data/levels.mapz` (32 levels) ≠ trace fixture
+    `tests/in/levels1.mapz` (15 levels) — boss claims must name the
+    file. HUD/menu numbers are `level() + 1` (`engine.cpp:255`), so
+    displayed LEVEL 13 = internal index 12. Shipped boss spawns
+    (verified by loading every level): indices 3/6/12/25/27/28 —
+    Mr. Demon, Ghost ×2, Harpy, **Beholder (index 12, phases
+    50%/25% — the P3-C flash target)**, Arachine. The trace fixture
+    spawns **0 bosses at any level**, so boss-dependent features are
+    golden-invisible there; a `TRACE_LEVEL` switch cannot fix it,
+    only a fixture change (golden-refresh + coverage ruling) can.

@@ -2,8 +2,8 @@
 
 Status: **PHASES 1+2 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 3
 complete — A (pickup pops) `30d9333`, B (damage vignette) + SW
-tint-hue fix `33af052`, C (boss phase-break flash) LANDED 2026-12-25
-(worktree); Q7 on hold, Q8-Q10 defaults (§8).**
+tint-hue fix `33af052`, C (boss phase-break flash) `e8629d7`; Q7 on
+hold, Q8-Q10 defaults (§8).**
 Source: maintainer direction 2026-12-25 ("it need a professional looking
 UI/UX") + eight-screenshot review + code audit of `src/` at HEAD `f838d6e`.
 Builds on [../feedback/user-s-digest.md](../feedback/user-s-digest.md) §3
@@ -183,7 +183,7 @@ Design notes:
   bug was found and fixed (ABGR convention —
   `../bugs/resolved/sw-tint-hue-abgr-2026-12-25.md`);
   **C** boss-bar phase-break flash (F10) **(LANDED 2026-12-25,
-  worktree)** — the gauge **outline** blinks yellow/white on a combat
+  `e8629d7`)** — the gauge **outline** blinks yellow/white on a combat
   -phase rise: per-boss-list-index snapshot `bossPhase[]` (0 =
   not-seen sentinel; `phase()` is 1-based, so first sight never
   flashes — plain `ph > snap` would fire) + `bossPhaseFx[]`
@@ -200,9 +200,10 @@ Design notes:
   — not in this phase; revisit render-side if impacts read weightless
   after the visual pass. All three items are renderer-local: no
   serialized state, no new stat keys, `t_trace` untouched by
-  construction (golden level 12 spawns 0 bosses; nothing here touches
-  logic). Findings: F10 only (F11 hint expansion is content-side,
-  `data/` leave-alone → no P3 code work, Q10).
+  construction (the trace fixture `tests/in/levels1.mapz` spawns 0
+  bosses at any level; nothing here touches logic). Findings: F10
+  only (F11 hint expansion is content-side, `data/` leave-alone → no
+  P3 code work, Q10).
 
 ## 7. Constraints & verification
 
@@ -242,9 +243,10 @@ Design notes:
   backlog candidate. Review evidence: no §1 finding or digest item
   motivates it; the impact moment already carries boss pain sounds
   (combat-cues Track A), blast viewport shake (G1) and the full player
-  hurt treatment; the trace golden (level 12) spawns **0 bosses**, so a
-  logic tick-skip would be golden-invisible — shipped unverified. If
-  reopened after the visual in-game pass, the safe shape is render-side
+  hurt treatment; the trace golden fixture (`tests/in/levels1.mapz`)
+  spawns **0 bosses at any level**, so a logic tick-skip would be
+  golden-invisible — shipped unverified. If reopened after the visual
+  in-game pass, the safe shape is render-side
   shake on a per-boss hp-drop edge (shares item C's snapshot state); a
   true tick-skip would additionally need a golden-refresh + coverage
   ruling.

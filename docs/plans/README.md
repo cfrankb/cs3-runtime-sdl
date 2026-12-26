@@ -451,8 +451,9 @@ neutral, compliance regen post-test. Row #1's monster aggro-tell
 half remains unruled.
 
 ## 31. `new_powerup.md`
-- blob `0102530e2a3d` @ HEAD `63045f8` (2026-12-25 snapshot; hash
-  refreshed after the gamedev-market sweep was recorded)
+- blob `5bbab3f019c7` (2026-12-26 worktree snapshot on top of
+  `e8629d7`; hash refreshed after the piles-proposal grounding was
+  recorded — maintainer draft text uncommitted in the same worktree)
 RULED 2026-12-24; Q2 REVISED 2026-12-25 (reward-card trading) —
 design-only elaboration of the draft power-up/currency brief (currency
 candidates, tiered %-heal, mob HP, bonuses, perk trading, VFX/UI asset
@@ -488,13 +489,26 @@ hunt). Nothing implemented; no code written, per the brief.
   sources (MIT / open-source); Q6 free-first stands.
 - "Changes from draft" table appended 2026-12-24 — the draft was never
   committed, so that table is the only baseline for the delta.
-- **Action:** Q8/Q9 rulings (Q2-revision follow-ups); phase go-ahead
-  (phases 1–5); draft the four bonus mini-plans (Q5) + the max-HP-up
-  plan (Q7).
+- **Piles proposal received 2026-12-26 (maintainer draft, in-file §
+  bonuses):** 3 persistent randomly-generated card piles, per-pile
+  starting cost, cost escalation per pick, rarity-weighted bonuses +
+  5 new candidates (arcane of second chance, alchemy, shield,
+  antidote, warm heart). Grounded + reconciled in-file ("Piles
+  proposal — grounding & reconciliation", cites verified 2026-12-26):
+  all 5 candidates are per-run stat flags/modifiers on existing
+  systems (no tiles/mcxz/renderer); arcane overlaps Q5 second-wind;
+  piles imply serialized in-run state (escalation only observable
+  across deals) → Phase 1 tolerance/bump rule; Q8 structurally
+  answered (sticky per-pile), Q9 interaction open → **Q10 raised**.
+- **Action:** Q8/Q9/**Q10** rulings (Q10 = piles-vs-hand deal model,
+  sub-decisions: escalation curve + rarity weights → valstore,
+  second-wind merge, alchemy knob); phase go-ahead (phases 1–5);
+  draft the four bonus mini-plans (Q5) + the max-HP-up plan (Q7).
 
 ## 32. `professional-ui-ux-plan.md`
-- blob `4f549faed62e` (2026-12-25 worktree snapshot on top of `33af052`;
-  hash refreshed after the P3-C phase-flash landing doc edits)
+- blob `62a26a4347e0` (2026-12-26 worktree snapshot on top of
+  `e8629d7`; re-hashed after the boss-level fact-check rewording +
+  P3-C commit-status updates — see status)
 IN PROGRESS — Q1-Q6 ruled 2026-12-25; **P1 LANDED same day**: theme.h
 HUD stat tokens (F12), sugar cubes + `Lvl` hidden at zero (Q2; R1
 placement stands), bomb dim-at-0 / bright-on-gain (F4); mirrored
@@ -532,7 +546,7 @@ exact-pixel asserts.
 "red", telegraph "yellow") on `0xAABBGGRR` pixels — corrected to
 ABGR, helper locals renamed `bb/gg/rr`, blend asserts re-computed
 (`../bugs/resolved/sw-tint-hue-abgr-2026-12-25.md`).
-**P3-C LANDED 2026-12-25 (worktree, uncommitted):** boss-bar
+**P3-C LANDED 2026-12-25 (committed `e8629d7`):** boss-bar
 phase-break flash (F10) — gauge outline blinks yellow/white on a
 combat-phase rise: `bossPhase[]`/`bossPhaseFx[]` per boss-list index
 (`BOSS_FX_MAX = 8` cap) in **both** `visualStates_t` structs,
@@ -542,12 +556,22 @@ snapshot; the 0 not-seen sentinel keeps first sight silent). Shipped
 data arms Mr. Demon (50%) + Beholder (50%/25%) — live, not dormant.
 `t_gamemixin` synthesized two-threshold boss pixel asserts.
 Re-verified: ctest 154/155 (sole red `test_game_ai`, pre-existing).
-- **Action:** A (`30d9333`) + B/tint-hue (`33af052`) committed; C
-  (phase flash) landed in the worktree, commit pending; Q7 hit-stop
-  on hold. Suggested commit: `feat(ui): P3-C boss-bar phase-break
-  flash — outline blinks yellow/white on phase rise, HW+SW mirrored`
-  (code + tests + docs bundled, matching the `30d9333`/`33af052`
-  pattern).
+**Fact-check 2026-12-26 (maintainer correction):** display numbers
+are `level() + 1` (`engine.cpp:255`), so displayed LEVEL 13 =
+internal index 12. Shipped `data/levels.mapz` (32 levels) spawns
+bosses at indices 3/6/12/25/27/28 — Mr. Demon, Ghost ×2, Harpy,
+**Beholder at index 12** (the P3-C flash target), Arachine; the
+trace fixture `tests/in/levels1.mapz` (15 levels) is a different
+file with **0 bosses at any level**, so Q7's golden-invisibility
+trap is fixture-wide, not level-specific. Plan §6/§8 wording
+corrected; facts written up as brief recipe #10
+(`../briefs/ui-chrome-patterns.md`).
+- **Action:** A (`30d9333`) + B/tint-hue (`33af052`) + C (`e8629d7`)
+  committed; Q7 hit-stop on hold. Uncommitted: the 2026-12-26
+  fact-check rewording (plan §6/§8 + this section + brief recipe #10)
+  — docs-only; suggested commit
+  `docs(ui): fact-check boss-level claims — display = index+1, trace
+  fixture has no bosses`.
 
 ## Decision queue (everything blocked on maintainer)
 
@@ -597,13 +621,16 @@ Re-verified: ctest 154/155 (sole red `test_game_ai`, pre-existing).
     bonuses mini-planned; free-first assets; max-HP-up own plan); Q2
     revised 2026-12-25 → reward-card system (tier-gated hand, pick one
     or wait; gradation) — follow-ups Q8 (wait semantics) + Q9 (gating
-    metric) pending; remaining gate for #31: Q8/Q9 rulings + phase
+    metric) pending; **2026-12-26 piles proposal (persistent piles +
+    escalation + rarity + 5 bonus candidates) grounded in-file, Q10
+    raised** — remaining gate for #31: Q8/Q9/Q10 rulings + phase
     go-ahead + mini-plan drafts.
 16. ~~Professional UI/UX plan (#32) — Q1-Q6~~ all ruled 2026-12-25
     (traits strengths-only; sugar meter hides at zero; Q3 read as "do
     NOT touch font logic" — flagged; F4 routes into `MENUID_GAMEMENU`;
-    phases 1→2→3; `LEVEL SELECT` label). P1 landed; P2 queued under
-    the Q5 go-ahead — nothing pending on the maintainer.
+    phases 1→2→3; `LEVEL SELECT` label). P1–P3 all landed 2026-12-25
+    (P3-C `e8629d7`, §32); Q7 hit-stop on hold — nothing else
+    pending on the maintainer.
 
 ## Immediate archive candidates (no pending mandatory work)
 

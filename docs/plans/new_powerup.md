@@ -1,12 +1,15 @@
 # New power ups
 
-> **Status: RULED 2026-12-24; Q2 REVISED 2026-12-25** — design-only
-> elaboration of the draft brief; no code written (per the brief below).
-> Grounding verified against `src/` on 2026-12-24/25; every "exists
-> today" claim carries a file cite. Q1–Q7 ruled by the maintainer
-> 2026-12-24; Q2 revised 2026-12-25 to a tier-gated reward-card system
-> (follow-ups Q8/Q9 pending) — verdicts recorded under each question at
-> the bottom. Implementation not started; phases await go-ahead.
+> **Status: RULED 2026-12-24; Q2 REVISED 2026-12-25; PILES PROPOSAL
+> RECEIVED 2026-12-26** — design-only elaboration of the draft brief; no
+> code written (per the brief below). Grounding verified against `src/`
+> on 2026-12-24/25/26; every "exists today" claim carries a file cite.
+> Q1–Q7 ruled by the maintainer 2026-12-24; Q2 revised 2026-12-25 to a
+> tier-gated reward-card system; 2026-12-26 the maintainer drafted a
+> piles deal model + 5 bonus candidates (§ bonuses) — grounded and
+> reconciled under "Piles proposal" (follow-ups Q8/Q9 pending, **Q10
+> raised**) — verdicts recorded under each question at the bottom.
+> Implementation not started; phases await go-ahead.
 
 ## currency
 
@@ -169,6 +172,16 @@ suggest new bonuses and powerups
 
 let the player trade currency for perks. need ui, vfx
 
+
+proposal
+
+3 card piles. generated at random.
+each pile start with a cost (in currency).
+each time the player picks a bonus from a pile. the cost of the next card increase
+
+some bonus are more frequent. some are more rare.
+
+
 ### What already exists (the draft list is mostly real)
 
 | Bonus | Status today |
@@ -181,7 +194,16 @@ let the player trade currency for perks. need ui, vfx
 | (not in draft) shield / bomb | `S_SHIELD` (cap `ID_MAX_SHIELDS`), `S_BOMB` (cap `ID_BOMB_CAP`) pickups |
 | (not in draft) freeze / time-stop | bells → `S_TIME_FREEZE_TIMER` (`src/game.cpp:271`) |
 
+
 ### What is new
+
+|bonus||
+|-|-|
+|arcane of second chance| revive after sudden death (one time item)
+|alchemy| makes barrels and bomb more powerful
+|shield| increase resistance to damage|
+|antidote| immune to poison|
+|warm heart|shorten freeze duration
 
 - **Increased max health — does not exist.** `maxHealth()` derives solely
   from the `ID_MAX_HEALTH` valstore + skill (`src/game.cpp:2776`). A
@@ -202,6 +224,52 @@ let the player trade currency for perks. need ui, vfx
     15's `sustainDamage` work.
   - *Second wind* — once per game, survive a lethal hit at 1 HP; a flag on
     the death path (`isDead`, `src/game.cpp:1566`).
+
+### Piles proposal — grounding & reconciliation (maintainer draft 2026-12-26)
+
+The draft above (kept verbatim) re-opens the Q2-revision deal model:
+**3 card piles**, randomly generated, each starting at a currency cost;
+every pick from a pile raises that pile's next-card cost; bonuses carry
+rarity weights (some frequent, some rare). Grounding against `src/`
+(2026-12-26):
+
+**The 5 candidates — what exists today:**
+
+| Candidate | Grounding (file cite) | Gap the card must fill |
+|---|---|---|
+| Arcane of Second Chance — revive after sudden death, one-time | death path: `killPlayer()` decrements `m_lives` (`src/game.cpp:1573-1576`); `isGameOver()` = `m_lives == 0` (`:1584-1587`) | **overlaps Q5's *second wind*** (survive a lethal hit once at 1 HP): same one-time ownership-flag shape, different outcome (full revive vs 1 HP). Ruling: merge into one perk or keep both flavors. Ownership = serialized stat/flag. |
+| Alchemy — barrels & bombs more powerful | barrels real: `handleBarrel`/`fuseBarrel` (`src/game.h:397/412`), `TYPE_BARREL 0x12` (`src/sprtypes.h:111`), `FX_SFX_EXPLOSION5` (`src/gamesfx.h:36`); bombs real with valstore knobs `ID_BOMB_CAP`/`ID_BOMB_FUSE_TICKS`/`ID_BOMB_THROW_RANGE` (`src/game.cpp:199/320-354`) | no "power" concept exists — the enhance must name a knob (blast radius via `blastRadius`, `src/game_ai.cpp:1304`? fuse? cap?). Per-run modifier = append-only stat key. |
+| Shield — damage resistance | shield exists as stack mitigation: pickup incs `S_SHIELD` up to `ID_MAX_SHIELDS` (`src/game.cpp:448-451`); damage path mitigates `min(S_SHIELD, ID_MAX_SHIELDS)` (`:1416-1421`); poison drains bypass it (`ignoreShield`, spec P8, `src/game.h:168`) | %-damage-resistance does not exist — the card adds stacks or raises the cap; must differ from the plain `TILES_SHIELD` pickup or it is a duplicate. |
+| Antidote — poison immunity | poison real: `S_POISON`/`S_POISON_NEXT` (`src/gamestats.h:49-50`), `addPoison`/`isPoisoned` (`src/game.h:171-172`), `ATTR_POISON_TRAP 0xec` (`src/attr.h:43`), `EVENT_POISON` (`src/events.h:34`), aura FX (`src/sfx_private.h:25-26`) | immunity = per-run flag gating `addPoison`/drain — one engine branch; the flag serializes (in-run stat). |
+| Warm Heart — shorten freeze duration | freeze real: `freezePlayer()` locks input/phase clocks for `ID_FREEZE_TIMER` ticks (`src/game.cpp:512-520`); bell sets `S_TIME_FREEZE_TIMER` (`:271-276`) | no per-run duration modifier exists — the card = multiplier/reduction on the `ID_FREEZE_TIMER` read. |
+
+Common shape: all 5 are **per-run modifiers or stat flags** — no new
+tiles, no renderer work beyond card-face icons, no mcxz dependency.
+All ride append-only `GameStat` keys (Phase 1 tolerance/bump rule).
+
+**Piles vs the 2026-12-25 hand design:**
+
+| Dimension | Q2 revision (hand) | Piles proposal |
+|---|---|---|
+| Deal surface | fresh hand of N=3 per map completion | 3 persistent piles; each shows its next card |
+| Cost gradation | per-tier cost bands (T1→T3) | per-pile escalation — each pick raises that pile's next cost |
+| Generation | tier-unlocked pool + engine RNG | rarity-weighted random gen (`src/randomz.h`) |
+| Persistence | ephemeral recommended (Q8-a) | escalation is only observable across deals → piles must persist → **serialized in-run state** |
+
+- **Serialization cost flag (biggest delta):** pile contents +
+  escalation counters surviving save/load means new serialized state →
+  append-only `GameStat` keys (Phase 1 tolerance check decides the
+  bump) or new `CGame` members (bump + `EXPECTED_VERSION` mirror +
+  trace-golden regen; AGENTS.md rule / BUG-H12). The ephemeral hand
+  (Q8-a) structurally cannot show escalation — one pick per deal means
+  counters never move between deals.
+- **Q8 (wait semantics) is largely answered by the proposal:** piles
+  are structurally sticky — a per-pile variant of option (c), not the
+  re-dealt hand. Re-raised under Q10.
+- **Q9 (gating) interaction open:** the draft has no tiers — escalation
+  + rarity may **replace** tier gating, or tiers may **wrap** pile
+  generation. Ruling needed (Q10).
+- **Ruling raised as Q10** below; the hand design stands until then.
 
 ### Trading design ("need ui, vfx")
 
@@ -251,6 +319,11 @@ let the player trade currency for perks. need ui, vfx
     Phase 1's tolerance check / bump rule covers them; purchased perks
     map to existing stats, so perks themselves add no fields and no
     `ENGINE_VERSION` bump beyond Phase 1's.
+- **Piles proposal (maintainer draft 2026-12-26) re-opens the deal
+  model:** persistent piles + per-pick escalation + rarity weights
+  instead of one ephemeral hand — grounded + reconciled under "Piles
+  proposal — grounding & reconciliation"; Q8 re-framed, Q9 interaction
+  open, **Q10 raised**. The hand design above stands until Q10 rules.
 - **Why the card shape beats the superseded options:** (b) shop tile
   stays heaviest (`tilesdata` def → mcxz dep, in-play overlay, placement
   + balance); (c) auto-threshold perks stay cheapest but agency-free —
@@ -263,7 +336,10 @@ let the player trade currency for perks. need ui, vfx
   (`addLife`), shield refill (to `ID_MAX_SHIELDS`); T2 bomb refill (to
   `ID_BOMB_CAP`), extend the active godmode/sugar timer; T3 boat.
   (+max HP was the only wire-change perk — **Q7 ruled 2026-12-24: its
-  own plan**; it joins the top tier when that plan lands.)
+  own plan**; it joins the top tier when that plan lands.) The
+  2026-12-26 piles draft adds 5 candidates (arcane of second chance,
+  alchemy, shield-resistance, antidote, warm heart — grounded in the
+  piles-proposal section); they join the pool with the Q10-era ruling.
 - **Prices:** per-tier cost bands + Q9 gating thresholds → new
   append-only `ID_*` keys in `src/valstore.h` + `data/valstore.json`.
 - **Feedback:** deal/reveal = card slide-in or flip (simple tween, or
@@ -282,7 +358,8 @@ let the player trade currency for perks. need ui, vfx
 Consumed 2026-12-24: elaboration above, asset hunt below, implementation
 phases below. Maintainer verdicts landed same day — Q1–Q7 ruled, see
 "questions & rulings" at the bottom. Q2 revised 2026-12-25
-(reward-card system); follow-ups Q8/Q9 pending.
+(reward-card system); 2026-12-26 piles proposal grounded (§ bonuses);
+follow-ups Q8/Q9/Q10 pending.
 
 ## vfx and ui gap
 
@@ -416,7 +493,12 @@ below. No code in this document, per the brief.
   wallet, Q9 gating counter, Q8 wait semantics; `EVENT_*` banners +
   `SOUND_COIN1` + `FX_SFX_SPARKLE` feedback; card-frame assets per the
   hunt + licence ritual. Dual-renderer parity (SW + HW). Depends on
-  Phase 1 (wallet + tallies).
+  Phase 1 (wallet + tallies). **Deal model pending Q10 (piles proposal
+  2026-12-26):** if piles rule in, the generator becomes a per-pile
+  next-card resolver with rarity weights (`src/randomz.h`), pile
+  contents + escalation counters become serialized in-run state
+  (append-only keys or members → Phase 1 tolerance/bump rule + golden
+  regen), and Q8 resolves to sticky within-run piles.
 - **Phase 5 — new bonuses (scoped individually).** Q5 ruled 2026-12-24:
   all four ideas (magnet / doubler / thorns / second wind) get their own
   mini-plan; thorns sequenced after traps-ini ruling 15 (sustainDamage
@@ -484,6 +566,8 @@ below. No code in this document, per the brief.
     save-compat cost).
   - (c) **Sticky**: the same hand stays on offer across maps until
     picked — middle ground; light within-run persistence of the hand.
+    **2026-12-26 note:** the piles proposal is structurally sticky (a
+    per-pile variant of (c)) — re-raised under Q10.
   **Pending ruling.**
 - **Q9 — gradation gating metric.** What unlocks the higher tiers?
   - (a) **Lifetime currency earned** (recommended): one economy drives
@@ -493,6 +577,27 @@ below. No code in this document, per the brief.
     today (verified 2026-12-25), so this appends a key too.
   - (c) Explicit tier stat advanced by events: most control, most
     tuning surface.
+    **2026-12-26 note:** the piles draft has no tiers — escalation +
+    rarity may replace tier gating or tiers may wrap pile generation
+    (Q10).
+  **Pending ruling.**
+- **Q10 — piles deal model (raised 2026-12-26 from the maintainer's
+  proposal, § bonuses).** Do the 3 persistent piles (random gen,
+  per-pile starting cost, cost escalation per pick, rarity-weighted
+  bonuses) replace the ephemeral hand of the Q2 revision?
+  - (a) **Piles rule in:** deal surface = per-pile next-card; pile
+    contents + escalation counters serialize within a run (append-only
+    `GameStat` keys — Phase 1 tolerance check decides the bump — or
+    members → bump + mirror + goldens); Q8 resolves to "piles persist
+    across maps, re-generated at run start?"; Q9's tier gating either
+    wraps pile generation or is retired in favor of escalation +
+    rarity.
+  - (b) **Hand stands:** the proposal is logged as a future variant;
+    Q8/Q9 rule on the hand design as written.
+  - Sub-decisions if (a): escalation curve + rarity weights →
+    valstore `ID_*` keys; per-pile vs global escalation; arcane of
+    second chance merged with Q5's second-wind mini-plan or kept as a
+    second flavor; alchemy's "power" knob (blast radius / fuse / cap).
   **Pending ruling.**
 
 ## changes from draft (2026-12-24)
