@@ -244,13 +244,19 @@ bool CActor::canMove(const JoyAim aim) const
     }
     else if (m_type == TYPE_PLAYER)
     {
+        // TYPE_BOMB: the ground tile must stay steppable -- consume() picks
+        // it up by tile id (bomb plan R10) and move() denies entry at cap
+        // (R9). The tile was re-typed TYPE_PICKUP -> TYPE_BOMB in 63045f8
+        // (powerup groundwork), which silently dropped bombs from this gate
+        // and reddened t_game_ai testBombPickup; restored here.
         if (def.type == TYPE_SWAMP ||
             def.type == TYPE_PICKUP ||
             def.type == TYPE_DIAMOND ||
             def.type == TYPE_STOP ||
             def.type == TYPE_CHUTE ||
             def.type == TYPE_KEY ||
-            def.type == TYPE_FIRE)
+            def.type == TYPE_FIRE ||
+            def.type == TYPE_BOMB)
         {
             return true;
         }
