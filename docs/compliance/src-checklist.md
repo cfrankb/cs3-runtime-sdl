@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-24 |
-| Git HEAD | b139539 |
+| Date | 2026-12-26 |
+| Git HEAD | 5415c6f |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 124 |
@@ -14,7 +14,7 @@ See [README](README.md) for the verification procedure.
 
 ## src/
 
-- [x] `src/actor.cpp` `8caeebfa6155d655` — covered by t_actor, t_game_ai (testGhost)
+- [x] `src/actor.cpp` `8877abb3e095c3d3` — covered by t_actor, t_game_ai (testGhost)
 - [x] `src/actor.h` `9e58209d32c84039` — covered by t_actor
 - [x] `src/ai_path.cpp` `b11846ca8bf242bb` — covered by t_ai_path, t_actor
 - [x] `src/ai_path.h` `cea50ecaea62c5da` — covered by t_ai_path, t_actor
@@ -36,22 +36,22 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `1cc784a8844f4ce2` — covered by t_engine
-- [x] `src/engine.h` `45892572be338077` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `55cb5b43b4ae6b37` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
-- [ ] `src/engine_hw.h` `8476abdf5fe6ce1d`
-- [x] `src/engine_sw.cpp` `57747b567f46fb8f` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
-- [x] `src/engine_sw.h` `e4fdb31fe0140527` — covered by t_gamemixin
+- [x] `src/engine.cpp` `93a0631be2d7afd0` — covered by t_engine
+- [x] `src/engine.h` `71fbc5ab119aee90` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `88d72abe7e48a1d6` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.h` `2255d3a958769b29`
+- [x] `src/engine_sw.cpp` `17346d74d1d8ceba` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.h` `d526f6ffb9c12156` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `80e91b8a9d2d4241` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `54a6bc0fcef8fa3a` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.cpp` `f9a296552ffb2630` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `4c4d5f9441cbdc4c` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `b9f154769f814aa2` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `d67bce2b0dad3395` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `e313ab37395d72c2` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.cpp` `c63bd16d81a4a650` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `dfcfe84ff1c845c9` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
 - [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
@@ -88,15 +88,15 @@ See [README](README.md) for the verification procedure.
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
 - [x] `src/recorder.h` `16513a70886eb992` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `30747b1e89a3d6ff` — covered by t_runtime; SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F)
+- [x] `src/runtime.cpp` `23bafcaf051f2262` — covered by t_runtime; SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F)
 - [x] `src/runtime.h` `2a16b2a58ff0093d` — covered by t_runtime
 - [ ] `src/scopeguard.h` `e63e098021991a44`
 - [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
 - [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
 - [x] `src/sounds.h` `5eb2db4559ac082c` — covered by t_combatcues
-- [ ] `src/sprtypes.h` `222b9d1daeaa806b`
-- [x] `src/statedata.cpp` `406688e893ab4afa` — covered by t_statedata
+- [ ] `src/sprtypes.h` `2c5dd5de86fb1c8d`
+- [x] `src/statedata.cpp` `d992d6b2471c7d86` — covered by t_statedata
 - [x] `src/statedata.h` `489a6aa4d1ab8bea` — covered by t_statedata
 - [x] `src/states.cpp` `e224af3f495c6aa0` — covered by t_states, t_stateparser
 - [x] `src/states.h` `62a6fd1786ae028c` — covered by t_states, t_stateparser
@@ -105,10 +105,10 @@ See [README](README.md) for the verification procedure.
 - [x] `src/strhelper.cpp` `742d1a46a9649a36` — covered by t_strhelper
 - [x] `src/strhelper.h` `0d78453b625ad414` — covered by t_strhelper
 - [ ] `src/summary.h` `1ffe8d997dfe07f3`
-- [ ] `src/theme.h` `d3d4eb96d015a41d`
-- [x] `src/tilesdata.cpp` `6da61cc63267b22b` — covered by t_tables
+- [ ] `src/theme.h` `259092f9ce4e9e93`
+- [x] `src/tilesdata.cpp` `0f8b2fe9acd5ffcf` — covered by t_tables
 - [x] `src/tilesdata.h` `8028d705bf4df5bb` — covered by t_tables
-- [ ] `src/tilesdebug.cpp` `73d051515015d0ba` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
+- [ ] `src/tilesdebug.cpp` `df99eb3f960a0de1` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tilesdebug.h` `3c82e45296d77958` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
