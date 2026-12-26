@@ -1,6 +1,6 @@
 # Plan — professional UI/UX pass
 
-Status: **PHASE 1 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 2 queued
+Status: **PHASES 1+2 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 3 queued
 under the Q5 go-ahead.**
 Source: maintainer direction 2026-12-25 ("it need a professional looking
 UI/UX") + eight-screenshot review + code audit of `src/` at HEAD `f838d6e`.
@@ -88,7 +88,7 @@ S7/S8 title variants.
 | Game over / summary | HALL OF HEROES + level summary exist; apply panel + hierarchy only | F8 |
 | "LEVEL 13" item | **Ruled (Q6): `LEVEL SELECT: %.2d`** (`runtime.cpp:1791` format string) | F7 |
 
-## 5. Hunter traits (advice — awaiting Q1)
+## 5. Hunter traits (Q1 ruled: strengths only; P2 shipped the display line, wiring deferred)
 
 Current state: purely cosmetic (§1 F5). But `userID` is already persisted
 via `S_USER` (`game.cpp:2804-2808`), and every knob below already exists
@@ -116,6 +116,11 @@ Design notes:
   valstore globals do not leak between runs.
 - **Display:** trait line below the select menu (`drawUserMenu`,
   `engine.cpp:516-521`); optionally repeat on the restart screen.
+- **P2 landing note (2026-12-25):** the trait line shipped in
+  `drawUserMenu` as **display only** — a static index-keyed table
+  (Annie/Lisa/Alana/Paul, cfg `[users]` order). The wiring sketch below
+  is NOT implemented: valstore has no setter and consumption is
+  scattered (`game.cpp:450/484/782`). Flagged to maintainer.
 
 ## 6. Phases
 
@@ -132,11 +137,25 @@ Design notes:
   `t_gamemixin`, `t_trace` green; the one red suite, `test_game_ai`
   (bomb pickup), fails identically on clean HEAD — pre-existing,
   unrelated, untouched.
-- **Phase 2 — chrome** (QUEUED): start prompt + Space parity, cursor
-  blink, select trait line + controls footer (Q1), F4 routing into
-  `MENUID_GAMEMENU` (Q4 — no dedicated panel), prompt panels,
-  "LEVEL SELECT" label (Q6). ~~dualcolor flip~~ dropped per Q3 (font
-  logic untouched). Findings: F5-F9.
+- **Phase 2 — chrome** (LANDED 2026-12-25): start prompt relabels to
+  "CLICK OR PRESS SPACE TO START" with the `>>3` blink + Space parity
+  in `doInput()` (F6, digest §3); menu caret blinks at CARET_SPEED
+  (HW-only — SW `drawMenu` is a stub) (F6); trait line + controls
+  footer on the user menu (Q1, F5); F4 routes into `MENUID_GAMEMENU`
+  through the Esc path (Q4, F9 — the pause toggle dies behaviorally;
+  its draw branches and the `m_paused && k != Key_F4` gate stay per
+  the never-remove rule); dark prompt panels behind the whole msg
+  block in both renderers (F8 — new `PANEL_COLOR_FILL` token +
+  `Engine::drawPanel()` base helper); title item relabels to
+  "LEVEL SELECT: %.2d" (Q6, F7). ~~dualcolor flip~~ dropped per Q3
+  (font logic untouched). Findings: F5-F9. Verification: full ctest
+  154/155 (`test_game_ai` pre-existing red, untouched); `t_engine`
+  prescreen + user-menu goldens and `t_gamemixin` status-panel /
+  prescreen-blink / F4 asserts reworked. Patterns written up in
+  [../briefs/ui-chrome-patterns.md](../briefs/ui-chrome-patterns.md).
+  Gaps flagged to maintainer: traits are display-only (§5);
+  `data/text/help.txt:17` still says "F4 Pause Game" (data/ is
+  leave-alone).
 - **Phase 3 — juice**: boss phase flash, damage flash/vignette,
   hit-stop on boss impact, pickup pops (if not landed in P1).
   Findings: F10, F11 (hint expansion is content-side).

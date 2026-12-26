@@ -8,6 +8,7 @@
 #define MENU_COLOR_ITEM_SELECTED YELLOW
 #define MENU_COLOR_CURSOR RED
 #define MENU_COLOR_BORDER DARKRED
+#define PANEL_COLOR_FILL DARKSLATEGREY // dark fill behind prompt/select text (plan F8)
 
 // HUD stat-family tokens (docs/plans/professional-ui-ux-plan.md F12):
 // single source of truth for the status row + bomb meter, mirrored by

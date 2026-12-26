@@ -497,6 +497,18 @@ void CRuntime::doInput()
             [[fallthrough]];
         case SDL_EVENT_KEY_UP:
             keyReflector(event.key.key, keyState);
+            if (keyState == KEY_PRESSED && event.key.key == SDLK_SPACE &&
+                m_game->mode() == CGame::MODE_CLICKSTART)
+            {
+                // click-to-start parity (digest §3): Space starts too.
+                // Swallow the reflected key state so the title/splash loop
+                // cannot consume the stray press.
+                m_keyStates[Key_Space] = KEY_RELEASED;
+                if (isTrue(m_config["splash"]))
+                    enterSplash();
+                else
+                    enterGame();
+            }
             switch (event.key.key)
             {
             case SDLK_W:
@@ -1788,7 +1800,7 @@ void CRuntime::setupTitleScreen()
     menu.addItem(CMenuItem("NEW GAME", MENU_ITEM_NEW_GAME));
     menu.addItem(CMenuItem("LOAD GAME", MENU_ITEM_LOAD_GAME))
         .disable(!isValidSavegame(getSavePath()));
-    menu.addItem(CMenuItem("LEVEL %.2d", 0, m_game->size() - 1, &m_startLevel))
+    menu.addItem(CMenuItem("START LV: %.2d", 0, m_game->size() - 1, &m_startLevel))
         .setRole(MENU_ITEM_LEVEL);
 
 #if !defined(__ANDROID__)

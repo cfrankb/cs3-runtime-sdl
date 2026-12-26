@@ -185,8 +185,7 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
         }
         break;
     case BossData::WALKBOX_COMBINED:
-    case BossData::WALKBOX_CUSTOM:
-    {
+    case BossData::WALKBOX_CUSTOM: {
         const BossData::walkQuad_t *q = boss.walkQuadFor(boss.getAim());
         if (q != nullptr)
         {
@@ -240,7 +239,10 @@ void Engine::drawPreScreen()
     const char t[] = "CLICK TO START";
     const int x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
     const int y = (getHeight() - FONT_SIZE) / 2;
-    drawFont(x, y, t, WHITE, 1, 1);
+    // Blinking start prompt (digest §3), same >>3 cadence as the title
+    // screen's "PRESS SPACE TO START"; the Space parity lives in doInput().
+    if ((m_ticks >> 3) & 1)
+        drawFont(x, y, t, WHITE, 1, 1);
 }
 
 void Engine::drawLevelIntro()
@@ -315,6 +317,12 @@ void Engine::drawMenuHeader(const char *text, const int y)
     const int scaleX = static_cast<int>(len * FONT_SIZE * 2) <= getWidth() ? 2 : 1;
     const int x = (getWidth() - len * FONT_SIZE * scaleX) / 2;
     drawFont(x, y, text, WHITE, scaleX, 2);
+}
+
+void Engine::drawPanel(const rect_t &rect)
+{
+    drawRect(rect, PANEL_COLOR_FILL, true);
+    drawRect(rect, MENU_COLOR_BORDER, false);
 }
 
 void Engine::drawSkillMenu()
@@ -515,9 +523,32 @@ void Engine::summarySoundFx(const bool finalReveal) const
  */
 void Engine::drawUserMenu()
 {
-    int baseY = (getHeight() - m_menus->get(MENUID_USERS)->height()) / 2;
+    CMenu &menu = *m_menus->get(MENUID_USERS);
+    const int usersH = menu.height();
+    const int baseY = (getHeight() - usersH) / 2;
     drawMenuHeader("SELECT DIAMOND HUNTER", baseY - 32);
-    drawMenu(*m_menus->get(MENUID_USERS), 48, baseY);
+    drawMenu(menu, 48, baseY);
+    // Trait line under the menu (Q1): strengths only, keyed by menu index --
+    // initUserMenu adds hunters in data/game.cfg [users] order (Annie, Lisa,
+    // Alana, Paul), so index == hunter index. Display only: trait consumption
+    // is not wired yet. An empty menu (test harness) parks on index 0.
+    static const char *const traits[] = {
+        "TRAIT: +1 LIFE",            // Annie
+        "TRAIT: SUGAR RUSH +50%",    // Lisa
+        "TRAIT: +1 SHIELD",          // Alana
+        "TRAIT: STARTS WITH 3 BOMBS" // Paul
+    };
+    const int idx = menu.index();
+    if (idx < static_cast<int>(sizeof(traits) / sizeof(traits[0])))
+    {
+        const int len = static_cast<int>(strlen(traits[idx]));
+        drawFont((getWidth() - len * FONT_SIZE) / 2, baseY + usersH + 8, traits[idx], LIGHTGRAY);
+    }
+    // Controls footer (Q1): the navigation keys confirmed in manageMenu,
+    // bottom-anchored on the 8px grid.
+    const char footer[] = "WASD/ARROWS MOVE - SPACE CONFIRM";
+    const int flen = static_cast<int>(strlen(footer));
+    drawFont((getWidth() - flen * FONT_SIZE) / 2, getHeight() - static_cast<int>(FONT_SIZE) - 8, footer, GRAY);
 }
 
 void Engine::drawScores()

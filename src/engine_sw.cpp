@@ -1414,7 +1414,10 @@ void EngineSW::drawPreScreen(CFrame &bitmap)
     const int x = (getWidth() - strlen(t) * FONT_SIZE) / 2;
     const int y = (getHeight() - FONT_SIZE) / 2;
     bitmap.fill(BLACK);
-    drawFont(bitmap, x, y, t, WHITE);
+    // Blinking start prompt (digest §3), mirrored from Engine::drawPreScreen;
+    // m_ticks is the served mixin's counter (shadow reference).
+    if ((m_ticks >> 3) & 1)
+        drawFont(bitmap, x, y, t, WHITE);
 }
 
 void EngineSW::fazeScreen(CFrame &bitmap, const int bitShift)
@@ -1713,36 +1716,46 @@ void EngineSW::drawGameStatus(CFrame &bitmap, const visualCues_t &visualcues)
 {
     CGame &game = *m_game;
     char tmp[32];
+    const char *msg = nullptr;
     if (m_paused)
     {
-        drawFont(bitmap, 0, Y_STATUS, "PRESS [F4] TO RESUME PLAYING...", LIGHTGRAY);
+        msg = "PRESS [F4] TO RESUME PLAYING...";
     }
     else if (m_prompt == PROMPT_ERASE_SCORES)
     {
-        drawFont(bitmap, 0, Y_STATUS, "ERASE HIGH SCORES, CONFIRM (Y/N)?", LIGHTGRAY);
+        msg = "ERASE HIGH SCORES, CONFIRM (Y/N)?";
     }
     else if (m_prompt == PROMPT_RESTART_GAME)
     {
-        drawFont(bitmap, 0, Y_STATUS, "RESTART GAME, CONFIRM (Y/N)?", LIGHTGRAY);
+        msg = "RESTART GAME, CONFIRM (Y/N)?";
     }
     else if (m_prompt == PROMPT_LOAD)
     {
-        drawFont(bitmap, 0, Y_STATUS, "LOAD PREVIOUS SAVEGAME, CONFIRM (Y/N)?", LIGHTGRAY);
+        msg = "LOAD PREVIOUS SAVEGAME, CONFIRM (Y/N)?";
     }
     else if (m_prompt == PROMPT_SAVE)
     {
-        drawFont(bitmap, 0, Y_STATUS, "SAVE GAME, CONFIRM (Y/N)?", LIGHTGRAY);
+        msg = "SAVE GAME, CONFIRM (Y/N)?";
     }
     else if (m_prompt == PROMPT_HARDCORE)
     {
-        drawFont(bitmap, 0, Y_STATUS, "HARDCORE MODE, CONFIRM (Y/N)?", LIGHTGRAY);
+        msg = "HARDCORE MODE, CONFIRM (Y/N)?";
     }
     else if (m_prompt == PROMPT_TOGGLE_MUSIC)
     {
-        drawFont(bitmap, 0, Y_STATUS,
-                 m_musicMuted ? "PLAY MUSIC, CONFIRM (Y/N)?"
-                              : "MUTE MUSIC, CONFIRM (Y/N)?",
-                 LIGHTGRAY);
+        msg = m_musicMuted ? "PLAY MUSIC, CONFIRM (Y/N)?"
+                           : "MUTE MUSIC, CONFIRM (Y/N)?";
+    }
+
+    if (msg)
+    {
+        // Dark panel behind the prompt block (plan F8), mirrored from
+        // EngineHW::drawGameStatus. The bitmap-local drawRect overload on
+        // purpose: the virtual drawRect targets the stashed scene frame,
+        // not this bitmap.
+        drawRect(bitmap, rect_t{0, Y_STATUS - 1, bitmap.width(), FONT_SIZE + 2}, PANEL_COLOR_FILL, true);
+        drawRect(bitmap, rect_t{0, Y_STATUS - 1, bitmap.width(), FONT_SIZE + 2}, MENU_COLOR_BORDER, false);
+        drawFont(bitmap, 2, Y_STATUS, msg, LIGHTGRAY, PANEL_COLOR_FILL);
     }
     else
     {

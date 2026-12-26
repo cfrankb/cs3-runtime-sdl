@@ -30,6 +30,10 @@ Consult this directory's entries before re-deriving a process.
 - [draw-rate-policy.md](draw-rate-policy.md) — 24Hz logic vs draw rate:
   desktop always paints 24fps, web targets 12fps with a headroom governor
   that upgrades to 24fps; calibration knobs and the wasm build check.
+- [ui-chrome-patterns.md](ui-chrome-patterns.md) — UI chrome since P2:
+  the HW/SW mirror rule, the `drawPanel()` surface trap, the font
+  bgColor chip trap, coordinate conventions, blink cadences, and the
+  golden refresh sites.
 
 More briefs to be added as recurring tasks show up.
 

@@ -697,6 +697,7 @@ bool test_engine_level_summary()
     engine.resize(320, 240);
     engine.clearCalls();
     engine.drawUserMenu();
+    const int usersH = menus.get(MENUID_USERS)->height();
     if (engine.menuDraws != 1 || engine.lastMenu != menus.get(MENUID_USERS) ||
         engine.menuX != 48 ||
         !engine.expectFont(0, "SELECT DIAMOND HUNTER", WHITE, "usermenu") ||
@@ -704,6 +705,19 @@ bool test_engine_level_summary()
         engine.fonts[0].scaleY != 2)
     {
         LOGE("drawUserMenu mismatch");
+        return false;
+    }
+    // trait line + controls footer (Q1); the harness menu is empty, so the
+    // trait index parks on 0 (Annie) and the footer is bottom-anchored
+    if (engine.fonts.size() != 3 ||
+        !engine.expectFont(1, "TRAIT: +1 LIFE", LIGHTGRAY, "trait") ||
+        engine.fonts[1].x != (320 - 14 * 8) / 2 ||
+        engine.fonts[1].y != (240 - usersH) / 2 + usersH + 8 ||
+        !engine.expectFont(2, "WASD/ARROWS MOVE - SPACE CONFIRM", GRAY, "footer") ||
+        engine.fonts[2].x != (320 - 32 * 8) / 2 ||
+        engine.fonts[2].y != 240 - 8 - 8)
+    {
+        LOGE("drawUserMenu trait/footer mismatch");
         return false;
     }
     engine.clearCalls();
@@ -877,10 +891,20 @@ bool test_engine_screens()
         return false;
     }
 
+    // blinking start prompt (digest §3): 29 glyphs centered, hidden on the
+    // other half of the (m_ticks >> 3) & 1 cadence
+    engine.setTicks(8);
     engine.clearCalls();
     engine.drawPreScreen();
-    if (!engine.expectFont(0, "CLICK TO START", WHITE, "prescreen") ||
-        engine.fonts[0].x != (320 - 14 * 8) / 2)
+    if (!engine.expectFont(0, "CLICK OR PRESS SPACE TO START", WHITE, "prescreen") ||
+        engine.fonts[0].x != (320 - 29 * 8) / 2)
+    {
+        return false;
+    }
+    engine.setTicks(0);
+    engine.clearCalls();
+    engine.drawPreScreen();
+    if (!engine.fonts.empty())
     {
         return false;
     }

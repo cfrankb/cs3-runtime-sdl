@@ -322,7 +322,9 @@ void EngineHW::drawMenu(CMenu &menu, const int baseX, const int baseY)
         }
         int x = bx;
         const int y = baseY + i * spacingY;
-        if (static_cast<int>(i) == menu.index() && !menu.isCaretDisabled())
+        // blink at the CARET_SPEED cadence (same idiom as the drawScores
+        // caret); SW menu drawing is a stub, so the blink is HW-only
+        if (static_cast<int>(i) == menu.index() && !menu.isCaretDisabled() && (m_ticks & CARET_SPEED))
         {
             // draw red triangle, tracking the item's x (two glyphs left of
             // the text) instead of a fixed rail: centered menus park their
@@ -524,7 +526,13 @@ void EngineHW::drawGameStatus(const visualCues_t &visualcues)
 
     if (!msg.empty())
     {
-        m_font.drawText(m_renderer, msg.data(), SColor::LIGHTGRAY, &SColor::BLACK, 0, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(LIGHTGRAY));
+        // dark panel behind the prompt block (plan F8): logical rect --
+        // drawPanel's virtual drawRect calls scale to device pixels
+        drawPanel(rect_t{0, Y_STATUS - 1, getWidth(), FONT_SIZE + 2});
+        // a non-black bgColor paints the full 8x8 glyph cell (fillGlyphBg):
+        // the chips must blend into the panel, BLACK would read as blocks
+        const SDL_Color panelBg = SColor::toSColor(PANEL_COLOR_FILL);
+        m_font.drawText(m_renderer, msg.data(), SColor::LIGHTGRAY, &panelBg, 2 * SCALE, Y_STATUS * SCALE, SCALE, SCALE, false, fontDualTop(LIGHTGRAY));
     }
     else
     {

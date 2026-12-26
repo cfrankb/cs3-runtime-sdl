@@ -737,8 +737,14 @@ void CGameMixin::handleFunctionKeys_Game(int k)
         m_prompt = PROMPT_ERASE_SCORES;
         break;
     case Key_F4:
-        m_paused = !m_paused;
+        // Q4 (plan §8): F4 opens the game menu through the Esc path. The
+        // old pause toggle is gone; the paused draw branches stay.
+        stopRecorder();
+        m_gameMenuCooldown = GAME_MENU_COOLDOWN;
+        m_prompt = PROMPT_NONE;
+        m_paused = false;
         m_keyRepeters[k] = KEY_NO_REPETE;
+        toggleGameMenu();
         break;
 
 #ifndef __EMSCRIPTEN__

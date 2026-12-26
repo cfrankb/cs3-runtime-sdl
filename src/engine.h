@@ -159,6 +159,10 @@ public:
     // canvas width, 1x2 condensed otherwise (shared by drawUserMenu and
     // drawSkillMenu so both screens speak with one voice).
     void drawMenuHeader(const char *text, const int y);
+    // Dark-filled, bordered panel (plan F8): fill + outline through the
+    // virtual drawRect, so HW and SW each paint their own surface. The rect
+    // is in logical coordinates (EngineHW::drawRect scales).
+    void drawPanel(const rect_t &rect);
     virtual void drawScores();
     virtual void drawHelpScreen();
     virtual void drawOptions();

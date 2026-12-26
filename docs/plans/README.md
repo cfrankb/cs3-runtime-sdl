@@ -493,20 +493,27 @@ hunt). Nothing implemented; no code written, per the brief.
   plan (Q7).
 
 ## 32. `professional-ui-ux-plan.md`
-- blob `727bb98d85b4` @ HEAD `f838d6e` (2026-12-25 snapshot; hash
-  refreshed after the P1 landing edits)
+- blob `07605b7f50d8` @ HEAD `0de280f` (2026-12-25 snapshot; hash
+  refreshed after the P2 landing edits)
 IN PROGRESS — Q1-Q6 ruled 2026-12-25; **P1 LANDED same day**: theme.h
 HUD stat tokens (F12), sugar cubes + `Lvl` hidden at zero (Q2; R1
 placement stands), bomb dim-at-0 / bright-on-gain (F4); mirrored
 HW+SW; `t_gamemixin` gained the `bombMeter_` harness + Q2/F4 pixel
-asserts. Re-verified: `t_engine`, `t_gamemixin`, `t_trace` green
-(full ctest 154/155); the sole red suite `test_game_ai` (bomb pickup)
-fails identically on clean HEAD with the P1 edits stashed —
-pre-existing, unrelated, left untouched. Q3 recorded as "do NOT touch
-font logic" (interpretation flagged; one-line flip stays available).
-Q4: F4 routes into `MENUID_GAMEMENU`. Q6: `LEVEL SELECT: %.2d`.
-- **Action:** none pending — Q5 (1→2→3) pre-authorizes P2 chrome next;
-  maintainer may want a visual pass on the P1 HUD first.
+asserts. **P2 LANDED same day**: "CLICK OR PRESS SPACE TO START" +
+`>>3` blink + Space parity in `doInput()` (digest §3); caret blink
+(HW-only — SW `drawMenu` is a stub); trait line + controls footer
+(Q1, display-only — the §5 wiring sketch is deferred, flagged);
+F4 → `MENUID_GAMEMENU` via the Esc path (Q4; pause draw branches kept
+per never-remove); prompt panels in both renderers (F8,
+`PANEL_COLOR_FILL` + `Engine::drawPanel()`); "LEVEL SELECT: %.2d"
+(Q6). Patterns written up in `../briefs/ui-chrome-patterns.md`.
+Re-verified: full ctest 154/155 — the sole red suite `test_game_ai`
+(bomb pickup) fails identically on clean HEAD; pre-existing,
+unrelated, untouched. Q3 recorded as "do NOT touch font logic"
+(interpretation flagged; one-line flip stays available). Stale
+`data/text/help.txt:17` "F4 Pause Game" flagged (data/ leave-alone).
+- **Action:** none pending — Q5 (1→2→3) pre-authorizes P3 juice next;
+  maintainer may want a visual pass on the P1+P2 chrome first.
 
 ## Decision queue (everything blocked on maintainer)
 

@@ -92,6 +92,7 @@ public:
     // constants used by the fixture and assertions
     using CRuntime::CARET_SPEED;
     using CGameMixin::FONT_SIZE; // CRuntime shadows FONT_SIZE privately
+    using CRuntime::GAME_MENU_COOLDOWN;
     using CRuntime::HEALTHBAR_CLASSIC;
     using CRuntime::HEALTHBAR_HEARTHS;
     using CRuntime::INDEX_PLAYER_DEAD;
@@ -157,6 +158,7 @@ public:
     CGameUI &ui_() { return m_ui; }
     Prompt &prompt_() { return m_prompt; }
     bool &paused_() { return m_paused; }
+    int &cooldown_() { return m_gameMenuCooldown; }
     int &musicMuted_() { return m_musicMuted; }
     int &playerFrameOffset_() { return m_playerFrameOffset; }
     int &healthRef_() { return m_healthRef; }
@@ -954,14 +956,21 @@ bool test_gamemixin_screen()
     rt.paused_() = true;
     sbmp.fill(BLACK);
     rt.sw().drawGameStatus(sbmp, {});
-    if (px(sbmp, 0, 2) != LIGHTGRAY)
+    if (px(sbmp, 0, 2) != DARKRED)
+        return fail("status panel border");
+    if (px(sbmp, 2, 2) != LIGHTGRAY)
         return fail("status paused banner");
     rt.paused_() = false;
     rt.prompt_() = TestRuntime::PROMPT_SAVE;
     sbmp.fill(BLACK);
     rt.sw().drawGameStatus(sbmp, {});
-    if (px(sbmp, 0, 2) != LIGHTGRAY)
+    if (px(sbmp, 0, 2) != DARKRED)
+        return fail("status panel border");
+    if (px(sbmp, 2, 2) != LIGHTGRAY)
         return fail("status prompt banner");
+    // PROMPT_SAVE is 25 glyphs from x=2: column 220 is panel fill only
+    if (px(sbmp, 220, 5) != DARKSLATEGREY)
+        return fail("status panel fill");
     rt.prompt_() = TestRuntime::PROMPT_NONE;
     sbmp.fill(BLACK);
     rt.sw().drawGameStatus(sbmp, {});
@@ -1242,12 +1251,17 @@ bool test_gamemixin_screens()
             return fail("level intro state reset");
     }
 
-    // drawPreScreen
-    rt.setWidth(112);
-    CFrame pb(112, 104);
+    // drawPreScreen: blinking prompt (digest §3), 29 glyphs centered at 320w
+    rt.setWidth(320);
+    CFrame pb(320, 104);
+    rt.ticks() = 8; // (8 >> 3) & 1 -> visible half
     rt.sw().drawPreScreen(pb);
-    if (px(pb, 0, 48) != WHITE)
+    if (nonBlack(pb, 0, 0, 320, 104) == 0)
         return fail("pre screen text");
+    rt.ticks() = 0; // hidden half: the black fill only
+    rt.sw().drawPreScreen(pb);
+    if (nonBlack(pb, 0, 0, 320, 104) != 0)
+        return fail("pre screen blink");
 
     // drawEventText (bottom-anchored, colour per event)
     const int eventBefore2 = rt.event();
@@ -1426,15 +1440,20 @@ bool test_gamemixin_input()
     rt.handleFunctionKeys_Game(TestRuntime::Key_F12);
     if (rt.prompt_() != TestRuntime::PROMPT_HARDCORE)
         return fail("F12 prompt");
-    rt.prompt_() = TestRuntime::PROMPT_NONE;
+    // Q4: F4 routes into the game menu (Esc parity), not a pause flag
+    rt.prompt_() = TestRuntime::PROMPT_SAVE;
+    rt.cooldown_() = 0;
     if (rt.paused_())
         return fail("paused initial state");
     rt.handleFunctionKeys_Game(TestRuntime::Key_F4);
-    if (!rt.paused_())
-        return fail("F4 pause");
-    rt.handleFunctionKeys_Game(TestRuntime::Key_F4);
     if (rt.paused_())
-        return fail("F4 resume");
+        return fail("F4 pause flag");
+    if (rt.prompt_() != TestRuntime::PROMPT_NONE)
+        return fail("F4 prompt cleared");
+    if (rt.cooldown_() != static_cast<int>(TestRuntime::GAME_MENU_COOLDOWN))
+        return fail("F4 game menu cooldown");
+    if (rt.keyRepeter_(TestRuntime::Key_F4) != TestRuntime::KEY_NO_REPETE)
+        return fail("F4 repeter");
     {
         game.setMode(CGame::MODE_IDLE);
         rt.handleFunctionKeys_Game(TestRuntime::Key_F1);
