@@ -966,6 +966,103 @@ namespace
         }
         return true;
     }
+
+    // next-level modifier (docs/plans/next_level_modifier.md): uuid-designated
+    // level jumps with sequential fallback. Synthetic 3-map archive stamped
+    // with STATE_UUID; the override states are injected into the live
+    // CGame::getMap() (the same static m_map nextLevel() reads), so no
+    // loadLevel() is needed. Same save/restore discipline as testLevelBounds.
+    bool testNextLevelUUID()
+    {
+        CGame *game = CGame::getGame();
+        const int savedLevel = game->level();
+        const CGame::GameMode savedMode = game->mode();
+        bool ok = true;
+
+        CMapArch arch;
+        const char *uuids[3] = {"uuid-a", "uuid-b", "uuid-c"};
+        for (int i = 0; i < 3; ++i)
+        {
+            auto map = std::make_unique<CMap>(MAP_SIZE, MAP_SIZE);
+            map->states().setS(STATE_UUID, uuids[i]);
+            arch.add(std::move(map));
+        }
+        game->setMapArch(&arch);
+
+        CMap &map = CGame::getMap();
+        // reset states + chute flag and position the game; the caller then
+        // injects the override states and runs nextLevel() itself
+        auto begin = [&](const int from, const bool chute) {
+            map.states().clear();
+            game->stats().set(S_CHUTE, chute ? 1 : 0);
+            game->setLevel(from);
+        };
+        auto expect = [&](const int expected, const char *context) {
+            if (game->level() != expected)
+            {
+                LOGE("next-level uuid (%s): level %d, expected %d", context, game->level(), expected);
+                ok = false;
+            }
+        };
+
+        // 1. normal jump: NEXT_LEVEL_UUID designates map 2
+        begin(0, false);
+        map.states().setS(NEXT_LEVEL_UUID, "uuid-c");
+        game->nextLevel();
+        expect(2, "forward jump");
+        // 2. backwards jump
+        begin(1, false);
+        map.states().setS(NEXT_LEVEL_UUID, "uuid-a");
+        game->nextLevel();
+        expect(0, "backward jump");
+        // 3. unknown uuid -> sequential fallback (D2)
+        begin(0, false);
+        map.states().setS(NEXT_LEVEL_UUID, "no-such-uuid");
+        game->nextLevel();
+        expect(1, "unknown uuid");
+        // 4. no state at all -> sequential (pins the pre-modifier behavior)
+        begin(0, false);
+        game->nextLevel();
+        expect(1, "no state");
+        // 5. wrap preserved at the last index
+        begin(2, false);
+        game->nextLevel();
+        expect(0, "wrap");
+        // 6a. chute: CHUTE_LEVEL_UUID wins over NEXT_LEVEL_UUID (D1)
+        begin(0, true);
+        map.states().setS(CHUTE_LEVEL_UUID, "uuid-b");
+        map.states().setS(NEXT_LEVEL_UUID, "uuid-c");
+        game->nextLevel();
+        expect(1, "chute precedence");
+        // 6b. chute without CHUTE_LEVEL_UUID -> sequential, NEXT_LEVEL_UUID
+        //     does not cross over (D1)
+        begin(0, true);
+        map.states().setS(NEXT_LEVEL_UUID, "uuid-c");
+        game->nextLevel();
+        expect(1, "chute ignores next key");
+        // 6c. chute with only CHUTE_LEVEL_UUID -> jump
+        begin(0, true);
+        map.states().setS(CHUTE_LEVEL_UUID, "uuid-c");
+        game->nextLevel();
+        expect(2, "chute jump");
+        // 7. duplicate STATE_UUID -> lowest index wins (D4): a 4th map
+        //    reusing "uuid-c" must not capture the query
+        auto dup = std::make_unique<CMap>(MAP_SIZE, MAP_SIZE);
+        dup->states().setS(STATE_UUID, "uuid-c");
+        arch.add(std::move(dup));
+        begin(0, false);
+        map.states().setS(NEXT_LEVEL_UUID, "uuid-c");
+        game->nextLevel();
+        expect(2, "duplicate uuid");
+
+        // restore shared singleton state for later suites
+        map.states().clear();
+        game->stats().set(S_CHUTE, 0);
+        game->setMapArch(nullptr);
+        game->setLevel(savedLevel);
+        game->setMode(savedMode);
+        return ok;
+    }
 } // namespace
 
 bool test_game()
@@ -987,5 +1084,6 @@ bool test_game()
            testPoisonDrain() &&
            testDeathCurse() &&
            testRestartGameClearsEvents() &&
-           testBombSaveLoad();
+           testBombSaveLoad() &&
+           testNextLevelUUID();
 }

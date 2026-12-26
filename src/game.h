@@ -382,6 +382,10 @@ private:
     int calcScoreLife() const;
     const char *getHintText();
     const CGameStats &statsConst() const;
+    // next-level modifier (docs/plans/next_level_modifier.md): archive index
+    // of the map whose STATE_UUID matches; INVALID when the uuid is empty,
+    // the archive is null, or no map carries it
+    int levelIndexForUUID(const std::string &uuid) const;
 
     // regular monsters (mob)
     void handleMonsterV3(CActor &actor, const TileDef &def, const uint32_t ticks);

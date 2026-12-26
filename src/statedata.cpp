@@ -52,6 +52,8 @@ const std::list<KeyOption> g_keyOptions = {
     {"UUID", STATE_UUID},
     DEF(NOTES),
     DEF(MUSIC),
+    DEF(NEXT_LEVEL_UUID),
+    DEF(CHUTE_LEVEL_UUID),
     DEF(PRIVATE),
 };
 

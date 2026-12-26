@@ -726,14 +726,52 @@ bool CGame::loadLevel(const GameMode mode)
 }
 
 /**
+ * @brief Archive index of the map carrying the given STATE_UUID.
+ *
+ * @brief next-level modifier (docs/plans/next_level_modifier.md): first
+ * match wins on duplicate uuids (D4); empty uuid or null archive yields
+ * INVALID without logging; a non-empty unmatched uuid logs a warning (D2:
+ * callers fall back to the sequential order).
+ *
+ * @param uuid STATE_UUID string to resolve
+ * @return archive index, or INVALID
+ */
+int CGame::levelIndexForUUID(const std::string &uuid) const
+{
+    if (uuid.empty() || m_mapArch == nullptr)
+        return INVALID;
+    for (size_t i = 0; i < m_mapArch->size(); ++i)
+    {
+        const CMap *map = m_mapArch->at(static_cast<int>(i));
+        if (map != nullptr && std::string(map->statesConst().getS(STATE_UUID)) == uuid)
+            return static_cast<int>(i);
+    }
+    LOGW("level uuid `%s` not found in the archive", uuid.c_str());
+    return INVALID;
+}
+
+/**
  * @brief Increase Level by 1. Wraps back to 0.
  *
+ * Next-level modifier (docs/plans/next_level_modifier.md): when the current
+ * map designates a target -- NEXT_LEVEL_UUID on a normal exit,
+ * CHUTE_LEVEL_UUID on a chute exit (S_CHUTE is still set here; the next
+ * loadLevel() clears it) -- that uuid resolves the level instead; an
+ * unknown/invalid uuid keeps the sequential order (D1: the two keys never
+ * cross over).
  */
 void CGame::nextLevel()
 {
     addPoints(getValStore(ID_LEVEL_BONUS) + m_health);
     addPoints(m_map.states().getU(TIMEOUT) * 2);
-    if (m_level != static_cast<int>(m_mapArch->size()) - 1)
+    const std::string uuid = m_map.states().getS(
+        m_gameStats->get(S_CHUTE) != 0 ? CHUTE_LEVEL_UUID : NEXT_LEVEL_UUID);
+    const int target = levelIndexForUUID(uuid);
+    if (target >= 0)
+    {
+        m_level = target;
+    }
+    else if (m_level != static_cast<int>(m_mapArch->size()) - 1)
     {
         ++m_level;
     }

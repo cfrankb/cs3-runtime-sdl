@@ -573,6 +573,17 @@ corrected; facts written up as brief recipe #10
   `docs(ui): fact-check boss-level claims — display = index+1, trace
   fixture has no bosses`.
 
+## 33. `next_level_modifier.md`
+- blob `26c4667452d5` @ HEAD `5415c6f` (2026-12-26 snapshot, final)
+ARCHIVED 2026-12-26, now at archive/next_level_modifier.md — implemented
+the same day: `levelIndexForUUID()` + uuid branch in `nextLevel()`
+(`src/game.cpp`), `NEXT_LEVEL_UUID`/`CHUTE_LEVEL_UUID` DEF rows, and
+`testNextLevelUUID` (7 cases pinning D1–D4 defaults) in t_game; full ctest
+155/155 green. Incidental fix rode along: `CActor::canMove` re-admits
+TYPE_BOMB ground cells — 63045f8's retype had silently dropped bombs from
+the walkability gate and reddened t_game_ai testBombPickup (separate commit
+by concern).
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
