@@ -52,3 +52,10 @@ these. The rules that cost a full recon session to establish:
    vignettes: four strips with the sides inset past the top/bottom so
    corners blend exactly once — a double-blended corner reads darker
    and breaks exact-pixel asserts.
+9. **Rise-armed blink needs a below-minimum sentinel (P3-C).** A
+   countdown armed by "state rose" (`ph > snap`) fires on **first
+   sight** when the snapshot default (0) sits below the 1-based
+   minimum — guard `snap != 0`. And run edge-detect + decay in a
+   pre-pass *before* the draw loop's visibility gates (`continue`
+   paths), or hidden/skipped bosses keep stale snapshots and
+   false-flash the moment they return on screen.

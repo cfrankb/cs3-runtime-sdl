@@ -1,9 +1,9 @@
 # Plan — professional UI/UX pass
 
-Status: **PHASES 1+2 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 3 underway
-— A (pickup pops) LANDED `a2da183`, B (damage vignette) LANDED
-(uncommitted) with the SW tint-hue fix, C queued; Q7 on hold, Q8-Q10
-defaults (§8).**
+Status: **PHASES 1+2 LANDED 2026-12-25 (Q1-Q6 ruled §8); Phase 3
+complete — A (pickup pops) `30d9333`, B (damage vignette) + SW
+tint-hue fix `33af052`, C (boss phase-break flash) LANDED 2026-12-25
+(worktree); Q7 on hold, Q8-Q10 defaults (§8).**
 Source: maintainer direction 2026-12-25 ("it need a professional looking
 UI/UX") + eight-screenshot review + code audit of `src/` at HEAD `f838d6e`.
 Builds on [../feedback/user-s-digest.md](../feedback/user-s-digest.md) §3
@@ -163,7 +163,7 @@ Design notes:
   14-glyph label — maintainer ruling: keep "CLICK TO START"; golden +
   comments realigned, relabel dropped.
 - **Phase 3 — juice** (reviewed 2026-12-25; rulings Q7-Q10 §8):
-  sequence **A** pickup pops **(LANDED 2026-12-25, `a2da183`)** —
+  sequence **A** pickup pops **(LANDED 2026-12-25, `30d9333`)** —
   no scale pop (fixed-width packing `bx += tx` would overlap the next
   field): `POP_FX = 6` bright-color countdown armed on the shimmer
   gain edges and decayed on `updateNow` frames (`sugarFx` idiom),
@@ -174,7 +174,7 @@ Design notes:
   `t_gamemixin` gained arm/hold/decay pixel asserts; `t_engine`/
   `t_trace` untouched (status row not golden-pinned; trace is
   logic-only); **B** damage vignette (Q8) **(LANDED 2026-12-25,
-  uncommitted)** — `drawHurtVignette()` in both renderers: 2 px red
+  `33af052`)** — `drawHurtVignette()` in both renderers: 2 px red
   border frame, blend `stage * 40 / 255` (Faz 40 → Inv 80 → Flash 120)
   riding the existing `S_PLAYER_HURT` decay (~375 ms), sides inset past
   the top/bottom strips so corners blend once, called after the
@@ -182,10 +182,21 @@ Design notes:
   `t_gamemixin` exact-pixel asserts. En route the SW tint-hue parity
   bug was found and fixed (ABGR convention —
   `../bugs/resolved/sw-tint-hue-abgr-2026-12-25.md`);
-  **C** boss-bar phase-break flash (F10) —
-  renderer-local per-boss phase snapshot + countdown blink (precedents:
-  `m_visualStates` edges keyed by boss index `engine_hw.cpp:426-432`,
-  `sugarFx` decay `:607-617`). Hit-stop on boss impact **ON HOLD (Q7)**
+  **C** boss-bar phase-break flash (F10) **(LANDED 2026-12-25,
+  worktree)** — the gauge **outline** blinks yellow/white on a combat
+  -phase rise: per-boss-list-index snapshot `bossPhase[]` (0 =
+  not-seen sentinel; `phase()` is 1-based, so first sight never
+  flashes — plain `ph > snap` would fire) + `bossPhaseFx[]`
+  `PHASE_FX = 7` sugarFx-style countdown, fields in **both**
+  `visualStates_t` structs under a new `BOSS_FX_MAX = 8`
+  (`EngineConst`) cap; edge-detect + decay runs as a pre-pass atop
+  `drawBossses` in both renderers so gated/hidden bosses still refresh
+  snapshots; outline draws `(fx & 1) ? YELLOW : WHITE`. Shipped data
+  arms phases on Mr. Demon (50%) and Beholder (50%/25%) — the flash
+  is live, not dormant. `t_gamemixin` synthesized two-threshold boss:
+  first-sight silent, arm + yellow, decay beat, re-arm at the next
+  threshold, no re-arm at the same phase. Hit-stop on boss impact
+  **ON HOLD (Q7)**
   — not in this phase; revisit render-side if impacts read weightless
   after the visual pass. All three items are renderer-local: no
   serialized state, no new stat keys, `t_trace` untouched by

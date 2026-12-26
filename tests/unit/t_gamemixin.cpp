@@ -1740,6 +1740,87 @@ bool test_gamemixin_bosses()
         bosses.clear();
     }
 
+    // P3-C phase-break flash (docs/plans/professional-ui-ux-plan.md §6 F10):
+    // the gauge outline blinks yellow/white when a boss crosses a
+    // `phase switch at` threshold. Shipped ini phases vary per boss;
+    // synthesize a two-threshold boss for determinism. Geometry: boss (4,4),
+    // zeroed anchor boxes -> bRect (32,32), hRect (32,22,64,8) (top-pin
+    // floor 18 and the edge clamp stay inactive); the clipped outline's top
+    // row 22 is clear of the name (rows 14-21), the sprite (row 32+) and
+    // the 25% tick (x=48). SW-only: EngineHW needs an SDL renderer.
+    {
+        bossData_t phased = *data;
+        phased.sheet = 0;
+        phased.aims = 1;
+        phased.moving.base = 0;
+        phased.moving.lenght = 1;
+        phased.show_details = true;
+        phased.hpbar_off_x = 0;
+        phased.hpbar_off_y = 0;
+        phased.hitbox = hitbox_t{};
+        phased.walkbox = hitbox_t{};
+        phased.phasePct[0] = 50;
+        phased.phasePct[1] = 25;
+        phased.phaseCount = 2;
+        rt.visual_().bossPhase[0] = 0; // fresh not-seen sentinel
+        rt.visual_().bossPhaseFx[0] = 0;
+        bosses.clear();
+        bosses.emplace_back(4, 4, &phased);
+        CBoss &phasedBoss = bosses.back();
+        CFrame bar(64, 64);
+        bar.fill(BLACK);
+
+        // first sight: the sentinel snapshots silently, no flash
+        rt.ticks() = 0; // updateNow false
+        rt.sw().drawBossses(bar, 0, 0, 8, 8);
+        if (rt.visual_().bossPhase[0] != 1 || rt.visual_().bossPhaseFx[0] != 0 ||
+            px(bar, 40, 22) != WHITE)
+        {
+            bosses.clear();
+            return fail("first sight armed the phase flash");
+        }
+
+        // cross 50%: phase 2 arms the countdown, outline lights yellow
+        phasedBoss.setHP(phasedBoss.maxHp() / 2);
+        rt.sw().drawBossses(bar, 0, 0, 8, 8);
+        if (rt.visual_().bossPhase[0] != 2 || rt.visual_().bossPhaseFx[0] != 7 ||
+            px(bar, 40, 22) != YELLOW)
+        {
+            bosses.clear();
+            return fail("phase 2 break did not arm the flash");
+        }
+
+        // decay beat (ticks=2 -> updateNow): 7 -> 6, outline back to white
+        rt.ticks() = 2;
+        rt.sw().drawBossses(bar, 0, 0, 8, 8);
+        if (rt.visual_().bossPhaseFx[0] != 6 || px(bar, 40, 22) != WHITE)
+        {
+            bosses.clear();
+            return fail("phase flash decay beat");
+        }
+
+        // cross 25%: phase 3 re-arms even mid-decay
+        phasedBoss.setHP(phasedBoss.maxHp() / 4);
+        rt.ticks() = 0;
+        rt.sw().drawBossses(bar, 0, 0, 8, 8);
+        if (rt.visual_().bossPhase[0] != 3 || rt.visual_().bossPhaseFx[0] != 7 ||
+            px(bar, 40, 22) != YELLOW)
+        {
+            bosses.clear();
+            return fail("phase 3 break did not re-arm the flash");
+        }
+
+        // same phase across draws: never re-arms, decay continues
+        rt.ticks() = 2;
+        rt.sw().drawBossses(bar, 0, 0, 8, 8);
+        if (rt.visual_().bossPhaseFx[0] != 6)
+        {
+            bosses.clear();
+            return fail("same phase re-armed the flash");
+        }
+        bosses.clear();
+    }
+
     // off-screen bosses are skipped
     bosses.clear();
     bosses.emplace_back(2000, 2000, data);

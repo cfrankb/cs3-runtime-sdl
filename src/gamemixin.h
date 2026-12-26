@@ -98,6 +98,7 @@ public:
 protected:
     // shared constants: single home is EngineConst in engine.h (Step 2)
     static constexpr auto ANIMZ_INSECT1_FRAMES = EngineConst::ANIMZ_INSECT1_FRAMES;
+    static constexpr auto BOSS_FX_MAX = EngineConst::BOSS_FX_MAX;
     static constexpr auto BUTTON_PRESSED = EngineConst::BUTTON_PRESSED;
     static constexpr auto BUTTON_RELEASED = EngineConst::BUTTON_RELEASED;
     static constexpr auto CARET_SPEED = EngineConst::CARET_SPEED;
@@ -251,6 +252,13 @@ protected:
         int livesPop = 0;
         int bombPop = 0;
         uint8_t sugarCubes[SUGAR_CUBES] = {};
+        // P3-C boss phase-break flash (docs/plans/professional-ui-ux-plan.md
+        // §6 F10): mirror of Engine::visualStates_t -- last-seen combat
+        // phase per boss-list index (0 = not-seen; phase() is 1-based, so a
+        // first sight never flashes) + sugarFx-style blink countdown for the
+        // gauge outline. Display-only, never serialized.
+        int8_t bossPhase[BOSS_FX_MAX] = {};
+        uint8_t bossPhaseFx[BOSS_FX_MAX] = {};
     };
 
     struct message_t

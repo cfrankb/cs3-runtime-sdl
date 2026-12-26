@@ -1503,10 +1503,30 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
 
     constexpr int MAX_HP_GAUGE = 64;
     constexpr int GRID_SIZE = 8;
+    constexpr int PHASE_FX = 7; // P3-C: flash countdown; odd = lit
 
     // bosses are drawn on a 8x8 grid overlayed on top of the regular 16x16
     // grid; index iteration: the boss-list index keys charge-glow entries
     const std::vector<CBoss> &bosses = m_game->bosses();
+    // P3-C phase-break flash (docs/plans/professional-ui-ux-plan.md §6 F10):
+    // snapshot each boss's combat phase before the draw loop, so gated and
+    // hidden bosses still refresh their snapshot; a rise across a
+    // `phase switch at` threshold arms a sugarFx-style countdown (set on the
+    // arm frame, decayed on updateNow frames) that blinks the gauge outline.
+    // The boss-list index keys the slots, capped at BOSS_FX_MAX.
+    // Mirror of EngineSW::drawBossses.
+    const bool updateNow = ((m_ticks >> 1) & 1);
+    for (size_t bi = 0; bi < bosses.size() && bi < static_cast<size_t>(BOSS_FX_MAX); ++bi)
+    {
+        const int ph = bosses[bi].phase();
+        const int8_t snap = m_visualStates.bossPhase[bi];
+        // 0 = not-seen sentinel: phase() is 1-based, first sight never flashes
+        if (snap != 0 && ph > snap)
+            m_visualStates.bossPhaseFx[bi] = PHASE_FX;
+        else if (updateNow && m_visualStates.bossPhaseFx[bi])
+            --m_visualStates.bossPhaseFx[bi];
+        m_visualStates.bossPhase[bi] = static_cast<int8_t>(ph);
+    }
     for (size_t bi = 0; bi < bosses.size(); ++bi)
     {
         const CBoss &boss = bosses[bi];
@@ -1625,7 +1645,11 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
                 drawRect(m_renderer, SDL_FRect{static_cast<float>(txi) * SCALEF, y * SCALEF, SCALEF, draw.hRect.height * SCALEF},
                          SColor::toSColor(DARKGRAY), true);
             }
-            drawRect(m_renderer, rect, SColor::WHITE, false);
+            // P3-C: the phase-break flash blinks the outline yellow/white
+            // (fx odd = lit); WHITE otherwise
+            const uint8_t phaseFx =
+                bi < static_cast<size_t>(BOSS_FX_MAX) ? m_visualStates.bossPhaseFx[bi] : 0;
+            drawRect(m_renderer, rect, SColor::toSColor((phaseFx & 1) ? YELLOW : WHITE), false);
 
             // draw Boss Name: glyph scale matches the score line; clamped so
             // the (now 2x-wide) name never runs past the window edge

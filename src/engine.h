@@ -94,6 +94,7 @@ namespace EngineConst
         IDLE_ACTIVATION = 0x40,
         MIN_WIDTH_FULL = 320,
         SUGAR_CUBES = 5,
+        BOSS_FX_MAX = 8,
         SCREEN_SHAKES = 4,
         INVALID = -1,
     };
@@ -197,6 +198,7 @@ public:
 
 protected:
     static constexpr auto ANIMZ_INSECT1_FRAMES = EngineConst::ANIMZ_INSECT1_FRAMES;
+    static constexpr auto BOSS_FX_MAX = EngineConst::BOSS_FX_MAX;
     static constexpr auto BUTTON_PRESSED = EngineConst::BUTTON_PRESSED;
     static constexpr auto BUTTON_RELEASED = EngineConst::BUTTON_RELEASED;
     static constexpr auto CAMERA_SCALE = EngineConst::CAMERA_SCALE;
@@ -309,6 +311,13 @@ public:
         int livesPop = 0;
         int bombPop = 0;
         uint8_t sugarCubes[SUGAR_CUBES] = {};
+        // P3-C boss phase-break flash (docs/plans/professional-ui-ux-plan.md
+        // §6 F10): per boss-list-index snapshot of the last-seen combat
+        // phase (0 = not-seen sentinel; phase() is 1-based, so a first
+        // sight never flashes) plus a sugarFx-style countdown that blinks
+        // the boss gauge outline yellow/white. Display-only, never serialized.
+        int8_t bossPhase[BOSS_FX_MAX] = {};
+        uint8_t bossPhaseFx[BOSS_FX_MAX] = {};
     };
 
     struct cameraContext_t

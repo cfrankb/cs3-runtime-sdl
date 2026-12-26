@@ -493,9 +493,8 @@ hunt). Nothing implemented; no code written, per the brief.
   plan (Q7).
 
 ## 32. `professional-ui-ux-plan.md`
-- blob `37245792ce99` (2026-12-25 worktree snapshot on top of `a2da183`;
-  hash refreshed after the P3-B vignette landing + tint-hue fix doc
-  edits, uncommitted)
+- blob `4f549faed62e` (2026-12-25 worktree snapshot on top of `33af052`;
+  hash refreshed after the P3-C phase-flash landing doc edits)
 IN PROGRESS — Q1-Q6 ruled 2026-12-25; **P1 LANDED same day**: theme.h
 HUD stat tokens (F12), sugar cubes + `Lvl` hidden at zero (Q2; R1
 placement stands), bomb dim-at-0 / bright-on-gain (F4); mirrored
@@ -514,7 +513,7 @@ Re-verified: full ctest 154/155 — the sole red suite `test_game_ai`
 unrelated, untouched. Q3 recorded as "do NOT touch font logic"
 (interpretation flagged; one-line flip stays available). Stale
 `data/text/help.txt:17` "F4 Pause Game" flagged (data/ leave-alone).
-**P3-A LANDED 2026-12-25 (`a2da183`):** pickup pops — `POP_FX = 6`
+**P3-A LANDED 2026-12-25 (`30d9333`):** pickup pops — `POP_FX = 6`
 GAIN-color countdown on the shimmer edges (no scale pop: fixed-width
 packing), `drawGameStatus` state machine HW+SW, fields in **both**
 `visualStates_t` structs; `t_gamemixin` arm/hold/decay asserts.
@@ -522,23 +521,33 @@ packing), `drawGameStatus` state machine HW+SW, fields in **both**
 (digest §3 relabel dropped; the `t_engine` golden realigned to the
 14-glyph label). Re-verified: ctest 154/155 (sole red `test_game_ai`,
 pre-existing).
-**P3-B LANDED 2026-12-25 (uncommitted):** damage vignette (Q8) —
+**P3-B LANDED 2026-12-25 (`33af052`):** damage vignette (Q8) —
 `drawHurtVignette()` both renderers: 2 px red border frame, blend
 `stage * 40 / 255` (Faz 40 → Inv 80 → Flash 120) on the existing
 `S_PLAYER_HURT` decay (~375 ms), sides inset so corners blend once,
 called after the low-health breath; zero new state; `t_gamemixin`
 exact-pixel asserts.
-**Tint-hue fix (same tree, separate commit):** the SW `blendTint` call
-sites carried ARGB-convention hex (breath/door-deny "red", telegraph
-"yellow") on `0xAABBGGRR` pixels — corrected to ABGR, helper locals
-renamed `bb/gg/rr`, blend asserts re-computed
-(`../bugs/resolved/sw-tint-hue-abgr-2026-12-25.md`). Re-verified:
-ctest 154/155 (sole red `test_game_ai`, pre-existing).
-- **Action:** A landed (`a2da183`); B landed (uncommitted) with the
-  tint-hue fix; C (phase flash) queued under Q5; Q7 hit-stop on hold.
-  Suggested commits: tint-hue fix (pre-existing bug), then P3-B
-  vignette, then docs — `engine_sw.cpp`/`t_gamemixin.cpp` carry both
-  concerns, stage with `git add -p`.
+**Tint-hue fix (landed bundled with P3-B in `33af052`):** the SW
+`blendTint` call sites carried ARGB-convention hex (breath/door-deny
+"red", telegraph "yellow") on `0xAABBGGRR` pixels — corrected to
+ABGR, helper locals renamed `bb/gg/rr`, blend asserts re-computed
+(`../bugs/resolved/sw-tint-hue-abgr-2026-12-25.md`).
+**P3-C LANDED 2026-12-25 (worktree, uncommitted):** boss-bar
+phase-break flash (F10) — gauge outline blinks yellow/white on a
+combat-phase rise: `bossPhase[]`/`bossPhaseFx[]` per boss-list index
+(`BOSS_FX_MAX = 8` cap) in **both** `visualStates_t` structs,
+`PHASE_FX = 7` sugarFx-style countdown, edge-detect + decay pre-pass
+atop `drawBossses` in both renderers (gated/hidden bosses still
+snapshot; the 0 not-seen sentinel keeps first sight silent). Shipped
+data arms Mr. Demon (50%) + Beholder (50%/25%) — live, not dormant.
+`t_gamemixin` synthesized two-threshold boss pixel asserts.
+Re-verified: ctest 154/155 (sole red `test_game_ai`, pre-existing).
+- **Action:** A (`30d9333`) + B/tint-hue (`33af052`) committed; C
+  (phase flash) landed in the worktree, commit pending; Q7 hit-stop
+  on hold. Suggested commit: `feat(ui): P3-C boss-bar phase-break
+  flash — outline blinks yellow/white on phase rise, HW+SW mirrored`
+  (code + tests + docs bundled, matching the `30d9333`/`33af052`
+  pattern).
 
 ## Decision queue (everything blocked on maintainer)
 
