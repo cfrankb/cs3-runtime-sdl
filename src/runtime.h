@@ -187,8 +187,16 @@ private:
     uint8_t m_mouseButtons[SDL_BUTTON_X2 + 1] = {};
     std::string m_input;
     bool m_hasFocus;
-    std::unique_ptr<MenuManager> m_menus;
 
+protected:
+    // Test-visible surface (esc-back-ui plan §3.3/§6): the unit-test
+    // subclass seeds and inspects menus and reads the skill cursor saved
+    // by ESC-back. UI/session state only -- never serialized, so no
+    // ENGINE_VERSION bump.
+    std::unique_ptr<MenuManager> m_menus;
+    int m_skillCursorSaved = -1;
+
+private:
     // Vector to hold pointers to opened game controllers
     std::vector<SDL_Gamepad *> m_gameControllers;
 
@@ -198,6 +206,10 @@ private:
         {1024, 768},
         {1280, 720}};
 
+protected:
+    // Menu-item roles and cooldown caps (esc-back-ui plan §6): the
+    // unit-test subclass seeds menu items with these roles and pins the
+    // cooldown values. Constants only -- no state.
     enum
     {
         FONT_SIZE = 8,
@@ -238,12 +250,16 @@ private:
         VK_BACKSPACE = 8,
     };
 
+private:
     bool isTrue(const std::string &value) const;
     void resizeScroller();
     size_t scrollerBufSize();
     bool fileExists(const std::string &filename) const;
     const std::string getSavePath() const;
     bool manageMenu(CMenu &menu);
+    // ESC/START "back" gate for the user/skill/options screens
+    // (docs/plans/archive/esc-back-ui-plan.md §3.1)
+    bool escBack();
     bool fetchFile(const std::string &path, char **dest, const bool terminator);
     void parseHelp(char *text);
     void manageOptionScreen() override;

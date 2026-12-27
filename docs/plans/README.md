@@ -633,6 +633,14 @@ mechanics (only the src-coverage.md gcov dump keyword-matched).
 lives).
 - **Action:** manual eyeball, then **archive candidate**.
 
+## 37. `esc-back-ui-plan.md`
+- blob `d8948611826e` @ HEAD `effd5bb` (2026-12-27 snapshot, final)
+ARCHIVED 2026-12-27, now at archive/esc-back-ui-plan.md — landed per the
+Q1–Q3 rulings: `escBack()` + three call sites in `CRuntime`, skill
+highlight preserved via `m_skillCursorSaved`, `test_gamemixin_esc_back`
+(10 pins) green, full suite 160/160. Raw brief `esc_back_ui..md` kept
+in place.
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3

@@ -21,6 +21,8 @@
 #include <unordered_map>
 #include "t_gamemixin.h"
 #include "../../src/runtime.h"
+#include "../../src/menu.h"
+#include "../../src/menumanager.h"
 #include "../../src/engine_sw.h"
 #include "../../src/game.h"
 #include "../../src/gamestats.h"
@@ -138,6 +140,15 @@ public:
     using CRuntime::sprite_t;
     using CRuntime::cameraContext_t;
     using CRuntime::visualCues_t;
+    // esc-back-ui pins (docs/plans/archive/esc-back-ui-plan.md §6): menu roles,
+    // cooldown caps and the gamepad back button
+    using CRuntime::BUTTON_START;
+    using CRuntime::DEFAULT_OPTION_COOLDOWN;
+    using CRuntime::MAX_OPTION_COOLDOWN;
+    using CRuntime::MENU_ITEM_MUSIC_VOLUME;
+    using CRuntime::MENU_ITEM_NEW_GAME;
+    using CRuntime::MENU_ITEM_OPTIONS;
+    using CRuntime::MENU_ITEM_SELECT_USER;
 
     int &event() { return m_currentEvent; }
     int &eventCountdown_() { return m_eventCountdown; }
@@ -180,6 +191,13 @@ public:
     void bombMeter_(CFrame &bitmap, int bx, bool shimmer) { sw().drawBombMeter(bitmap, bx, shimmer); }
 
     EngineSW &sw() { return *m_sw; }
+
+    // esc-back-ui pins (docs/plans/archive/esc-back-ui-plan.md §6): menu manager,
+    // saved skill cursor, option cooldown and gamepad buttons
+    MenuManager &menus_() { return *m_menus; }
+    int &skillCursorSaved_() { return m_skillCursorSaved; }
+    int &optionCooldown_() { return m_optionCooldown; }
+    uint8_t &buttonState_(int b) { return m_buttonState[b]; }
 
     std::unique_ptr<EngineSW> m_sw;
 };
@@ -2566,6 +2584,251 @@ bool test_gamemixin_you_win()
     game.stats().set(S_CHUTE, 0);
     game.setMapArch(nullptr);
     game.setLevel(levelBefore);
+    game.setMode(modeBefore);
+    return ok;
+}
+
+// --- ESC/START back-navigation (docs/plans/archive/esc-back-ui-plan.md §6) ------------
+namespace
+{
+    // Seed a menu with `count` role-less items and park the cursor on `index`.
+    // manageMenu() calls current() unconditionally -- an empty menu is UB, so
+    // every driven menu must be seeded first.
+    void seedMenu(CMenu &menu, int count, int index)
+    {
+        menu.clear();
+        for (int i = 0; i < count; ++i)
+            menu.addItem(CMenuItem("ITEM"));
+        menu.setCurrent(index);
+    }
+}
+
+bool test_gamemixin_esc_back()
+{
+    TestRuntime rt;
+    CGame &game = *CGame::getGame();
+    const auto modeBefore = game.mode();
+    bool ok = true;
+
+    // -- pin 1: USERSELECT -> TITLE via ESC -------------------------------------
+    {
+        // mirror the real flow: NEW GAME deactivated MAINMENU, but the
+        // menu object (items + cursor) survived; cursor parked off zero
+        // so a reset would be caught.
+        rt.clearKeyStates();
+        rt.menus_().setActive(MENUID_MAINMENU, false);
+        seedMenu(*rt.menus_().get(MENUID_MAINMENU), 3, 1);
+        seedMenu(*rt.menus_().get(MENUID_USERS), 4, 0);
+        game.setMode(CGame::MODE_USERSELECT);
+        rt.optionCooldown_() = 0;
+        rt.keyState_(TestRuntime::Key_Escape) = 1;
+        rt.mainLoop();
+        if (game.mode() != CGame::MODE_TITLE)
+            ok = fail("esc back: userselect did not reach title");
+        else if (!rt.menus_().isMenuActive(MENUID_MAINMENU))
+            ok = fail("esc back: mainmenu not reactivated");
+        else if (rt.menus_().get(MENUID_MAINMENU)->index() != 1)
+            ok = fail("esc back: mainmenu cursor not preserved");
+        else if (rt.keyState_(TestRuntime::Key_Escape) != 0 ||
+                 rt.keyRepeter_(TestRuntime::Key_Escape) != TestRuntime::KEY_NO_REPETE)
+            ok = fail("esc back: esc not consumed");
+        else if (rt.cooldown_() != TestRuntime::GAME_MENU_COOLDOWN)
+            ok = fail("esc back: game menu cooldown not armed");
+    }
+
+    // -- pin 2: same transition via BUTTON_START (Q2) ---------------------------
+    {
+        rt.clearKeyStates();
+        rt.menus_().setActive(MENUID_MAINMENU, false);
+        seedMenu(*rt.menus_().get(MENUID_MAINMENU), 3, 1);
+        seedMenu(*rt.menus_().get(MENUID_USERS), 4, 0);
+        game.setMode(CGame::MODE_USERSELECT);
+        rt.optionCooldown_() = 0;
+        rt.buttonState_(TestRuntime::BUTTON_START) = 1;
+        rt.mainLoop();
+        if (game.mode() != CGame::MODE_TITLE)
+            ok = fail("start back: userselect did not reach title");
+        else if (rt.buttonState_(TestRuntime::BUTTON_START) != 0)
+            ok = fail("start back: button not consumed");
+        else if (!rt.menus_().isMenuActive(MENUID_MAINMENU))
+            ok = fail("start back: mainmenu not reactivated");
+    }
+
+    // -- pin 3: SKLLSELECT -> USERSELECT saves the skill cursor (Q3) ------------
+    {
+        rt.clearKeyStates();
+        seedMenu(*rt.menus_().get(MENUID_SKILLS), 3, 2);
+        seedMenu(*rt.menus_().get(MENUID_USERS), 4, 0);
+        game.setMode(CGame::MODE_SKLLSELECT);
+        rt.optionCooldown_() = 0;
+        rt.keyState_(TestRuntime::Key_Escape) = 1;
+        rt.mainLoop();
+        if (game.mode() != CGame::MODE_USERSELECT)
+            ok = fail("esc back: skillselect did not reach userselect");
+        else if (rt.optionCooldown_() != TestRuntime::MAX_OPTION_COOLDOWN)
+            ok = fail("esc back: option cooldown not armed");
+        else if (rt.skillCursorSaved_() != 2)
+            ok = fail("esc back: skill cursor not saved");
+    }
+
+    // -- pin 4: Q3 round trip -- ESC back, confirm a user, highlight restored ---
+    {
+        // drain the entry cooldown with idle ticks (the gate itself is
+        // pinned below); the user menu survives idle ticks untouched.
+        for (int i = 0; i < TestRuntime::MAX_OPTION_COOLDOWN && rt.optionCooldown_() > 0; ++i)
+            rt.mainLoop();
+        CMenu &users = *rt.menus_().get(MENUID_USERS);
+        users.clear();
+        users.addItem(CMenuItem("HUNTER", TestRuntime::MENU_ITEM_SELECT_USER)).setUserData(0);
+        users.setCurrent(0);
+        rt.keyState_(TestRuntime::Key_Space) = 1;
+        rt.mainLoop();
+        // m_skill is 0 (fresh runtime): initSkillMenu() parks the cursor
+        // there, so index 2 proves the saved-cursor restore ran.
+        if (game.mode() != CGame::MODE_SKLLSELECT)
+            ok = fail("q3 round trip: user confirm did not reach skillselect");
+        else if (rt.menus_().get(MENUID_SKILLS)->index() != 2)
+            ok = fail("q3 round trip: skill highlight not restored");
+    }
+
+    // -- pin 5: new-game entry clears the saved highlight -----------------------
+    {
+        rt.clearKeyStates();
+        rt.skillCursorSaved_() = 3; // stale highlight from an earlier trip
+        rt.menus_().setActive(MENUID_MAINMENU, true);
+        rt.menus_().setActive(MENUID_GAMEMENU, false);
+        CMenu &main = *rt.menus_().get(MENUID_MAINMENU);
+        main.clear();
+        main.addItem(CMenuItem("NEW GAME", TestRuntime::MENU_ITEM_NEW_GAME));
+        main.setCurrent(0);
+        game.setMode(CGame::MODE_TITLE);
+        rt.cooldown_() = 0;
+        rt.optionCooldown_() = 0;
+        rt.keyState_(TestRuntime::Key_Space) = 1;
+        rt.mainLoop();
+        if (game.mode() != CGame::MODE_USERSELECT)
+            ok = fail("new game: did not reach userselect");
+        else if (rt.skillCursorSaved_() != -1)
+            ok = fail("new game: saved highlight not cleared");
+    }
+
+    // -- pin 6: OPTIONS from the game menu returns to MODE_PLAY, menu open (Q1) --
+    {
+        rt.clearKeyStates();
+        rt.menus_().setActive(MENUID_GAMEMENU, true);
+        rt.menus_().setActive(MENUID_MAINMENU, false);
+        seedMenu(*rt.menus_().get(MENUID_OPTIONMENU), 3, 0);
+        game.setMode(CGame::MODE_OPTIONS);
+        rt.optionCooldown_() = 0;
+        rt.cooldown_() = 0;
+        rt.keyState_(TestRuntime::Key_Escape) = 1;
+        rt.mainLoop();
+        // no further mainLoop(): MODE_PLAY would enter manageGamePlay()
+        // without a map.
+        if (game.mode() != CGame::MODE_PLAY)
+            ok = fail("q1: options game origin did not reach play");
+        else if (!rt.menus_().isMenuActive(MENUID_GAMEMENU))
+            ok = fail("q1: game menu not left active");
+        else if (rt.cooldown_() != TestRuntime::GAME_MENU_COOLDOWN)
+            ok = fail("q1: game menu cooldown not armed");
+        else if (rt.keyState_(TestRuntime::Key_Escape) != 0)
+            ok = fail("q1: esc not consumed");
+    }
+
+    // -- pin 7: OPTIONS from the title returns to TITLE, main menu as it was ----
+    {
+        rt.clearKeyStates();
+        // title origin: the OPTIONS handler never touched either menu's
+        // active flag -- MAINMENU was still open when OPTIONS was clicked.
+        rt.menus_().setActive(MENUID_GAMEMENU, false);
+        rt.menus_().setActive(MENUID_MAINMENU, true);
+        seedMenu(*rt.menus_().get(MENUID_MAINMENU), 3, 1);
+        seedMenu(*rt.menus_().get(MENUID_OPTIONMENU), 3, 0);
+        game.setMode(CGame::MODE_OPTIONS);
+        rt.optionCooldown_() = 0;
+        rt.keyState_(TestRuntime::Key_Escape) = 1;
+        rt.mainLoop();
+        if (game.mode() != CGame::MODE_TITLE)
+            ok = fail("title origin: options did not reach title");
+        else if (!rt.menus_().isMenuActive(MENUID_MAINMENU))
+            ok = fail("title origin: mainmenu not active");
+        else if (rt.menus_().get(MENUID_MAINMENU)->index() != 1)
+            ok = fail("title origin: mainmenu cursor not preserved");
+    }
+
+    // -- pins 8/9: cooldown gate + idle fall-through on all three screens -------
+    {
+        struct ScreenCase
+        {
+            CGame::GameMode mode;
+            MenuID menu;
+        };
+        const ScreenCase cases[] = {
+            {CGame::MODE_USERSELECT, MENUID_USERS},
+            {CGame::MODE_SKLLSELECT, MENUID_SKILLS},
+            {CGame::MODE_OPTIONS, MENUID_OPTIONMENU},
+        };
+        for (const auto &c : cases)
+        {
+            // pin 8: cooldown armed + ESC latched -> gated, not consumed.
+            rt.clearKeyStates();
+            seedMenu(*rt.menus_().get(c.menu), 3, 0);
+            game.setMode(c.mode);
+            rt.optionCooldown_() = 2;
+            rt.keyState_(TestRuntime::Key_Escape) = 1;
+            rt.mainLoop();
+            if (game.mode() != c.mode)
+                ok = fail("cooldown gate: transitioned with cooldown armed");
+            else if (rt.optionCooldown_() != 1)
+                ok = fail("cooldown gate: manageMenu did not run");
+            else if (rt.keyState_(TestRuntime::Key_Escape) != 1)
+                ok = fail("cooldown gate: esc consumed while gated");
+            // pin 9: no back input -> falls through to manageMenu, stays.
+            rt.clearKeyStates();
+            rt.optionCooldown_() = 0;
+            rt.mainLoop();
+            if (game.mode() != c.mode)
+                ok = fail("idle: unexpected transition without back input");
+        }
+    }
+
+    // -- pin 10: option values still mirror their members after a round trip ----
+    {
+        rt.clearKeyStates();
+        // real entry: click OPTIONS on the open main menu -- the real
+        // initOptionMenu() builds the items bound to the CRuntime members.
+        rt.menus_().setActive(MENUID_MAINMENU, true);
+        rt.menus_().setActive(MENUID_GAMEMENU, false);
+        CMenu &main = *rt.menus_().get(MENUID_MAINMENU);
+        main.clear();
+        main.addItem(CMenuItem("OPTIONS", TestRuntime::MENU_ITEM_OPTIONS));
+        main.setCurrent(0);
+        game.setMode(CGame::MODE_TITLE);
+        rt.cooldown_() = 0;
+        rt.optionCooldown_() = 0;
+        rt.keyState_(TestRuntime::Key_Space) = 1;
+        rt.mainLoop();
+        if (game.mode() != CGame::MODE_OPTIONS)
+            ok = fail("options mirror: real entry did not reach options");
+        // drain the entry cooldown with idle ticks; Space stays latched
+        // (a real session's keyup would clear it) but the cooldown gates
+        // the re-trigger.
+        for (int i = 0; i < TestRuntime::DEFAULT_OPTION_COOLDOWN && rt.optionCooldown_() > 0; ++i)
+            rt.mainLoop();
+        rt.keyState_(TestRuntime::Key_Space) = 0;
+        rt.keyState_(TestRuntime::Key_Escape) = 1;
+        rt.mainLoop();
+        if (game.mode() != CGame::MODE_TITLE)
+            ok = fail("options mirror: esc back did not reach title");
+        CMenuItem *mv = rt.menus_().get(MENUID_OPTIONMENU)->getItemByRole(TestRuntime::MENU_ITEM_MUSIC_VOLUME);
+        // m_musicVolume defaults to 10, range 0..10: left() moves it to 9
+        // through the bound member -- the binding survived the round trip.
+        if (mv == nullptr)
+            ok = fail("options mirror: item lost across the round trip");
+        else if (!mv->left() || mv->value() != 9)
+            ok = fail("options mirror: value/member binding broken");
+    }
+
     game.setMode(modeBefore);
     return ok;
 }

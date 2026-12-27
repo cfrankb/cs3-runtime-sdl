@@ -14,6 +14,10 @@ Consult this directory's entries before re-deriving a process.
 - [option-menu-toggle.md](option-menu-toggle.md) — adding a toggleable
   option to the OPTIONS menu: role/member/item/apply sync points, the
   Engine-base setter pattern, and the dual HW/SW font-shear rule.
+- [esc-back-navigation.md](esc-back-navigation.md) — ESC/START back
+  navigation on UI screens: the `escBack()` gate, destination-cooldown
+  held-key guard, free origin via menu-active flags, cursor/highlight
+  preservation, and the headless test pattern.
 - [dualcolor-title-font.md](dualcolor-title-font.md) — dual-color fonts
   (ID_TITLE_FONT_DUALCOLOR / ID_ALL_FONT_DUALCOLOR): the color.h rule,
   the column-slice renderer, the HW gates (menu, fontDualTop, ATTR_MSG

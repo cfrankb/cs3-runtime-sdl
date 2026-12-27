@@ -47,7 +47,7 @@ COVERED = {
     "src/layer": "t_map*",
     "src/maparch": "t_maparch_*",
     "src/recorder": "t_recorder",
-    "src/runtime": "t_runtime",
+    "src/runtime": "t_runtime, t_gamemixin",
     "src/skills": "t_gamestats, t_runtime",
     "src/states": "t_states, t_stateparser",
     "src/strhelper": "t_strhelper",

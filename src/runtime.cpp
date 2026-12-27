@@ -2201,11 +2201,51 @@ bool CRuntime::manageGameMenu()
 }
 
 /**
+ * @brief ESC/START "back" gate for the user/skill/options screens
+ * (docs/plans/archive/esc-back-ui-plan.md §3.1)
+ *
+ * True when back is requested and the option cooldown has drained.
+ * Consumes the inputs so the destination cannot re-trigger on the same
+ * press; a held key is guarded by the destination's cooldown, exactly
+ * like manageTitleScreen (keyReflector re-latches SDL auto-repeat).
+ * Space is deliberately not a back key: manageMenu treats it as confirm.
+ *
+ * @return true if a back transition should happen this tick
+ */
+bool CRuntime::escBack()
+{
+    if (m_optionCooldown ||
+        !(m_keyStates[Key_Escape] || m_buttonState[BUTTON_START]))
+        return false;
+    m_keyStates[Key_Escape] = 0;
+    m_keyRepeters[Key_Escape] = 1; // KEY_NO_REPETE, parity manageTitleScreen
+    m_buttonState[BUTTON_START] = 0;
+    return true;
+}
+
+/**
  * @brief handles the option screen
  *
  */
 void CRuntime::manageOptionScreen()
 {
+    // ESC/START back-navigation (esc-back-ui plan §3.2): GAMEMENU active
+    // == options opened from the in-game menu (§2 invariant), so Q1
+    // returns to MODE_PLAY with the menu still active -- drawScreen()
+    // repaints the overlay. Title origin gets a light RETURN TO MAIN.
+    // No setupTitleScreen(): it rebuilds the menu and resets the cursor.
+    if (escBack())
+    {
+        if (m_menus->isMenuActive(MENUID_GAMEMENU))
+            m_game->setMode(CGame::MODE_PLAY);
+        else
+        {
+            m_menus->setActive(MENUID_MAINMENU, true);
+            m_game->setMode(CGame::MODE_TITLE);
+        }
+        m_gameMenuCooldown = GAME_MENU_COOLDOWN;
+        return;
+    }
     manageMenu(*m_menus->get(MENUID_OPTIONMENU));
 }
 
@@ -2215,6 +2255,16 @@ void CRuntime::manageOptionScreen()
  */
 void CRuntime::manageUserMenu()
 {
+    // ESC/START back-navigation (esc-back-ui plan §3.2): USERSELECT is
+    // only entered from MAINMENU, so reactivating it restores the title
+    // screen as it was -- menu open, cursor on the clicked item.
+    if (escBack())
+    {
+        m_menus->setActive(MENUID_MAINMENU, true);
+        m_game->setMode(CGame::MODE_TITLE);
+        m_gameMenuCooldown = GAME_MENU_COOLDOWN;
+        return;
+    }
     manageMenu(*m_menus->get(MENUID_USERS));
 }
 
@@ -2287,6 +2337,9 @@ bool CRuntime::manageMenu(CMenu &menu)
             }
             m_menus->setActive(MENUID_GAMEMENU, false);
             m_menus->setActive(MENUID_MAINMENU, false);
+            // esc-back-ui plan §3.3: every fresh game starts from the
+            // confirmed skill -- no stale ESC-saved highlight may leak in.
+            m_skillCursorSaved = -1;
             game.resetStats();
             game.restartGame();
             game.setLevel(m_startLevel);
@@ -2350,6 +2403,11 @@ bool CRuntime::manageMenu(CMenu &menu)
             game.seedHunterLoadout();
             m_game->setMode(CGame::MODE_SKLLSELECT);
             initSkillMenu();
+            // esc-back-ui plan §3.3 (Q3): restore the transient highlight
+            // saved on the ESC round trip; initSkillMenu() re-snaps the
+            // cursor to the last confirmed skill otherwise.
+            if (m_skillCursorSaved >= 0)
+                m_menus->get(MENUID_SKILLS)->setCurrent(m_skillCursorSaved);
             loadColorMaps(userID);
             m_optionCooldown = MAX_OPTION_COOLDOWN;
         }
@@ -2957,6 +3015,17 @@ void CRuntime::changeMoodMusic(CGame::GameMode mode)
 
 void CRuntime::manageSkillMenu()
 {
+    // ESC/START back-navigation (esc-back-ui plan §3.2/§3.3, Q3): save
+    // the transient highlight so SELECT_USER can restore it on the way
+    // back in. The user menu object was never cleared -- items and
+    // cursor survive the mode switch.
+    if (escBack())
+    {
+        m_skillCursorSaved = m_menus->get(MENUID_SKILLS)->index();
+        m_game->setMode(CGame::MODE_USERSELECT);
+        m_optionCooldown = MAX_OPTION_COOLDOWN;
+        return;
+    }
     manageMenu(*m_menus->get(MENUID_SKILLS));
 }
 
