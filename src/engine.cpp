@@ -568,19 +568,15 @@ void Engine::drawUserMenu()
     drawMenu(menu, 48, baseY);
     // Trait line under the menu (Q1): strengths only, keyed by menu index --
     // initUserMenu adds hunters in data/game.cfg [users] order (Annie, Lisa,
-    // Alana, Paul), so index == hunter index. Display only: trait consumption
-    // is not wired yet. An empty menu (test harness) parks on index 0.
-    static const char *const traits[] = {
-        "TRAIT: +1 LIFE",            // Annie
-        "TRAIT: SUGAR RUSH +50%",    // Lisa
-        "TRAIT: +1 SHIELD",          // Alana
-        "TRAIT: STARTS WITH 3 BOMBS" // Paul
-    };
-    const int idx = menu.index();
-    if (idx < static_cast<int>(sizeof(traits) / sizeof(traits[0])))
+    // Alana, Paul), so index == hunter index. One table (CGame::hunterTrait,
+    // docs/plans/hunter-traits-plan.md) feeds this display AND the seed
+    // sites, so the two can never drift. Unknown indices get the zeroed
+    // row: an empty label draws nothing.
+    const char *const trait = CGame::hunterTrait(menu.index()).label;
+    if (trait[0] != '\0')
     {
-        const int len = static_cast<int>(strlen(traits[idx]));
-        drawFont((getWidth() - len * FONT_SIZE) / 2, baseY + usersH + 8, traits[idx], LIGHTGRAY);
+        const int len = static_cast<int>(strlen(trait));
+        drawFont((getWidth() - len * FONT_SIZE) / 2, baseY + usersH + 8, trait, LIGHTGRAY);
     }
     // Controls footer (Q1): the navigation keys confirmed in manageMenu,
     // bottom-anchored on the 8px grid.

@@ -2342,6 +2342,12 @@ bool CRuntime::manageMenu(CMenu &menu)
         {
             int userID = item.userData();
             game.setUserID(userID);
+            // Hunter traits (docs/plans/hunter-traits-plan.md §3.2): the
+            // new-game flow above ran restartGame()/resetStatsUponDeath()
+            // BEFORE selection, so re-seed lives + loadout for the confirmed
+            // hunter -- the stale-user seeds must not ride into the run.
+            game.setLives(game.defaultLives() + CGame::hunterTrait(userID).livesDelta);
+            game.seedHunterLoadout();
             m_game->setMode(CGame::MODE_SKLLSELECT);
             initSkillMenu();
             loadColorMaps(userID);

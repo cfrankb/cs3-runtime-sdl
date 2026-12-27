@@ -102,6 +102,21 @@ namespace GamePrivate
 
 using namespace GamePrivate;
 
+namespace
+{
+    // Hunter trait rows in data/game.cfg [users] order (docs/plans/
+    // hunter-traits-plan.md §3.1, decisions closed 2026-12-27). One table
+    // feeds the seed sites AND the select-screen label (Engine::
+    // drawUserMenu): the two consumers can never drift apart.
+    const CGame::HunterTrait HUNTER_TRAITS[] = {
+        {"TRAIT: +1 LIFE", 1, 0, 0, 0},               // Annie (D4: delta lives)
+        {"TRAIT: STARTS AT SUGAR LVL 3", 0, 2, 0, 0}, // Lisa (D1: HUD prints S_SUGAR_LEVEL + 1)
+        {"TRAIT: +1 SHIELD", 0, 0, 0, 1},             // Alana (D2: revive seed, not a cap raise)
+        {"TRAIT: STARTS WITH 3 BOMBS", 0, 0, 3, 0},   // Paul (D3: level-start top-up floor)
+    };
+    const CGame::HunterTrait HUNTER_TRAIT_NONE = {"", 0, 0, 0, 0};
+} // namespace
+
 /**
  * @brief Construct a new CGame::CGame object
  *
@@ -721,6 +736,12 @@ bool CGame::loadLevel(const GameMode mode)
     m_bossLungeDue.clear(); // ditto
     m_bossCharge.clear();   // boss_skill_beserk §5: runtime-only, never saved
     resetStats();
+    // Hunter traits (docs/plans/hunter-traits-plan.md §3.2 D3 ruled
+    // 2026-12-27): level-start bomb top-up floor -- Paul starts each level
+    // with >= 3 while a carried surplus survives; no-op for every other
+    // hunter (floor 0). loadLevel() is the chokepoint every level start
+    // routes through (progression, revive, new game, timeout).
+    m_gameStats->set(S_BOMB, std::max(m_gameStats->get(S_BOMB), hunterTrait(getUserID()).bombs));
     m_report = currentMapReport();
 
     return true;
@@ -809,7 +830,12 @@ void CGame::restartGame()
     m_level = 0;
     m_nextLife = calcScoreLife();
     m_score = 0;
-    m_lives = defaultLives();
+    // hunter traits (docs/plans/hunter-traits-plan.md §3.2 D4): the +1 life
+    // delta stacks on whatever defaultLives() is (valstore retune, hardcore).
+    // The menu new-game flow runs this BEFORE setUserID(), so the SELECT_USER
+    // handler re-seeds lives for the confirmed hunter (runtime.cpp ordering
+    // trap, plan §2).
+    m_lives = defaultLives() + hunterTrait(getUserID()).livesDelta;
     resetStatsUponDeath();
 }
 
@@ -824,6 +850,38 @@ void CGame::resetStatsUponDeath()
     m_gameStats->set(S_SHIELD, 0);
     m_gameStats->set(S_BOAT, 0);
     m_gameStats->set(S_BOMB, 0); // R12: carried bombs do not survive death
+    seedHunterLoadout();         // hunter traits: re-seed the confirmed hunter's loadout
+}
+
+/**
+ * @brief Trait row for a hunter userID (docs/plans/hunter-traits-plan.md)
+ *
+ * @param userID hunter index (data/game.cfg [users] order)
+ * @return table row; the zeroed row for unknown/negative ids
+ */
+const CGame::HunterTrait &CGame::hunterTrait(const int userID)
+{
+    if (userID < 0 || userID >= static_cast<int>(sizeof(HUNTER_TRAITS) / sizeof(HUNTER_TRAITS[0])))
+        return HUNTER_TRAIT_NONE;
+    return HUNTER_TRAITS[userID];
+}
+
+/**
+ * @brief Seed the confirmed hunter's loadout (docs/plans/hunter-traits-plan.md §3.2)
+ *
+ * Overwrites the per-life stats from the trait table. Called at the tail of
+ * resetStatsUponDeath() (death revive, game restart, title reset) and from
+ * the SELECT_USER handler: the menu new-game flow runs restartGame() BEFORE
+ * setUserID(), so the stale-user seed must be overwritten there (plan §2
+ * ordering trap). Never touches m_lives -- killPlayer() decrements before
+ * restartLevel() runs and a revive must not refund lives.
+ */
+void CGame::seedHunterLoadout()
+{
+    const HunterTrait &trait = hunterTrait(getUserID());
+    m_gameStats->set(S_SUGAR_LEVEL, trait.sugarLevel);
+    m_gameStats->set(S_BOMB, trait.bombs);
+    m_gameStats->set(S_SHIELD, trait.shields);
 }
 
 /**

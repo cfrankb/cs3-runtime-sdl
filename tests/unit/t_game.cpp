@@ -1077,6 +1077,117 @@ namespace
         game->setMode(savedMode);
         return ok;
     }
+
+    // Hunter traits (docs/plans/hunter-traits-plan.md §6): the table feeds
+    // both the seeds and the select-screen label. Pins Annie's lives delta
+    // (composes with hardcore), the revive loadout seeds (Lisa sugar level,
+    // Alana shield, Paul bombs), the unknown-id zero row, the stale-user
+    // overwrite (the menu new-game flow runs restartGame() BEFORE
+    // setUserID()) and Paul's level-start top-up floor through the real
+    // loadLevel() funnel (levels1.mapz fixture, t_screenfx pattern:
+    // skip-not-fail when the archive is absent).
+    bool testHunterTraits()
+    {
+        CGame *game = g_game;
+        const int savedUser = game->getUserID();
+        const int savedLives = game->lives();
+        const int savedDefault = game->defaultLives();
+        const int savedLevel = game->level();
+        const CGame::GameMode savedMode = game->mode();
+        const int savedSugar = game->stats().get(S_SUGAR_LEVEL);
+        const int savedShield = game->stats().get(S_SHIELD);
+        const int savedBomb = game->stats().get(S_BOMB);
+        bool ok = true;
+
+        auto expect = [&](const bool cond, const char *what) {
+            if (!cond)
+            {
+                LOGE("hunter traits: %s", what);
+                ok = false;
+            }
+        };
+
+        // 1. Annie: +1 life over the default; the hardcore delta composes (D4)
+        game->setUserID(0);
+        game->restartGame();
+        expect(game->lives() == savedDefault + 1, "Annie: lives = default + 1");
+        game->setDefaultLives(1);
+        game->restartGame();
+        expect(game->lives() == 2, "Annie: hardcore = 2");
+        game->setDefaultLives(savedDefault);
+
+        // 2-4. revive loadout seeds at the resetStatsUponDeath() tail
+        game->setUserID(1); // Lisa: internal 2 -> HUD "Lvl 3" (D1)
+        game->resetStatsUponDeath();
+        expect(game->stats().get(S_SUGAR_LEVEL) == 2, "Lisa: sugar level 2");
+        game->setUserID(2); // Alana: revive shield (D2: seed, not cap)
+        game->resetStatsUponDeath();
+        expect(game->stats().get(S_SHIELD) == 1, "Alana: shield 1");
+        game->setUserID(3); // Paul: bombs
+        game->resetStatsUponDeath();
+        expect(game->stats().get(S_BOMB) == 3, "Paul: bombs 3");
+
+        // 5. the loadout seed must not refund a spent life
+        game->killPlayer();
+        const int afterKill = game->lives();
+        game->restartLevel();
+        expect(game->lives() == afterKill, "revive: lives not refunded");
+
+        // 6. unknown ids: zeroed row, safe to read
+        expect(CGame::hunterTrait(4).label[0] == '\0' && CGame::hunterTrait(4).livesDelta == 0 &&
+                   CGame::hunterTrait(-1).bombs == 0,
+               "unknown id: zeroed row");
+
+        // 7. stale-user overwrite (SELECT_USER contract, plan §2): Lisa's
+        //    sugar level must not ride into a Paul run
+        game->setUserID(1);
+        game->resetStatsUponDeath();
+        game->setUserID(3);
+        game->seedHunterLoadout();
+        expect(game->stats().get(S_SUGAR_LEVEL) == 0 && game->stats().get(S_BOMB) == 3,
+               "stale user: loadout overwritten");
+
+        // 8. Paul's level-start floor through the real loadLevel() funnel
+        //    (D3: top-up -- carried surplus survives, 0 tops up to 3; Lisa's
+        //    floor of 0 is a no-op)
+        CMapArch arch;
+        if (!arch.read("tests/in/levels1.mapz"))
+        {
+            LOGW("hunter traits: tests/in/levels1.mapz absent, skipping floor scenarios");
+        }
+        else
+        {
+            game->setMapArch(&arch);
+            game->setLevel(0);
+            game->setUserID(3);
+            game->stats().set(S_BOMB, 5);
+            expect(game->loadLevel(CGame::MODE_PLAY) && game->stats().get(S_BOMB) == 5,
+                   "Paul: carried surplus survives the floor");
+            game->stats().set(S_BOMB, 0);
+            expect(game->loadLevel(CGame::MODE_PLAY) && game->stats().get(S_BOMB) == 3,
+                   "Paul: floor tops up to 3");
+            game->setUserID(1);
+            game->stats().set(S_BOMB, 2);
+            expect(game->loadLevel(CGame::MODE_PLAY) && game->stats().get(S_BOMB) == 2,
+                   "Lisa: no bomb floor");
+            game->setMapArch(nullptr);
+        }
+
+        // restore shared singleton state for later suites (the floor
+        // scenarios left the real level's map/monsters behind; health stays
+        // at the level default -- addHealth clamps/mitigates, and this is
+        // the last suite in the binary)
+        game->setLevel(savedLevel);
+        game->setMode(savedMode);
+        game->setUserID(savedUser);
+        game->setDefaultLives(savedDefault);
+        game->setLives(savedLives);
+        game->stats().set(S_SUGAR_LEVEL, savedSugar);
+        game->stats().set(S_SHIELD, savedShield);
+        game->stats().set(S_BOMB, savedBomb);
+        resetWorld();
+        return ok;
+    }
 } // namespace
 
 bool test_game()
@@ -1099,5 +1210,6 @@ bool test_game()
            testDeathCurse() &&
            testRestartGameClearsEvents() &&
            testBombSaveLoad() &&
-           testNextLevelUUID();
+           testNextLevelUUID() &&
+           testHunterTraits();
 }

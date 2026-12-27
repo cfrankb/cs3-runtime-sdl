@@ -287,6 +287,22 @@ public:
     int timeTaken();
     void incTimeTaken();
     void resetStatsUponDeath();
+    // Hunter traits (docs/plans/hunter-traits-plan.md): one table keyed by
+    // userID (data/game.cfg [users] order) feeds both the seed sites and the
+    // select-screen trait line (Engine::drawUserMenu) -- display and seeds
+    // can never drift. Unknown ids get the zeroed row.
+    struct HunterTrait
+    {
+        const char *label; // select-screen trait line ("" = draw nothing)
+        int livesDelta;    // added to defaultLives() at run start
+        int sugarLevel;    // S_SUGAR_LEVEL seed at revive (HUD prints +1)
+        int bombs;         // S_BOMB seed at revive + level-start top-up floor
+        int shields;       // S_SHIELD seed at revive
+    };
+    static const HunterTrait &hunterTrait(int userID);
+    // overwrite S_SUGAR_LEVEL/S_BOMB/S_SHIELD from the table for the current
+    // userID; must NOT touch m_lives (a revive must not refund lives)
+    void seedHunterLoadout();
     void decKeyIndicators();
     int defaultLives();
     void setDefaultLives(int lives);

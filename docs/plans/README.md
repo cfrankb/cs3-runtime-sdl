@@ -611,6 +611,28 @@ compliance regenerated post-test.
   smoke (a two-static-boss map fixture is not cheap).
 - **Action:** manual eyeball + smoke, then **archive candidate**.
 
+## 36. `hunter-traits-plan.md`
+- blob `fd0869ea596f` @ HEAD `8711cf3` (2026-12-27 snapshot, post-implementation)
+IMPLEMENTED 2026-12-27 (commit pending) — wires the display-only
+select-screen trait line (professional-ui-ux-plan §5 P2 landing) to real
+seeds: one `hunterTrait()` table in `game.cpp` feeding both the seeds
+and `drawUserMenu()` (kills the stale Lisa "+50%" display row); lives
+delta in `restartGame()` + SELECT_USER re-seed (menu new game runs
+`restartGame()` **before** `setUserID()` — ordering trap documented in
+§2); `seedHunterLoadout()` at the tail of `resetStatsUponDeath()` +
+SELECT_USER (sugar/shields/bombs); Alana revive seed (maintainer ruling
+2026-12-27, not a cap raise); Paul per-level bomb top-up in
+`loadLevel()`. No serializer/stat-key change → no `ENGINE_VERSION` bump.
+§6 tests landed as `t_game.cpp:testHunterTraits` (Annie delta + hardcore,
+Lisa/Alana/Paul revive seeds, no-refund, unknown id, stale-user
+overwrite, real-archive loadLevel floor); full ctest 159/159 green
+post-impl; clang-format clean; no compliance module tracks these
+mechanics (only the src-coverage.md gcov dump keyword-matched).
+- Open: manual in-game eyeball (select-screen trait lines, Lisa HUD
+"Lvl 3", Alana revive shield %, Paul bomb floor, Annie 6 / hardcore 2
+lives).
+- **Action:** manual eyeball, then **archive candidate**.
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
@@ -674,6 +696,12 @@ compliance regenerated post-test.
    (registry match is case-sensitive); Q2 shipped ini untouched until a
    boss is named (bosses-ini-key step 7); Q3 v2 asset-pull deferred —
    v1 cues 100 % existing vocabulary.
+
+18. ~~Hunter traits plan (#36) — D1/D3/D4/D5~~ all closed 2026-12-27:
+    D1 internal `S_SUGAR_LEVEL` 2 (HUD "Lvl 3"); D3 top-up
+    `max(S_BOMB, 3)`; D4 delta lives + D5 hardcoded table adopted
+    unopposed; Alana CLOSED (revive seed, not cap) — #36 unblocked,
+    ready to implement.
 
 ## Immediate archive candidates (no pending mandatory work)
 
