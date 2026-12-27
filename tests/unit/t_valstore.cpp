@@ -54,6 +54,7 @@ bool test_valstore_defaults()
     ok = check("ID_ALL_FONT_DUALCOLOR", getValStore(ID_ALL_FONT_DUALCOLOR), 0) && ok;
     ok = check("ID_TITLE_SCROLL_DUALCOLOR", getValStore(ID_TITLE_SCROLL_DUALCOLOR), 0) && ok;
     ok = check("ID_EVENT_TEXT_DUALCOLOR", getValStore(ID_EVENT_TEXT_DUALCOLOR), 0) && ok;
+    ok = check("ID_FULLSCREEN_OPERATOR", getValStore(ID_FULLSCREEN_OPERATOR), 0) && ok;
     ok = check("unknown id", getValStore(ID_VALSTORE_COUNT), 0) && ok;
     return ok;
 }
@@ -69,6 +70,7 @@ bool test_valstore_load_json()
         "ID_ALL_FONT_DUALCOLOR": {"value": 1},
         "ID_TITLE_SCROLL_DUALCOLOR": {"value": 1},
         "ID_EVENT_TEXT_DUALCOLOR": {"value": 1},
+        "ID_FULLSCREEN_OPERATOR": {"value": 1},
         "ID_NOT_A_SETTING": {"value": 1},
         "ID_RAGE_TIMER": {"note": "no value field"}
     })";
@@ -85,6 +87,7 @@ bool test_valstore_load_json()
     ok = check("overridden ID_ALL_FONT_DUALCOLOR", getValStore(ID_ALL_FONT_DUALCOLOR), 1) && ok;
     ok = check("overridden ID_TITLE_SCROLL_DUALCOLOR", getValStore(ID_TITLE_SCROLL_DUALCOLOR), 1) && ok;
     ok = check("overridden ID_EVENT_TEXT_DUALCOLOR", getValStore(ID_EVENT_TEXT_DUALCOLOR), 1) && ok;
+    ok = check("overridden ID_FULLSCREEN_OPERATOR", getValStore(ID_FULLSCREEN_OPERATOR), 1) && ok;
     // skipped entries keep their defaults
     ok = check("skipped ID_RAGE_TIMER", getValStore(ID_RAGE_TIMER), 150) && ok;
     if (loadValStore("{not json"))
@@ -145,6 +148,13 @@ bool test_valstore_file()
     if (dualEvent != 0 && dualEvent != 1)
     {
         LOGE("file ID_EVENT_TEXT_DUALCOLOR: got %ld; expecting 0 or 1", dualEvent);
+        ok = false;
+    }
+    // ... and for the fullscreen operator toggle (0 = soft, 1 = hardware)
+    const long fullscreenOp = getValStore(ID_FULLSCREEN_OPERATOR);
+    if (fullscreenOp != 0 && fullscreenOp != 1)
+    {
+        LOGE("file ID_FULLSCREEN_OPERATOR: got %ld; expecting 0 or 1", fullscreenOp);
         ok = false;
     }
     return ok;

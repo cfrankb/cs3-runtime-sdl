@@ -34,6 +34,7 @@
 #include "../../src/joyaim.h"
 #include "../../src/logger.h"
 #include "../../src/runtime.h"
+#include "../../src/valstore.h"
 #include "t_sdl_smoke.h"
 
 namespace
@@ -75,6 +76,12 @@ namespace
         void pressF8()
         {
             handleFunctionKeys_Game(Key_F8);
+        }
+        // F5 routes straight to toggleFullscreen() (desktop-only case in
+        // handleFunctionKeys_Game).
+        void pressF5()
+        {
+            handleFunctionKeys_Game(Key_F5);
         }
         uint8_t joyAt(JoyAim aim) const
         {
@@ -446,4 +453,39 @@ bool test_sdl_dualcolor_font()
     SDL_DestroySurface(target);
     SDL_Quit();
     return ok;
+}
+
+bool test_sdl_fullscreen_operator()
+{
+    // valstore ID_FULLSCREEN_OPERATOR=1 (hardware) through the F5 path: the
+    // dummy driver has no real modes, so this exercises the LOGW + NULL-mode
+    // soft fallback; the contract is "no crash, flag flips" both ways. A real
+    // mode pick is only observable on a GPU desktop (manual smoke).
+    SmokeRuntime rt;
+    if (!headlessWindow(rt))
+        return true; // skip guard: headless CI stays green
+
+    if (!loadValStore(R"({"ID_FULLSCREEN_OPERATOR": {"value": 1}})"))
+    {
+        LOGE("loadValStore rejected the hardware-operator json");
+        return false;
+    }
+
+    rt.pressF5(); // handleFunctionKeys_Game(Key_F5) -> toggleFullscreen()
+    if (!rt.isFullscreen())
+    {
+        LOGE("F5 did not enter fullscreen (operator=hardware)");
+        return false;
+    }
+
+    rt.pressF5();
+    if (rt.isFullscreen())
+    {
+        LOGE("F5 did not leave fullscreen");
+        return false;
+    }
+
+    // restore the compiled default for any later test in this process
+    loadValStore(R"({"ID_FULLSCREEN_OPERATOR": {"value": 0}})");
+    return true;
 }

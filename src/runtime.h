@@ -67,6 +67,8 @@ public:
     void initOptions();
     void setStartLevel(int level);
     bool isRunning() const;
+    // m_app is private: one-line observability for the fullscreen smoke path
+    bool isFullscreen() const { return m_app.isFullscreen; }
     void init(CMapArch *maparch, int index) override;
     void setVerbose(bool enable);
     void notifyExitFullScreen();
@@ -117,6 +119,10 @@ private:
     bool refreshOutputViewport();
     // set logical presentation from the currently selected resolution
     void applyRezPresentation();
+    // pick the fullscreen videomode per the valstore operator before every
+    // SDL_SetWindowFullscreen(..., true): hardware = closest mode to the
+    // selected SCREEN resolution; soft (or any failure) = borderless NULL
+    void applyFullscreenVideomode();
     bool initControllers();
     void initMusic();
     void initSounds();

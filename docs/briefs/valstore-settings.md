@@ -46,6 +46,12 @@ Recipe:
    by **both** backends with the same shear rule — see
    [option-menu-toggle.md](option-menu-toggle.md).
 
+6. Display/presentation operators follow the same recipe:
+   `ID_FULLSCREEN_OPERATOR` (0 = soft borderless, 1 = hardware videomode,
+   `src/runtime.cpp`) is read at its use site, its {0,1} domain is pinned
+   in `t_valstore.cpp`, and a platform that cannot honour it (WASM)
+   degrades to soft with a warning.
+
 When a stored constant feeds a savegame/recorder value, the wire format
 itself is unchanged (only the number differs), so no `ENGINE_VERSION`
 bump is needed — the data-structure rule in AGENTS.md is not triggered by

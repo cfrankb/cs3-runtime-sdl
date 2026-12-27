@@ -23,3 +23,4 @@ bool test_sdl_input_dispatch();
 bool test_sdl_paint();
 bool test_sdl_screenshot();
 bool test_sdl_dualcolor_font();
+bool test_sdl_fullscreen_operator();

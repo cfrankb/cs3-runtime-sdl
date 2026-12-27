@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-27 |
-| Git HEAD | effd5bb |
+| Git HEAD | 6586f90 |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -88,8 +88,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
 - [x] `src/recorder.h` `16513a70886eb992` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `952f3af95c2cc7d8` — covered by t_runtime, t_gamemixin (esc-back navigation); SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F)
-- [x] `src/runtime.h` `5eaeadaa382d6d28` — covered by t_runtime, t_gamemixin (esc-back UI state)
+- [x] `src/runtime.cpp` `28be11ea997ce687` — covered by t_runtime, t_gamemixin (esc-back navigation); SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F); fullscreen operator path by test_sdl_fullscreen_operator
+- [x] `src/runtime.h` `30e13e3dcec3b4cd` — covered by t_runtime, t_gamemixin (esc-back UI state)
 - [ ] `src/scopeguard.h` `e63e098021991a44`
 - [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
 - [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
@@ -114,8 +114,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.h` `0073af0fa470993b` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/uisheet_public.h` `d638e5ac0c5a7111`
-- [x] `src/valstore.cpp` `092a30551e13686d` — covered by t_valstore
-- [x] `src/valstore.h` `bf13ce607ad78cb3` — covered by t_valstore
+- [x] `src/valstore.cpp` `65d1abc45bd15e41` — covered by t_valstore
+- [x] `src/valstore.h` `fabf15bc7f730246` — covered by t_valstore
 
 ## src/shared/
 

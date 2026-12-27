@@ -429,6 +429,29 @@ void CRuntime::applyRezPresentation()
         getLogicalPresentationMode(currentRez.w, currentRez.h));
 }
 
+#ifndef __EMSCRIPTEN__
+// Pick the fullscreen videomode per the valstore operator before every
+// SDL_SetWindowFullscreen(..., true): hardware = closest mode to the
+// selected SCREEN resolution; soft (or any failure) = borderless NULL.
+void CRuntime::applyFullscreenVideomode()
+{
+    if (getValStore(ID_FULLSCREEN_OPERATOR) != 0)
+    {
+        const SDL_DisplayID display = SDL_GetDisplayForWindow(m_app.window);
+        const Rez &rez = m_resolutions[m_resolution];
+        SDL_DisplayMode closest{};
+        if (SDL_GetClosestFullscreenDisplayMode(display, rez.w, rez.h, 0.0f, false, &closest) &&
+            SDL_SetWindowFullscreenMode(m_app.window, &closest))
+        {
+            LOGI("fullscreen videomode: %dx%d @ %.1fHz", closest.w, closest.h, closest.refresh_rate);
+            return;
+        }
+        LOGW("hardware fullscreen unavailable (%s); soft fallback", SDL_GetError());
+    }
+    SDL_SetWindowFullscreenMode(m_app.window, NULL);
+}
+#endif
+
 void CRuntime::handleWindowResize()
 {
     if (!refreshOutputViewport())
@@ -464,9 +487,15 @@ void CRuntime::handleWindowResize()
  */
 SDL_RendererLogicalPresentation CRuntime::getLogicalPresentationMode(const int logicalW, const int logicalH)
 {
-    // Get current display mode to compare aspect ratios
+    // Compare against the mode actually in effect: hardware fullscreen
+    // (ID_FULLSCREEN_OPERATOR) can run a videomode that differs from
+    // desktop native. The window flags are the ground truth here --
+    // m_app.isFullscreen flips only at the END of toggleFullscreen(),
+    // after applyRezPresentation() already ran.
     const SDL_DisplayID display = SDL_GetDisplayForWindow(m_app.window);
-    const SDL_DisplayMode *displayMode = SDL_GetDesktopDisplayMode(display);
+    const bool isFull = (SDL_GetWindowFlags(m_app.window) & SDL_WINDOW_FULLSCREEN) != 0;
+    const SDL_DisplayMode *displayMode = isFull ? SDL_GetCurrentDisplayMode(display)
+                                                : SDL_GetDesktopDisplayMode(display);
     if (displayMode)
     {
         // Cross-multiply to compare aspects: logicalW/logicalH vs displayW/displayH
@@ -1943,6 +1972,11 @@ void CRuntime::initOptions()
         toggleFullscreen();
     }
 
+#ifdef __EMSCRIPTEN__
+    if (getValStore(ID_FULLSCREEN_OPERATOR) != 0 && !m_quiet)
+        LOGW("fullscreen_operator=hardware is not available on web; using soft");
+#endif
+
     if (!m_config["viewport"].empty() && !m_quiet)
     {
         // D27: static viewport removed; option kept as a graceful no-op.
@@ -2116,10 +2150,15 @@ void CRuntime::toggleFullscreen()
         SDL_GetWindowPosition(m_app.window, &m_app.windowedX, &m_app.windowedY);
         SDL_GetWindowSize(m_app.window, &m_app.windowedWidth, &m_app.windowedHeigth);
 
+        applyFullscreenVideomode();
         if (!SDL_SetWindowFullscreen(m_app.window, SDL_WINDOW_FULLSCREEN))
         {
             LOGE("Switching to fullscreen mode failed: %s", SDL_GetError());
         }
+        // Mode switches are asynchronous on some windowing systems: block
+        // until the new mode is in effect so refreshOutputViewport() and
+        // applyRezPresentation() below classify against the running mode.
+        SDL_SyncWindow(m_app.window);
     }
 
     // update renderer state AFTER the switch
@@ -2794,10 +2833,15 @@ void CRuntime::resize(int w, int h)
     // Restore fullscreen state if it was active
     if (wasFullscreen)
     {
+#ifndef __EMSCRIPTEN__
+        applyFullscreenVideomode();
+#endif
         if (!SDL_SetWindowFullscreen(m_app.window, SDL_WINDOW_FULLSCREEN))
         {
             LOGE("Failed to re-enter fullscreen after resize: %s", SDL_GetError());
         }
+        // See toggleFullscreen(): block until the mode switch took effect.
+        SDL_SyncWindow(m_app.window);
         // Re-apply logical presentation
         SDL_SetRenderLogicalPresentation(
             m_app.renderer,
