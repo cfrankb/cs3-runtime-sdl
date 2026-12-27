@@ -593,6 +593,24 @@ ctest 158/158 + ASAN/UBSAN clean). Shipped `bosses.ini` deliberately
 untouched (no boss named — Q2 content + Q3 v2 asset-pull deferred until a
 boss is named / the audition fails, per bosses-ini-key step 7).
 
+## 35. `new_boss_hp_bar_style.md`
+- blob `2f7cd1fa865e` @ HEAD `79c7f4e` (2026-12-27 snapshot, post-landing)
+IMPLEMENTED 2026-12-27 (commits `cee2501` + `79c7f4e`) — per-boss
+`hp_bar_style default|static` ini toggle. static = screen-fixed 192px
+bar top-center (+4px off the top-pin floor), `:: Name ::` template +
+2px name gap, first-sight latch (`visualStates_t::bossSeen`,
+display-only — no `ENGINE_VERSION` bump), one static bar at a time
+(collection-order ownership, mirrored backend loops; LOGW on a second
+static boss at `spawnMonsters`), BLACK +2/+2 name shadow in both
+styles, name-shadow → name → gauge draw order; unknown token → LOGW +
+default fallback. Shipped `bosses.ini` untouched (feature ships dark;
+no boss named). Build clean, clang-format clean, full ctest 159/159,
+compliance regenerated post-test.
+- Open: manual in-game eyeball (HW static bar, shadow/template/gap/
+  draw order — no headless HW pixel oracle) + spawnMonsters warning
+  smoke (a two-static-boss map fixture is not cheap).
+- **Action:** manual eyeball + smoke, then **archive candidate**.
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
@@ -662,3 +680,5 @@ boss is named / the audition fails, per bosses-ini-key step 7).
 - `level-transition-fx-plan.md` (#16) — after the manual HW smoke.
 - `feedback-cues-*` + `environmental-feedback-cues-plan.md` (#12/#14/#15) —
   as a cluster, after the shared §6 playtest lap.
+- `new_boss_hp_bar_style.md` (#35) — after the manual in-game eyeball +
+  spawnMonsters warning smoke.

@@ -39,3 +39,16 @@ name must match the data's, not the other way round.
 7. **Docs**: rebuild + `ctest --test-dir build`, then
    `python3 itools/gen_compliance.py` (never bump hashes before tests).
    Leave `data/bosses/bosses.ini` untouched unless a boss is named.
+
+## Landed example: `hp_bar_style` (2026-12-27)
+
+Keyword-enum key (`default` | `static`; plan
+`../plans/new_boss_hp_bar_style.md`): unknown token → LOGW + fall back
+to `default` (load continues — the walkbox/mirror garbage convention);
+a duplicated line last-wins silently. The proposed "duplicated style
+(boss)" parse error was re-ruled as a **runtime** rule instead: at most
+one static bar on screen — the first living static boss in collection
+order owns it, later ones fall back to the default gauge, and LOGW
+fires when a second static boss is *collected* (`spawnMonsters`).
+Ownership is computed per frame in the mirrored backend draw loops
+(`drawBossses`), never in the parser.

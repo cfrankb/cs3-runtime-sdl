@@ -27,11 +27,13 @@ errors:
 # implementation plan
 
 Status: **implemented 2026-12-27 incl. §3c rulings (first-sight gate,
-+4px lowering, +2/+2 name shadow) — build clean, full ctest green
-(159/159)**.
-Open: manual in-game eyeball of the HW static bar and name shadow (no
-headless HW pixel oracle) and the spawnMonsters collection warning
-(manual smoke; a two-static-boss map fixture is not cheap).
++4px lowering, +2/+2 name shadow, name-over-gauge draw order, static
+`:: Name ::` template, 2px static name gap) — build clean, full ctest
+green (159/159)**.
+Open: manual in-game eyeball of the HW static bar, name shadow/template/
+gap and draw order (no headless HW pixel oracle) and the spawnMonsters
+collection warning (manual smoke; a two-static-boss map fixture is not
+cheap).
 
 Reading of the request: `hp_bar_style` is a per-boss `bosses.ini` key (the
 syntax block is ini-line style); "toggle in boss" = the per-boss switch
@@ -94,7 +96,8 @@ tests → compliance). Enum-key precedents: `distance_marker` (corner|anchor),
   - **static**: `hRect` = screen-fixed — x centered in `sRect`
     (`sRect.x + (sRect.width - HP_BAR_STATIC_WIDTH)/2`), y the top-pin
     floor lowered 4px (`sRect.y + Y_STATUS + 2·FONT_SIZE + 4`, ruling
-    2026-12-27): name row +14..22, bar +22..30, clear of the score band.
+    2026-12-27): name row +12..20 (2px gap to the bar, §3c), bar
+    +22..30, clear of the score band.
     `hpVisible` drops the camera-cull terms ("always present": no
     sprite-visible/overlap gate — the bar stays up while the boss walks
     off-camera) but keeps the `show_details` master gate (ruling Q2) and
@@ -117,11 +120,11 @@ tests → compliance). Enum-key precedents: `distance_marker` (corner|anchor),
   (engine_hw.cpp:1644, engine_sw.cpp:1351) — unchanged.
 - Backends (engine_hw.cpp:1622, engine_sw.cpp:1319): gauge internals
   unchanged (black bg, fill colors, low-hp RED, phase ticks, flash
-  outline); only the **name placement** branches: static centers the
-  name on the screen center (same center as the bar) instead of the
-  bar's clamped x.
+  outline); only the **name placement** branches: static frames the
+  name `:: Boss Name ::` (§3c) and centers it on the screen center
+  (same center as the bar) instead of the bar's clamped x.
 
-## 3c. First-sight gate, name shadow (rulings 2026-12-27)
+## 3c. First-sight gate, name shadow, draw order, name template (rulings 2026-12-27)
 
 - **First-sight gate**: the static bar is **hidden until the boss sprite
   first comes into view**, then latches on and stays up while the boss
@@ -141,6 +144,25 @@ tests → compliance). Enum-key precedents: `distance_marker` (corner|anchor),
   glyphs — HW passes no `dualTop`, SW relies on drawFont's per-glyph
   clipping for the +2 offset; maintainer ruling 2026-12-27 chose +2/+2
   over a tighter +1/+1).
+- **Draw order, both styles (ruling 2026-12-27)**: per boss the passes
+  run **name shadow → name → gauge**. The gauge paints last so its
+  bg/fill/ticks/outline cover the shadow's +2/+2 overlap on the gauge
+  top rows (the old name-last order left BLACK shadow notches on the
+  outline). HW and SW mirrored — SW previously drew the name after the
+  gauge like HW did.
+- **Name template, static only (ruling 2026-12-27)**: the static style
+  frames the drawn name `:: Boss Name ::` — draw-site
+  `snprintf(nameBuf, ":: %s ::", boss.name())` into a 32-byte stack
+  buffer (MAX_NAME_LENGTH 16 + 6 template chars + NUL); the default
+  style keeps the bare name. Width, centering and the window clamp all
+  key off the templated string, so the framed name centers on the bar
+  exactly like the bare name did.
+- **Static name gap (ruling 2026-12-27)**: the static style lifts the
+  name 2px off the gauge (`nameY = y - FONT_SIZE - 2`, both backends;
+  name rows +12..19, shadow +14..21, bar top +22); the default style
+  keeps the name flush. Side effect: the +2/+2 shadow no longer touches
+  the gauge in static style; the name-over-gauge draw order stays
+  uniform across both styles anyway.
 
 ## 3b. One static bar at a time (ruling Q1)
 
@@ -191,8 +213,9 @@ the first. raise warning when bosses are collected."
   takeover (owner killed → next living static boss carries the fixed
   bar, its default gauge gone) and the §3c first-sight gate (hidden
   off-camera before sight → latches on the first on-camera frame → stays
-  up off-camera again). The name drop shadow has no pixel oracle:
-  manual in-game eyeball, both backends.
+  up off-camera again). The name shadow, `:: Name ::` template, static
+  name gap and draw-order refinements have no pixel oracle (glyph-level,
+  not geometry): manual in-game eyeball, both backends.
 - spawnMonsters collection warning: manual smoke only (see status).
 - No new test binary: `tests/CMakeLists.txt` untouched.
 

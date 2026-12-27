@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-27 |
-| Git HEAD | fef5af4 |
+| Git HEAD | cee2501 |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -38,9 +38,9 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `88022669e16461f6` — covered by t_engine
 - [x] `src/engine.h` `81ea21d1cb95680c` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `4f07c61662487928` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.cpp` `cb43f1f3ead5cab8` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `2255d3a958769b29`
-- [x] `src/engine_sw.cpp` `994fb7eb8b557c53` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `d86c1ca0f476c8e4` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `d526f6ffb9c12156` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`

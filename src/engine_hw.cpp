@@ -1653,9 +1653,41 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
         {
             const float x = draw.hRect.x - draw.sRect.x;
             const float y = draw.hRect.y - draw.sRect.y;
-            SDL_FRect rect{x * SCALEF, y * SCALEF, draw.hRect.width * SCALEF, draw.hRect.height * SCALEF};
             if (hpRatio <= 0.0f) // boss data with maxHp()==0: skip gauge (hp()/hpRatio would be inf)
                 continue;
+            // draw Boss Name: glyph scale matches the score line; the
+            // static style frames the name ":: Boss Name ::" (ruling
+            // 2026-12-27) and centers it on the bar (same screen center,
+            // plan new_boss_hp_bar_style §3), the default keeps the bare
+            // name at the bar's clamped x so the (now 2x-wide) name never
+            // runs past the window edge. Name first (shadow pass under the
+            // main pass), gauge over it: the bar paints over the shadow's
+            // +2/+2 overlap on its top row (ruling 2026-12-27)
+            char nameBuf[32]; // MAX_NAME_LENGTH 16 + ":: "/" ::" + NUL
+            const char *nameStr = boss.name();
+            if (staticBar)
+            {
+                snprintf(nameBuf, sizeof(nameBuf), ":: %s ::", boss.name());
+                nameStr = nameBuf;
+            }
+            const float nameW = static_cast<float>(std::strlen(nameStr)) * static_cast<float>(FONT_SIZE);
+            const float nxC = staticBar ? x + (static_cast<float>(draw.hRect.width) - nameW) / 2.0f
+                                        : x;
+            const float nx = std::clamp(nxC, 0.0f, std::max(0.0f, static_cast<float>(draw.sRect.width) - nameW));
+            // static style: 2px breathing room between name and gauge
+            // (ruling 2026-12-27); default keeps the name flush on the bar
+            const float nameY = y - static_cast<float>(FONT_SIZE) - (staticBar ? 2.0f : 0.0f);
+            // BLACK drop-shadow pass at +2/+2 (title-scroller precedent,
+            // dualcolor-title-font brief); stays single-color under dual
+            // glyphs
+            m_font.drawText(m_renderer, nameStr, SColor::toSColor(BLACK),
+                            nullptr, (nx + 2.0f) * SCALE, (nameY + 2.0f) * SCALE, SCALE, SCALE, false, nullptr);
+            m_font.drawText(m_renderer, nameStr, SColor::toSColor(boss.data()->color_name),
+                            nullptr, nx * SCALE, nameY * SCALE, SCALE, SCALE, false,
+                            fontDualTop(boss.data()->color_name));
+
+            // gauge over the name: bg, fill, phase ticks, outline
+            SDL_FRect rect{x * SCALEF, y * SCALEF, draw.hRect.width * SCALEF, draw.hRect.height * SCALEF};
             SDL_FRect rectH{x * SCALEF, y * SCALEF, static_cast<int>(boss.hp() / hpRatio) * SCALEF, draw.hRect.height * SCALEF};
             // low-hp shift: the same 25% rule as the player low-health pulse
             const Color barColor = boss.hp() * 4 <= boss.maxHp() ? RED : boss.data()->color_hp;
@@ -1674,25 +1706,6 @@ void EngineHW::drawBossses(const int mx, const int my, const int sx, const int s
             const uint8_t phaseFx =
                 bi < static_cast<size_t>(BOSS_FX_MAX) ? m_visualStates.bossPhaseFx[bi] : 0;
             drawRect(m_renderer, rect, SColor::toSColor((phaseFx & 1) ? YELLOW : WHITE), false);
-
-            // draw Boss Name: glyph scale matches the score line; the
-            // static style centers the name on the bar (same screen center,
-            // plan new_boss_hp_bar_style §3), the default rides the bar's
-            // clamped x so the (now 2x-wide) name never runs past the
-            // window edge
-            const float nameW = static_cast<float>(std::strlen(boss.name())) * static_cast<float>(FONT_SIZE);
-            const float nxC = staticBar ? x + (static_cast<float>(draw.hRect.width) - nameW) / 2.0f
-                                        : x;
-            const float nx = std::clamp(nxC, 0.0f, std::max(0.0f, static_cast<float>(draw.sRect.width) - nameW));
-            // BLACK drop-shadow pass at +2/+2 (title-scroller precedent,
-            // dualcolor-title-font brief); stays single-color under dual
-            // glyphs
-            m_font.drawText(m_renderer, boss.name(), SColor::toSColor(BLACK),
-                            nullptr, (nx + 2.0f) * SCALE,
-                            (y - static_cast<float>(FONT_SIZE) + 2.0f) * SCALE, SCALE, SCALE, false, nullptr);
-            m_font.drawText(m_renderer, boss.name(), SColor::toSColor(boss.data()->color_name),
-                            nullptr, nx * SCALE, (y - static_cast<float>(FONT_SIZE)) * SCALE, SCALE, SCALE, false,
-                            fontDualTop(boss.data()->color_name));
         }
     }
 }

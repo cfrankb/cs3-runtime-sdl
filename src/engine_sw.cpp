@@ -1353,6 +1353,36 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
         {
             const int x = draw.hRect.x - draw.sRect.x;
             const int y = draw.hRect.y - draw.sRect.y;
+            // draw Boss Name: 8x8 like the score line; the static style
+            // frames the name ":: Boss Name ::" (ruling 2026-12-27) and
+            // centers it on the bar (same screen center, plan
+            // new_boss_hp_bar_style §3), the default keeps the bare name at
+            // the bar's clamped x so the name never runs past the frame
+            // edge (CFrame::at throws beyond it). Name first (shadow pass
+            // under the main pass), gauge over it: the bar paints over the
+            // shadow's +2/+2 overlap on its top row (ruling 2026-12-27, hw
+            // mirror)
+            char nameBuf[32]; // MAX_NAME_LENGTH 16 + ":: "/" ::" + NUL
+            const char *nameStr = boss.name();
+            if (staticBar)
+            {
+                snprintf(nameBuf, sizeof(nameBuf), ":: %s ::", boss.name());
+                nameStr = nameBuf;
+            }
+            const int nameW = static_cast<int>(std::strlen(nameStr)) * static_cast<int>(FONT_SIZE);
+            const int nxC = staticBar ? x + (draw.hRect.width - nameW) / 2 : x;
+            const int nx = std::clamp(nxC, 0, std::max(0, static_cast<int>(draw.sRect.width) - nameW));
+            // static style: 2px breathing room between name and gauge
+            // (ruling 2026-12-27, hw mirror); default keeps the name flush
+            // on the bar
+            const int nameY = y - FONT_SIZE - (staticBar ? 2 : 0);
+            // BLACK drop-shadow pass at +2/+2 (title-scroller precedent,
+            // dualcolor-title-font brief); drawFont clips per glyph, so the
+            // +2 offset stays edge-safe
+            drawFont(bitmap, nx + 2, nameY + 2, nameStr, BLACK, CLEAR);
+            drawFont(bitmap, nx, nameY, nameStr, boss.data()->color_name, CLEAR);
+
+            // gauge over the name: bg, fill, phase ticks, outline
             const rect_t rectFullHp{
                 .x = std::max(0, x),
                 .y = std::max(0, y),
@@ -1388,21 +1418,6 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
             const uint8_t phaseFx =
                 bi < static_cast<size_t>(BOSS_FX_MAX) ? m_visualStates.bossPhaseFx[bi] : 0;
             drawRect(bitmap, rectFullHp, (phaseFx & 1) ? YELLOW : WHITE, false);
-
-            // draw Boss Name: 8x8 like the score line; the static style
-            // centers the name on the bar (same screen center, plan
-            // new_boss_hp_bar_style §3), the default rides the bar's clamped
-            // x so the name never runs past the frame edge (CFrame::at
-            // throws beyond it)
-            const int nameW = static_cast<int>(std::strlen(boss.name())) * static_cast<int>(FONT_SIZE);
-            const int nxC = staticBar ? x + (draw.hRect.width - nameW) / 2 : x;
-            const int nx = std::clamp(nxC, 0, std::max(0, static_cast<int>(draw.sRect.width) - nameW));
-            // BLACK drop-shadow pass at +2/+2 (title-scroller precedent,
-            // dualcolor-title-font brief); drawFont clips per glyph, so the
-            // +2 offset stays edge-safe
-            drawFont(bitmap, nx + 2, y - FONT_SIZE + 2, boss.name(), BLACK, CLEAR);
-            drawFont(bitmap, nx, y - FONT_SIZE, boss.name(),
-                     boss.data()->color_name, CLEAR);
         }
     }
 }
