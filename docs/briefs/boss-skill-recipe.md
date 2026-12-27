@@ -6,7 +6,7 @@ end to end. Authoritative spec: `docs/spec/gamespec/boss-skills.md`
 
 A skill is one row in the hand-authored registry `g_skillDefs`
 (`src/bossdata.cpp`); a boss then declares it with `skill NAME rate=N` ini
-lines. Three kinds:
+lines. Seven kinds:
 
 | kind | when to pick |
 |------|--------------|
@@ -16,6 +16,7 @@ lines. Three kinds:
 | `SKILL_FX_MULTI` | the `SKILL_FX` cast scattered over N rng-offset tiles around the player (§6) |
 | `SKILL_FIREWALL` | a cardinal line of staggered strikes from boss toward player (§6) |
 | `SKILL_TELEPORT` | moves the boss itself (tell sentinel + jump), no tile strike (§6) |
+| `SKILL_CHARGE` | boss charges the player down a locked row/column: tell + roar, then a stepped run landing one contact hit (§6) |
 
 The registry is static loaded data, **not** serialized state: no
 `ENGINE_VERSION` bump needed (AGENTS.md rule applies to `CActor`/`CMap`/
@@ -180,12 +181,13 @@ data addition (new row + JSON + ini lines) needs no new test. Add/extend one
 only if you change loader or combat logic. Then run the game and watch: hint
 tile appears, sound fires, fx lands, damage only during the authored frames.
 
-## 6. Pattern kinds: multi-tile / line / self-move (boss-phases M3–M5)
+## 6. Pattern kinds: multi-tile / line / self-move / charge (boss-phases M3–M5, boss_skill_beserk)
 
-All three reuse the same `scheduleFx(effectId, tileX, tileY, ticks, color,
-glowCaster)` pending machinery — a pattern skill is just *several* pending
-entries with staggered leads; the cast-loop switch in `manageBosses` is the
-only per-kind code (`src/game_ai.cpp`, literals in `GamePrivate`):
+The three strike patterns reuse the same `scheduleFx(effectId, tileX, tileY,
+ticks, color, glowCaster)` pending machinery — a pattern skill is just
+*several* pending entries with staggered leads; the cast-loop switch in
+`manageBosses` is the only per-kind code (`src/game_ai.cpp`, literals in
+`GamePrivate`):
 
 - **Scatter** (`SKILL_FX_MULTI`, `METEOR_SHOWER` / `ICE_STORM`): one
   `scheduleFx` per rng-offset tile around the player, lead += `c *
@@ -217,6 +219,26 @@ only per-kind code (`src/game_ai.cpp`, literals in `GamePrivate`):
   gate, the boss walks a step **past its landing tile inside the same
   `manageBosses` call** and position asserts miss (pick a speed whose
   gate misses the jump tick).
+- **Charge** (`SKILL_CHARGE`, token `beserk`, plan boss_skill_beserk): the
+  one kind that does **not** ride the pending-strike machinery. The cast
+  tick only arms: a YELLOW boss tell (`scheduleTell`) + the `attack_sound`
+  roar, with a **runtime-only** record (`BossChargeRec` in CGame — not a
+  save section; a mid-charge load self-heals Charge -> Chase on the next
+  tick). Eligibility (record free, `cooldown=` elapsed, player on the
+  boss's row/column) gates the rng roll itself, so an ineligible slot
+  never shifts the other slots' rolls. At the tell's due tick the boss
+  commits: direction locks to `facingTo(player)` (no homing), state ->
+  `Charge` (animated by the optional `run` seq line, `moving` fallback),
+  `FX_DUST_PUFF` at launch. A per-tick stepper — placed **ahead of the
+  walk-cadence gate** so a committed charge ignores the boss's walk
+  rhythm — strides the locked line at `speed=` ticks/step: one
+  `addHealth(-damage)` contact within `distance_attack` ends the run
+  (also against an i-framed player — never pin), an obstacle or the
+  24-step cap stops it back to Chase. A tell drops on any state away from
+  Chase; leaving Charge mid-run clears only the run record. Slot payload:
+  `speed=`/`damage=`/`cooldown=` keys on the `beserk` line (warn + ignored
+  on other kinds); registry row carries `damage` but no fx payload — the
+  charge is its own damage channel.
 
 Casters in tests need `setSpeed(1)` (the `ticks % speed` gate skips the
 whole cast loop) and a target within `distance_pursuit`.
@@ -228,4 +250,7 @@ whole cast loop) and a target within `distance_pursuit`.
 - [ ] `<assets>/fx/<NAME>.json` authored (or `default_box = true`)
 - [ ] `telegraphTtl` / `telegraphFx` / `attack_sound` / `freeze_on_hit` set
 - [ ] `skill NAME rate=N` line(s) in `bosses.ini`
+- [ ] `SKILL_CHARGE` only: `speed=`/`damage=`/`cooldown=` on the slot line
+  + optional `run` seq (no fx json / telegraph rows — the charge is its
+  own damage channel, §6)
 - [ ] build + ctest green

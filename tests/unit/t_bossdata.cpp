@@ -723,6 +723,126 @@ bool test_bossdata_skill_ini()
     return ok;
 }
 
+// boss_skill_beserk §2/§4 ini surface: the optional `run` sequence line
+// (plain + @ref forms, absent -> zero length), the three charge payload
+// keys on a `beserk` skill line (rate/speed/damage/cooldown/phase), their
+// defaults when absent, the warn+ignore on non-CHARGE lines, and the
+// case-sensitive token pin (Q1 ruling: lowercase `beserk` only).
+bool test_bossdata_charge_ini()
+{
+    namespace fs = std::filesystem;
+    const std::string dir = "tests/out/bd_charge_ini";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    {
+        std::ofstream out(dir + "/bosses.ini");
+        out << "[Charge]\ntype 1\nhp 5\nmoving 2\nrun 4\n"
+            << "phase switch at 75%, 50%\n" // 3 phases: phase=2,3 stays in range
+            << "skill beserk rate=99 speed=2 damage=7 cooldown=333 phase=2,3\n"
+            << "[Dflt]\ntype 2\nhp 5\nmoving 2\nrun @moving\n"
+            << "skill beserk rate=5\n"
+            << "[Other]\ntype 3\nhp 5\nmoving 2\n"
+            << "skill BULLET rate=10 tile=TILES_FIREBALL speed=2 damage=3 cooldown=7\n"
+            << "[Case]\ntype 4\nhp 5\nmoving 2\n"
+            << "skill BESERK rate=5\n"; // unknown token: skipped (case-sensitive)
+    }
+
+    freeBossData();
+    if (loadBossData(dir, dir) != 0)
+    {
+        LOGE("charge-ini: fixture load failed");
+        return false;
+    }
+
+    auto idxOf = [](const char *name) -> int {
+        for (size_t i = 0; i < g_skillDefs.size(); ++i)
+            if (g_skillDefs[i].name && std::strcmp(g_skillDefs[i].name, name) == 0)
+                return static_cast<int>(i);
+        return -1;
+    };
+
+    bool ok = true;
+    // registry row: the charge is its own damage channel (direct addHealth),
+    // so the row carries no fx payload (plan §1)
+    const int idxCharge = idxOf("beserk");
+    if (idxCharge < 0)
+    {
+        LOGE("charge-ini: registry row 'beserk' missing");
+        ok = false;
+    }
+    else if (g_skillDefs[static_cast<size_t>(idxCharge)].kind != SKILL_CHARGE ||
+             g_skillDefs[static_cast<size_t>(idxCharge)].damage != 10 ||
+             g_skillDefs[static_cast<size_t>(idxCharge)].effectId != -1)
+    {
+        const bossSkillDef_t &row = g_skillDefs[static_cast<size_t>(idxCharge)];
+        LOGE("charge-ini: row kind %d damage %d effectId %d; want CHARGE/10/-1",
+             static_cast<int>(row.kind), row.damage, row.effectId);
+        ok = false;
+    }
+
+    // [Charge]: `run 4` after `moving 2` lands base 2 / length 4; the
+    // skill line's payload keys round-trip into the slot
+    const bossData_t *c = getBossData(1);
+    if (!c || c->run.base != 2 || c->run.lenght != 4)
+    {
+        LOGE("charge-ini: [Charge] run (%d,%d) want (2,4)", c ? c->run.base : -1,
+             c ? c->run.lenght : -1);
+        ok = false;
+    }
+    if (!c || c->skillCount != 1 || idxCharge < 0 ||
+        c->skills[0].skill != static_cast<uint8_t>(idxCharge) ||
+        c->skills[0].rate != 99 || c->skills[0].chargeSpeed != 2 ||
+        c->skills[0].damageOvr != 7 || c->skills[0].cooldown != 333 ||
+        c->skills[0].phaseMask != 0x6u)
+    {
+        LOGE("charge-ini: [Charge] slot payload wrong (count %d)", c ? c->skillCount : -1);
+        ok = false;
+    }
+
+    // [Dflt]: `run @moving` mirrors the moving seq; absent keys keep the
+    // slot defaults (speed 1 / damageOvr -1 = row sentinel / cooldown 0)
+    const bossData_t *f = getBossData(2);
+    if (!f || f->run.base != f->moving.base || f->run.lenght != f->moving.lenght ||
+        f->moving.lenght != 2)
+    {
+        LOGE("charge-ini: [Dflt] run @moving did not mirror moving");
+        ok = false;
+    }
+    if (!f || f->skillCount != 1 || f->skills[0].chargeSpeed != 1 ||
+        f->skills[0].damageOvr != -1 || f->skills[0].cooldown != 0)
+    {
+        LOGE("charge-ini: [Dflt] charge key defaults wrong (speed %d ovr %d cd %d)",
+             f ? f->skills[0].chargeSpeed : -1, f ? f->skills[0].damageOvr : -99,
+             f ? f->skills[0].cooldown : 9999);
+        ok = false;
+    }
+
+    // [Other]: charge keys on a BULLET line warn + are ignored (slot keeps
+    // the defaults); no `run` line -> zero-length run
+    const bossData_t *o = getBossData(3);
+    if (!o || o->run.lenght != 0 || o->skillCount != 1 ||
+        o->skills[0].chargeSpeed != 1 || o->skills[0].damageOvr != -1 ||
+        o->skills[0].cooldown != 0)
+    {
+        LOGE("charge-ini: [Other] charge keys leaked into a BULLET slot");
+        ok = false;
+    }
+
+    // [Case]: resolveSkill is case-sensitive -- `BESERK` is an unknown
+    // token (LOGE + skipped), only the lowercase Q1 ruling resolves
+    const bossData_t *k = getBossData(4);
+    if (!k || k->skillCount != 0)
+    {
+        LOGE("charge-ini: [Case] BESERK must not resolve (count %d)",
+             k ? k->skillCount : -1);
+        ok = false;
+    }
+
+    freeBossData();
+    fs::remove_all(dir);
+    return ok;
+}
+
 // real data/fx authoring (plan fx-boss-skills §11 step 6): loader fills the
 // two SKILL_FX registry rows with one tile-accurate box per hit frame.
 // Skip-guarded: CI has no private data tree.

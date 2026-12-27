@@ -186,7 +186,11 @@ enum SkillKind : uint8_t
     SKILL_TELEPORT,
     // boss-phases plan M5: like SKILL_FX but the target is a line of
     // staggered tile strikes running from the boss toward the player
-    SKILL_FIREWALL
+    SKILL_FIREWALL,
+    // boss_skill_beserk plan §1: the boss itself charges along a locked
+    // cardinal line at the player; damage rides the direct addHealth
+    // channel (game_ai stepper), not fx hitboxes — no effectId payload
+    SKILL_CHARGE
 };
 
 struct bossSkillDef_t
@@ -251,6 +255,12 @@ struct bossSkill_t
     // ini `phase=2,3` fills it, absent key = all phases (all bits set).
     // Static-loaded ini data, never serialized -> no ENGINE_VERSION bump.
     uint32_t phaseMask = 0xFFFFFFFFu;
+    // boss_skill_beserk plan §4: charge payload of a SKILL_CHARGE slot
+    // (ini `speed=`/`damage=`/`cooldown=`); the keys on other kinds warn +
+    // are ignored. Static-loaded ini data, never serialized.
+    uint8_t chargeSpeed = 1; // speed=: ticks per half-tile step (0 clamps to 1)
+    int16_t damageOvr = -1;  // damage=: overrides the registry row; -1 = row
+    uint16_t cooldown = 0;   // cooldown=: ticks between activations (fire edge)
 };
 
 struct bossData_t
@@ -292,6 +302,10 @@ struct bossData_t
     boss_seq_t hurt;      // animation seq: hurt
     boss_seq_t death;     // animation seq: death
     boss_seq_t idle;      // animation seq: idle
+    // boss_skill_beserk plan §2: animation seq: run (the charge cadence);
+    // optional — zero length falls back to `moving` in getCurrentSeq().
+    // Static ini data, never serialized.
+    boss_seq_t run;
     hitbox_t hitbox;      // primary hitbox
     // walkbox option (plan docs/plans/arachine-hurtbox-walkbox-plan.md §4);
     // static-loaded ini data, never serialized -> no ENGINE_VERSION bump

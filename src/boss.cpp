@@ -397,6 +397,13 @@ const boss_seq_t *CBoss::getCurrentSeq() const
     case BossState::Corpse:
         return &m_bossData->death; // parked on the last death frame
 
+    case BossState::Charge:
+        // boss_skill_beserk plan §2: the `run` seq when the boss has the
+        // art, else `moving` at the charge cadence (same frames, faster —
+        // still reads as running). The fallback also defuses the setState
+        // zero-length -> Hidden trap for bosses without a `run` line.
+        return m_bossData->run.lenght > 0 ? &m_bossData->run : &m_bossData->moving;
+
     default:
         return nullptr;
     }

@@ -56,7 +56,10 @@ namespace GamePrivate
         FIREWALL_TILES = 7, // plan M5: fire-column line length (tiles)
         // bomb slide (ruling 2026-12-21): ticks per committed tile while a
         // thrown bomb is in flight (transitN + bombFlight share the pace)
-        BOMB_FLIGHT_TICKS_PER_TILE = 3
+        BOMB_FLIGHT_TICKS_PER_TILE = 3,
+        // boss_skill_beserk plan §5: charge step cap (~12 tiles at speed 1;
+        // playtest tuning knob)
+        CHARGE_MAX_STEPS = 24
         // RESPAWN_DELAY / MONSTER_TELL_LEAD / ICE_CUBE_DAMAGE live in the valstore now
     };
 }
@@ -452,6 +455,19 @@ void CGame::handleBossHitboxContact(CBoss &boss, const uint32_t ticks)
     });
 }
 
+// boss_skill_beserk plan §5.1: "direct line of attack" = the player shares
+// the boss's tile row or column (cardinal alignment). The fire direction is
+// then locked (facingTo), so the line stays dodgeable by stepping off it.
+// Tile-snapped boss phase (tileAlignedPos, drift-invariant like facingTo)
+// is half-tile; the player pos is full-tile (same split as distance()).
+static bool chargeAligned(const CBoss &boss, const CActor &player)
+{
+    const Pos bp = boss.tileAlignedPos();
+    const Pos pp = player.pos();
+    return (bp.x / CBoss::BOSS_GRANULAR_FACTOR) == pp.x ||
+           (bp.y / CBoss::BOSS_GRANULAR_FACTOR) == pp.y;
+}
+
 void CGame::manageBosses(const uint32_t ticks)
 {
     auto &rng = getRandom();
@@ -510,10 +526,16 @@ void CGame::manageBosses(const uint32_t ticks)
         if (speed_anime == 0 || (ticks % speed_anime) == 0)
             boss.animate();
 
-        // ignore dead bosses (Corpse: parked, animate() no-ops on it)
+        // ignore dead bosses (Corpse: parked, animate() no-ops on it);
+        // boss_skill_beserk §5.2: a boss dying mid-charge leaves no stale
+        // running record behind (the stepper below never sees Death)
         if (boss.state() == CBoss::BossState::Death ||
             boss.state() == CBoss::BossState::Corpse)
+        {
+            chargeRecFor(bi).due = 0;
+            chargeRecFor(bi).phase = 0;
             continue;
+        }
 
         // SPECIAL1 lunge telegraph plan S2: a pending tell belongs to the
         // Chase context; drop it whenever the boss is anywhere else (Hurt
@@ -522,6 +544,87 @@ void CGame::manageBosses(const uint32_t ticks)
         uint32_t &due = lungeDue(bi);
         if (due != 0 && boss.state() != CBoss::BossState::Chase)
             due = 0;
+
+        // boss_skill_beserk plan §5: charge stepper — runs EVERY tick,
+        // ahead of the hitbox contact and the walk-cadence gate below, so
+        // a committed charge is never gated by the boss's walk rhythm.
+        {
+            BossChargeRec &rec = chargeRecFor(bi);
+            // self-heal: m_state is serialized but the record is not — a
+            // mid-charge save restores Charge with an empty record
+            if (boss.state() == CBoss::BossState::Charge && rec.phase != 1)
+                boss.setState(CBoss::BossState::Chase);
+            if (rec.due != 0)
+            {
+                if (boss.state() != CBoss::BossState::Chase)
+                    rec.due = 0; // stale drop (lunge invariant S2)
+                else if (ticks >= rec.due)
+                {
+                    // fire edge (§5.2): lock the line, resolve the slot
+                    // payload, commit to Charge. Cooldown starts at fire.
+                    const bossData_t *cbd = boss.data();
+                    const bossSkill_t *cslot = nullptr;
+                    for (uint8_t i = 0; i < cbd->skillCount; ++i)
+                        if (g_skillDefs[cbd->skills[i].skill].kind == SKILL_CHARGE)
+                            cslot = &cbd->skills[i];
+                    if (cslot == nullptr)
+                        rec.due = 0; // no charge slot: cannot fire
+                    else
+                    {
+                        rec.due = 0;
+                        rec.dir = static_cast<uint8_t>(boss.facingTo(player.pos()));
+                        rec.speed = cslot->chargeSpeed == 0 ? 1 : cslot->chargeSpeed;
+                        rec.steps = 0;
+                        rec.dmg = cslot->damageOvr >= 0
+                                      ? cslot->damageOvr
+                                      : g_skillDefs[cslot->skill].damage;
+                        rec.cdUntil = ticks + cslot->cooldown;
+                        rec.phase = 1;
+                        boss.setState(CBoss::BossState::Charge); // run seq, else moving
+                        const Pos bw = boss.worldPos();          // Full-tile position
+                        spawnFx(FX_DUST_PUFF, bw.x, bw.y);       // launch puff (§6)
+                        continue;
+                    }
+                }
+            }
+            if (rec.phase == 1)
+            {
+                if (boss.state() != CBoss::BossState::Charge)
+                    rec.phase = 0; // interrupted (Hurt/Death/Patrol): the
+                                   // state machine owns the boss now; the
+                                   // cooldown keeps running (§5.3)
+                else
+                {
+                    // contact: the lunge's radius knob, damage through the
+                    // shared addHealth i-frame gate (§5.5). The charge ends
+                    // on overlap even while the player is invulnerable —
+                    // ending only on a landed hit would let the boss pin an
+                    // i-framed player and cash in when the window expires.
+                    if (boss.distance(player) <= boss.data()->distance_attack)
+                    {
+                        addHealth(-rec.dmg);
+                        rec.phase = 0;
+                        boss.setState(CBoss::BossState::Chase);
+                        continue;
+                    }
+                    if ((ticks % rec.speed) != 0)
+                        continue; // not a step tick
+                    if (!boss.canMove(static_cast<JoyAim>(rec.dir)))
+                    {
+                        rec.phase = 0; // obstacle stop (§5.3)
+                        boss.setState(CBoss::BossState::Chase);
+                        continue;
+                    }
+                    boss.move(static_cast<JoyAim>(rec.dir));
+                    if (++rec.steps >= CHARGE_MAX_STEPS)
+                    {
+                        rec.phase = 0; // step cap reached
+                        boss.setState(CBoss::BossState::Chase);
+                    }
+                    continue; // committed: skip contact/cast/lunge this tick
+                }
+            }
+        }
 
         // hitbox attack (a SPECIAL1 slot rate-gates the contact hits, §7)
         handleBossHitboxContact(boss, ticks);
@@ -554,6 +657,18 @@ void CGame::manageBosses(const uint32_t ticks)
             for (uint8_t i = 0; i < bd->skillCount; ++i)
             {
                 const bossSkill_t &slot = bd->skills[i];
+                // boss_skill_beserk §5.1: charge eligibility gates the rng
+                // roll itself — an ineligible slot consumes no rng (the
+                // lunge slotArmed invariant), so a pending tell, a running
+                // charge, an active cooldown or an off-line player never
+                // shift the other slots' rolls
+                if (g_skillDefs[slot.skill].kind == SKILL_CHARGE)
+                {
+                    const BossChargeRec &rec = chargeRecFor(bi);
+                    if (rec.due != 0 || rec.phase != 0 || ticks < rec.cdUntil ||
+                        !chargeAligned(boss, player))
+                        continue;
+                }
                 if (slot.rate == 0 || rng.range(0, slot.rate) != 0)
                     continue; // rate 0 = declared, never cast
                 // boss-phases plan M2: the slot's phase mask must cover the
@@ -654,6 +769,23 @@ void CGame::manageBosses(const uint32_t ticks)
                             spawnFx(sk.telegraphFx, t.x, t.y);
                     }
                     playSound(bd->attack_sound);
+                    break;
+                }
+                case SKILL_CHARGE: {
+                    // boss_skill_beserk §5.1: arm edge — the yellow boss
+                    // flash tell + the attack roar are the cue (escalation
+                    // step 1); the charge itself fires from the stepper
+                    // when the tell expires (§5.2), and the tell lead is
+                    // the player's reaction window (step 2). Eligibility
+                    // (free record, cooldown, alignment) gated the roll
+                    // above; the phase mask is the check before the switch.
+                    BossChargeRec &rec = chargeRecFor(bi);
+                    const int tellLead = static_cast<int>(getValStore(ID_MONSTER_TELL_LEAD));
+                    const Pos bw = boss.worldPos(); // Full-tile position
+                    scheduleTell(bw.x, bw.y, tellLead, TELEGRAPH_YELLOW,
+                                 static_cast<int>(bi));
+                    rec.due = ticks + static_cast<uint32_t>(tellLead);
+                    playSound(bd->attack_sound); // the roar IS the cue (§6)
                     break;
                 }
                 }

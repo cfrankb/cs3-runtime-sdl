@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-26 |
-| Git HEAD | 140f19d |
+| Git HEAD | bacb208 |
 | Files tracked | 124 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 124 |
@@ -24,10 +24,10 @@ See [README](README.md) for the verification procedure.
 - [x] `src/assetman.cpp` `a60420c955498fe9` — covered by t_assetman
 - [x] `src/assetman.h` `7d4bc0e19fe999a5` — covered by t_assetman
 - [ ] `src/attr.h` `62080950112d0a69`
-- [x] `src/boss.cpp` `5c3de6896e454d61` — covered by t_boss
-- [x] `src/boss.h` `6906c2664d135b9d` — covered by t_boss
-- [x] `src/bossdata.cpp` `65e7fe4871012599` — covered by t_bossdata
-- [x] `src/bossdata.h` `6f4b3762d48c6284` — covered by t_bossdata
+- [x] `src/boss.cpp` `e7f0184150fcd413` — covered by t_boss
+- [x] `src/boss.h` `403bce2d7a5148d8` — covered by t_boss
+- [x] `src/bossdata.cpp` `accb0a9ce34d21d1` — covered by t_bossdata
+- [x] `src/bossdata.h` `e5d4d5c1fe2cfc62` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
 - [x] `src/color.h` `7c73f3a60b02d4cd` — covered by t_sdl_smoke (test_sdl_dualcolor_font pixel oracle: dualColorTop + DUAL_COLOR_CUT)
@@ -45,9 +45,9 @@ See [README](README.md) for the verification procedure.
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `60759bf42c1603e9` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `76af2aa26e9cdb14` — covered by t_runtime, t_game, t_fx
-- [x] `src/game_ai.cpp` `b9f154769f814aa2` — covered by t_game_ai
+- [x] `src/game.cpp` `5ae9ab44aff5d8d0` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.h` `0104dc5ef2ad18a3` — covered by t_runtime, t_game, t_fx
+- [x] `src/game_ai.cpp` `e772f750c3d827b4` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `16f877c796526f90` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop terminal/victory branch by test_gamemixin_you_win; MODE_PLAY gameplay/manageGamePlay deferred, headless-unsafe)

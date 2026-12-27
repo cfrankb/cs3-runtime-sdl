@@ -745,6 +745,7 @@ namespace
             d.hurt = seqFrom("hurt");
             d.death = seqFrom("death");
             d.idle = seqFrom("idle");
+            d.run = seqFrom("run"); // boss_skill_beserk §2: optional, 0 = fallback
             if (fields.count("hitbox"))
             {
                 // "x, y, w, h , 0" (parse.py appends ", 0" for the type slot)
@@ -880,6 +881,11 @@ namespace
                 bulletSpec_t spec;
                 bool hasTile = false;
                 uint32_t phaseMask = 0xFFFFFFFFu; // absent phase= = all phases
+                // boss_skill_beserk §4: charge payload locals (CHARGE slots
+                // only; other kinds warn + ignore the keys)
+                uint8_t chargeSpeed = 1;
+                int16_t damageOvr = -1;
+                uint16_t cooldown = 0;
                 std::string kv;
                 while (is >> kv)
                 {
@@ -929,6 +935,32 @@ namespace
                         const std::string ttl = kv.substr(4);
                         spec.ttl = (ttl == "NoTTL") ? BossData::NoTTL : toInt(ttl, "skill ttl");
                     }
+                    else if (kv.rfind("speed=", 0) == 0 || kv.rfind("damage=", 0) == 0 ||
+                             kv.rfind("cooldown=", 0) == 0)
+                    {
+                        // boss_skill_beserk §4: charge keys bind CHARGE slots
+                        // only — symmetric with the bullet-key warning above
+                        if (g_skillDefs[static_cast<size_t>(idx)].kind != SKILL_CHARGE)
+                            LOGW("Warning: boss '%s' charge key '%s' on non-CHARGE skill "
+                                 "'%s'; ignored\n",
+                                 name.c_str(), kv.c_str(), token.c_str());
+                        else if (kv.rfind("speed=", 0) == 0)
+                        {
+                            chargeSpeed = toU8(kv.substr(6), "skill speed");
+                            if (chargeSpeed == 0)
+                                chargeSpeed = 1; // 0 ticks/step is nonsense
+                        }
+                        else if (kv.rfind("damage=", 0) == 0)
+                        {
+                            const int dmg = toInt(kv.substr(7), "skill damage");
+                            damageOvr = static_cast<int16_t>(std::clamp(dmg, 0, 32767));
+                        }
+                        else
+                        {
+                            const int cd = toInt(kv.substr(9), "skill cooldown");
+                            cooldown = static_cast<uint16_t>(std::clamp(cd, 0, 65535));
+                        }
+                    }
                     else
                         LOGW("Warning: boss '%s' unknown key '%s' on skill '%s'; ignored\n",
                              name.c_str(), kv.c_str(), token.c_str());
@@ -949,6 +981,9 @@ namespace
                 d.skills[d.skillCount].skill = static_cast<uint8_t>(idx);
                 d.skills[d.skillCount].rate = rate;
                 d.skills[d.skillCount].phaseMask = phaseMask;
+                d.skills[d.skillCount].chargeSpeed = chargeSpeed;
+                d.skills[d.skillCount].damageOvr = damageOvr;
+                d.skills[d.skillCount].cooldown = cooldown;
                 if (isBullet)
                     d.skills[d.skillCount].bullet = spec;
                 ++d.skillCount;
@@ -1194,7 +1229,7 @@ namespace
                     setScalar(item, e[1]);
                 }
                 else if (item == "moving" || item == "attack" || item == "hurt" ||
-                         item == "death" || item == "idle")
+                         item == "death" || item == "idle" || item == "run")
                 {
                     handleSeq(seq, item, e);
                 }
@@ -1422,6 +1457,17 @@ std::vector<bossSkillDef_t> g_skillDefs = {
      .telegraphTtl = 30,
      .damage = 24,
      .baseFrame = FX_FIRE_COLUMN_BASEID,
+     .frames = {},
+     .firstHitFrame = -1,
+     .lastHitFrame = -1},
+    // boss_skill_beserk plan §1: the charge is its own damage channel (a
+    // direct addHealth in the game_ai stepper), not an fx hitbox strike —
+    // no effectId/hitboxFile/baseFrame. The row damage is the default; a
+    // slot may override it with `damage=`. Token stays the plan's literal
+    // lowercase `beserk` (Q1 default; resolveSkill is case-sensitive).
+    {.name = "beserk",
+     .kind = SKILL_CHARGE,
+     .damage = 10,
      .frames = {},
      .firstHitFrame = -1,
      .lastHitFrame = -1},

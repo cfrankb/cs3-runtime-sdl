@@ -101,6 +101,10 @@ namespace
         g_game->getMonsters().clear();
         g_game->getMonsters().reserve(16); // keep CActor& refs stable across spawn()
         g_game->getBosses().clear();
+        // mirror the level-reset tear-down (loadLevel clears m_bossCharge
+        // too): chargeRecFor only grows, so a stale running record would
+        // leak into the next scenario's boss at the same list index
+        g_game->bossCharge().clear();
         g_game->getFx().clear();
         g_game->resetStats();
         // drain transient telegraph/glow pendings (CGame only clears them on
@@ -2909,6 +2913,369 @@ namespace
         return true;
     }
 
+    // boss_skill_beserk plan §5/§7: arm -> yellow tell -> locked-line
+    // charge run -> contact, on a manual 2x2-hitbox boss (no asset repo
+    // needed; the shipped bosses.ini declares no beserk slot).
+    bool testBossCharge()
+    {
+        int idxBeserk = -1;
+        for (size_t i = 0; i < g_skillDefs.size(); ++i)
+            if (g_skillDefs[i].name && g_skillDefs[i].kind == SKILL_CHARGE &&
+                std::string(g_skillDefs[i].name) == "beserk")
+                idxBeserk = static_cast<int>(i);
+        if (idxBeserk < 0)
+        {
+            LOGE("boss charge: registry row missing");
+            return false;
+        }
+        const int rowDmg = g_skillDefs[static_cast<size_t>(idxBeserk)].damage;
+        constexpr uint32_t TELL_LEAD = 8; // mirrors GamePrivate::MONSTER_TELL_LEAD
+
+        // one shared fixture: 2x2 hitbox, corner marker, normal walkbox,
+        // greedy path, every legacy damage channel zeroed so only the
+        // charge record can hurt the player
+        bossData_t base{};
+        base.name = "charge-ai";
+        base.type = 0;
+        base.hp = 10;
+        base.speed = 1;
+        base.aims = 1;
+        base.moving.base = 10;
+        base.moving.lenght = 2; // no run line: Charge animates via moving
+        base.hurt.lenght = 4;   // real hurt seq: setState(Hurt) must not fall
+                                // into the zero-length -> Hidden trap (§7.7
+                                // needs a genuine Hurt; Hidden skips the loop)
+        base.hitbox = {0, 0, 2, 2, BossData::HitBoxType::MAIN};
+        base.walkboxMode = BossData::WALKBOX_NORMAL;
+        base.distanceMarker = BossData::DISTANCE_CORNER;
+        base.path = BossData::Path::NONE;
+        base.distance_pursuit = 16;
+        base.distance_chase = 16;
+        base.distance_attack = 1;
+        base.flags = 0; // no proximity lunge: the charge slot owns the attack
+        base.skillCount = 1;
+        base.skills[0].skill = static_cast<uint8_t>(idxBeserk);
+        base.skills[0].rate = 1; // rng.range(0,1) hits every manage tick
+
+        // charge world: boss at half-tile (8,8) -> world tile (4,4), player
+        // at (px,py) on the blank 12x12 map; resetStats keeps shield/skill,
+        // so zero them for deterministic hp/phase math
+        auto chargeWorld = [&](bossData_t &d, const int px, const int py) -> CBoss & {
+            resetWorld();
+            g_game->stats().set(S_SHIELD, 0);
+            g_game->stats().set(S_SKILL, 0);
+            g_game->getBosses().emplace_back(8, 8, &d);
+            CBoss &boss = g_game->getBosses().back();
+            boss.setSpeed(1);
+            boss.setState(CBoss::BossState::Chase);
+            g_game->player().move(px, py);
+            return boss;
+        };
+
+        // §7.1 aligned boss arms on tick 1: yellow tell at the boss tile,
+        // due = tick + lead, state still Chase; the arm tick still paths
+        {
+            bossData_t d = base;
+            CBoss &boss = chargeWorld(d, 10, 4); // same row -> aligned
+            g_game->manageBosses(1);
+            if (g_game->pendingFx().size() != 1)
+            {
+                LOGE("charge: arm scheduled %zu pendings, want 1",
+                     g_game->pendingFx().size());
+                return false;
+            }
+            const CGame::pendingFx_t &p = g_game->pendingFx()[0];
+            if (p.effectId != -1 || p.tileX != 4 || p.tileY != 4 ||
+                p.ticks != static_cast<int16_t>(TELL_LEAD) ||
+                p.glowColor != TELEGRAPH_YELLOW || p.glowCaster != 0)
+            {
+                LOGE("charge: tell {%d, (%d,%d), %d, %d, %d}, want {-1, (4,4), %d, YELLOW, 0}",
+                     static_cast<int>(p.effectId), static_cast<int>(p.tileX),
+                     static_cast<int>(p.tileY), static_cast<int>(p.ticks),
+                     static_cast<int>(p.glowColor), static_cast<int>(p.glowCaster),
+                     static_cast<int>(TELL_LEAD));
+                return false;
+            }
+            const auto &rec = g_game->bossCharge()[0];
+            if (rec.due != 1 + TELL_LEAD || rec.phase != 0 ||
+                boss.state() != CBoss::BossState::Chase || boss.x() != 9)
+            {
+                LOGE("charge: arm tick left due %u phase %u state %d x %d; want due %u, Chase, x 9",
+                     rec.due, static_cast<int>(rec.phase), static_cast<int>(boss.state()),
+                     static_cast<int>(boss.x()), 1 + TELL_LEAD);
+                return false;
+            }
+            // ticks 2-8: the tell is never drained here (no tickFx), the
+            // due gate blocks re-rolls, and nothing fires before due
+            for (uint32_t t = 2; t <= 8; ++t)
+            {
+                g_game->manageBosses(t);
+                const auto &r = g_game->bossCharge()[0];
+                if (boss.state() == CBoss::BossState::Charge ||
+                    r.due != 1 + TELL_LEAD || g_game->pendingFx().size() != 1)
+                {
+                    LOGE("charge: early fire / re-arm / tell drift at tick %u", t);
+                    return false;
+                }
+            }
+            if (boss.x() != 16)
+            {
+                LOGE("charge: approach ended at x %d, want 16 (greedy right x8)",
+                     static_cast<int>(boss.x()));
+                return false;
+            }
+        }
+        // §7.1 off-row AND off-column: eligibility gates the roll itself,
+        // so no tell, no due, no Charge across the window
+        {
+            bossData_t d = base;
+            CBoss &boss = chargeWorld(d, 10, 5);
+            for (uint32_t t = 1; t <= 3; ++t)
+                g_game->manageBosses(t);
+            if (g_game->bossCharge()[0].due != 0 || !g_game->pendingFx().empty() ||
+                boss.state() == CBoss::BossState::Charge)
+            {
+                LOGE("charge: off-line boss armed anyway");
+                return false;
+            }
+        }
+
+        // §7.2 the tell precedes the fire: Charge only at due, direction
+        // locked to facingTo at the fire tick, no homing mid-run
+        {
+            bossData_t d = base;
+            d.skills[0].cooldown = 5;
+            CBoss &boss = chargeWorld(d, 10, 4);
+            for (uint32_t t = 1; t <= 8; ++t)
+                g_game->manageBosses(t);
+            g_game->manageBosses(9); // due edge: fire
+            const auto &rec = g_game->bossCharge()[0];
+            int puffs = 0;
+            for (const fx_t &fx : g_game->getFx())
+                puffs += fx.effectID == FX_DUST_PUFF;
+            if (boss.state() != CBoss::BossState::Charge || rec.phase != 1 ||
+                rec.due != 0 || rec.cdUntil != 9u + 5u || rec.steps != 0 ||
+                rec.dir != static_cast<uint8_t>(JoyAim::AIM_RIGHT) ||
+                rec.dmg != rowDmg || puffs != 1)
+            {
+                LOGE("charge: fire edge wrong: state %d phase %d due %u cd %u dir %d dmg %d puffs %d",
+                     static_cast<int>(boss.state()), static_cast<int>(rec.phase), rec.due,
+                     rec.cdUntil, static_cast<int>(rec.dir), static_cast<int>(rec.dmg), puffs);
+                return false;
+            }
+            // the player steps off-row mid-run: the locked line marches on
+            g_game->player().move(2, 7);
+            for (uint32_t t = 10; t <= 11; ++t)
+                g_game->manageBosses(t);
+            if (boss.x() != 18 || boss.y() != 8 || rec.steps != 2 ||
+                rec.phase != 1 || rec.dir != static_cast<uint8_t>(JoyAim::AIM_RIGHT))
+            {
+                LOGE("charge: run drifted off the locked line: (%d,%d) steps %d",
+                     static_cast<int>(boss.x()), static_cast<int>(boss.y()),
+                     static_cast<int>(rec.steps));
+                return false;
+            }
+        }
+
+        // §7.3 the run steps at chargeSpeed; a wall in the locked line
+        // stops it back in Chase without contact (distance stays 2)
+        {
+            bossData_t d = base;
+            d.skills[0].cooldown = 100; // no re-arm inside the window
+            CBoss &boss = chargeWorld(d, 10, 4);
+            CGame::getMap().set(9, 4, tileOf(TYPE_WALLS));
+            for (uint32_t t = 1; t <= 8; ++t)
+                g_game->manageBosses(t); // approach probes tiles 5-8 only
+            g_game->manageBosses(9);     // fire: locked RIGHT at x=16
+            g_game->manageBosses(10);    // step probes the new tile (9,4): wall
+            const auto &rec = g_game->bossCharge()[0];
+            if (rec.phase != 0 || rec.steps != 0 ||
+                boss.state() != CBoss::BossState::Chase || boss.x() != 16 ||
+                boss.distance(g_game->player()) != 2)
+            {
+                LOGE("charge: obstacle stop failed: phase %d steps %d state %d x %d",
+                     static_cast<int>(rec.phase), static_cast<int>(rec.steps),
+                     static_cast<int>(boss.state()), static_cast<int>(boss.x()));
+                return false;
+            }
+            // inert afterwards: the cooldown blocks any re-arm and the
+            // greedy fallback has no free axis (right walled, row level)
+            for (uint32_t t = 11; t <= 12; ++t)
+                g_game->manageBosses(t);
+            if (rec.due != 0 || rec.phase != 0 || boss.x() != 16)
+            {
+                LOGE("charge: record leaked past the obstacle stop");
+                return false;
+            }
+        }
+
+        // §7.4 the contact lands exactly one hit through the shared
+        // addHealth gate, ends the charge, and the next overlap tick is quiet
+        {
+            bossData_t d = base; // damageOvr -1 -> the registry row damage
+            CBoss &boss = chargeWorld(d, 10, 4);
+            g_game->addHealth(200); // health boots at 0; cap = maxHealth()
+            // blank test map has no diamonds/goal boss -> level "completed"
+            // -> the addHealth above latched S_CLOSURE, which no-ops damage
+            g_game->stats().set(S_CLOSURE, 0);
+            for (uint32_t t = 1; t <= 12; ++t)
+                g_game->manageBosses(t); // contact at 12 ends the run
+            const auto &rec = g_game->bossCharge()[0];
+            const int after = g_game->health();
+            int rings = 0;
+            for (const fx_t &fx : g_game->getFx())
+                rings += fx.effectID == FX_IMPACT_RING;
+            if (after != 200 - rowDmg || rec.phase != 0 || rings != 1 ||
+                boss.state() != CBoss::BossState::Chase)
+            {
+                LOGE("charge: contact dealt %d (want %d), rings %d, phase %d",
+                     200 - after, rowDmg, rings, static_cast<int>(rec.phase));
+                return false;
+            }
+            g_game->manageBosses(13); // still overlapping: no second dip
+            if (g_game->health() != after)
+            {
+                LOGE("charge: double dip on the overlap tick");
+                return false;
+            }
+        }
+        // §7.4 invulnerable: the i-frame gate voids the hit but the charge
+        // still ends on overlap (§5.5 -- never pin an i-framed player)
+        {
+            bossData_t d = base;
+            CBoss &boss = chargeWorld(d, 10, 4);
+            g_game->stats().set(S_PLAYER_HURT, CGame::HurtStart);
+            g_game->addHealth(200);
+            g_game->stats().set(S_CLOSURE, 0); // same closure latch as above
+            const int before = g_game->health();
+            for (uint32_t t = 1; t <= 12; ++t)
+                g_game->manageBosses(t);
+            const auto &rec = g_game->bossCharge()[0];
+            if (g_game->health() != before || rec.phase != 0 ||
+                boss.state() != CBoss::BossState::Chase)
+            {
+                LOGE("charge: invulnerable contact must void the hit and end the run");
+                return false;
+            }
+        }
+
+        // §7.5 cooldown: re-arm blocked until cdUntil (= fire + cooldown);
+        // rate=0 declares the slot without ever arming it
+        {
+            bossData_t d = base;
+            d.skills[0].cooldown = 5;
+            CBoss &boss = chargeWorld(d, 10, 4);
+            g_game->addHealth(200);            // the contact at tick 12 must not kill
+            g_game->stats().set(S_CLOSURE, 0); // same closure latch as above
+            for (uint32_t t = 1; t <= 12; ++t)
+                g_game->manageBosses(t); // fire 9, contact ends 12
+            auto &rec = g_game->bossCharge()[0];
+            if (rec.phase != 0 || boss.state() != CBoss::BossState::Chase)
+            {
+                LOGE("charge: run did not end on contact");
+                return false;
+            }
+            g_game->manageBosses(13); // 13 < cdUntil 14: still blocked
+            if (rec.due != 0)
+            {
+                LOGE("charge: re-arm inside the cooldown (tick 13)");
+                return false;
+            }
+            g_game->manageBosses(14); // 14 >= cdUntil: arms again
+            if (rec.due != 14 + TELL_LEAD)
+            {
+                LOGE("charge: cooldown never expired (due %u)", rec.due);
+                return false;
+            }
+        }
+        {
+            bossData_t d = base;
+            d.skills[0].rate = 0;
+            CBoss &boss = chargeWorld(d, 10, 4);
+            for (uint32_t t = 1; t <= 4; ++t)
+            {
+                g_game->manageBosses(t);
+                if (g_game->bossCharge()[0].due != 0 || !g_game->pendingFx().empty() ||
+                    boss.state() != CBoss::BossState::Chase)
+                {
+                    LOGE("charge: rate=0 slot armed at tick %u", t);
+                    return false;
+                }
+            }
+        }
+
+        // §7.6 phase gating: the slot's mask must cover the boss phase
+        // (hp 10, one 50% switch, mask = phase 2 only)
+        {
+            bossData_t d = base;
+            d.phaseCount = 1;
+            d.phasePct[0] = 50;
+            d.skills[0].phaseMask = 0x2;         // phase 2 only
+            CBoss &boss = chargeWorld(d, 10, 4); // m_initialHp = maxHp() = 10
+            for (uint32_t t = 1; t <= 3; ++t)
+                g_game->manageBosses(t); // phase 1: the mask blocks the arm
+            if (g_game->bossCharge()[0].due != 0 || !g_game->pendingFx().empty())
+            {
+                LOGE("charge: phase-1 boss armed under a phase-2 mask");
+                return false;
+            }
+            boss.sustainDamage(6); // hp 4 -> 40% -> phase 2; sets Hurt
+            boss.setState(CBoss::BossState::Chase);
+            g_game->manageBosses(4);
+            if (g_game->bossCharge()[0].due != 4 + TELL_LEAD)
+            {
+                LOGE("charge: phase-2 mask did not unlock the slot");
+                return false;
+            }
+        }
+
+        // §7.7 stale drop: a state change mid-tell clears the due, and the
+        // dropped tell never fires (the Hurt boss never reaches the cast)
+        {
+            bossData_t d = base;
+            CBoss &boss = chargeWorld(d, 10, 4);
+            g_game->manageBosses(1); // arm: due = 9
+            if (g_game->bossCharge()[0].due != 1 + TELL_LEAD)
+            {
+                LOGE("charge: arm failed in the stale-drop setup");
+                return false;
+            }
+            boss.setState(CBoss::BossState::Hurt); // flinch mid-tell
+            g_game->manageBosses(2);
+            if (g_game->bossCharge()[0].due != 0)
+            {
+                LOGE("charge: stale tell survived the state change");
+                return false;
+            }
+            for (uint32_t t = 3; t <= 4; ++t)
+                g_game->manageBosses(t);
+            if (g_game->bossCharge()[0].due != 0 ||
+                boss.state() == CBoss::BossState::Charge)
+            {
+                LOGE("charge: dropped tell fired anyway");
+                return false;
+            }
+        }
+
+        // §7.8 self-heal: a mid-charge save restores Charge with an empty
+        // record; the next manage tick demotes it (the record is not saved)
+        {
+            bossData_t d = base;
+            d.skills[0].rate = 0; // keep the demotion assertion clean
+            CBoss &boss = chargeWorld(d, 10, 4);
+            boss.setState(CBoss::BossState::Charge);
+            g_game->manageBosses(1);
+            const auto &rec = g_game->bossCharge()[0];
+            if (boss.state() != CBoss::BossState::Chase || rec.due != 0 ||
+                rec.phase != 0)
+            {
+                LOGE("charge: Charge-with-empty-record did not self-heal");
+                return false;
+            }
+        }
+        return true;
+    }
+
     // end-to-end on real data (plan fx-boss-skills): ini skill lines +
     // data/fx hitboxes loaded -> cast trigger -> tickFx collision drops the
     // registry damage. MAIN/contact damage zeroed and per-frame boxes hidden
@@ -3479,6 +3846,7 @@ bool test_game_ai()
         {testBossBullet, "boss bullet"},
         {testBossHitboxContact, "boss hitbox contact"},
         {testBossSkillCast, "boss skill cast"},
+        {testBossCharge, "boss charge"},
         {testBossSkillEndToEnd, "boss skill end-to-end"},
         {testBossHalfTileEdge, "boss half-tile edge"},
         {testBossWalkboxModes, "boss walkbox modes"},

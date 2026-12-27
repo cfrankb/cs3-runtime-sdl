@@ -21,6 +21,7 @@ bool test_bossdata();
 bool test_bossdata_fxskills();
 bool test_bossdata_fx_data();
 bool test_bossdata_skill_ini();
+bool test_bossdata_charge_ini();
 bool test_bossdata_hostile();
 bool test_bossdata_walkbox();
 bool test_bossdata_show_corps();

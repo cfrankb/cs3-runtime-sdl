@@ -239,6 +239,23 @@ public:
     // pending told-lunge due ticks; public so tests can inject/inspect
     // (same convention as getBosses())
     std::vector<uint32_t> &bossLungeDue() { return m_bossLungeDue; }
+    // boss_skill_beserk plan §5: one runtime charge record per boss
+    // (arm -> tell -> fire -> locked-line run -> end). Runtime-only,
+    // never serialized: a save/load resets the cooldown, and the
+    // Charge-state self-heal in manageBosses demotes a mid-charge
+    // restore. Public so tests can inspect (same convention as
+    // bossLungeDue()).
+    struct BossChargeRec
+    {
+        uint32_t due = 0;     // tell expiry tick (0 = none pending)
+        uint32_t cdUntil = 0; // cooldown floor tick (set at the fire edge)
+        uint8_t phase = 0;    // 0 = idle, 1 = running
+        uint8_t dir = 0;      // locked JoyAim cardinal (facingTo at fire)
+        uint8_t speed = 1;    // ticks per half-tile step (slot chargeSpeed)
+        uint16_t steps = 0;   // steps taken this charge
+        int16_t dmg = 0;      // resolved damage (slot damageOvr or row)
+    };
+    std::vector<BossChargeRec> &bossCharge() { return m_bossCharge; }
     void tickFx();
     // B2 secret hint cadence (docs/plans/secret-hint-cadence-plan.md,
     // ruling 2026-12-09): when any cell of a secret attr (0x40-4f) group
@@ -344,6 +361,16 @@ private:
         return m_bossLungeDue[i];
     }
     std::vector<uint32_t> m_bossLungeDue;
+    // boss_skill_beserk plan §5: charge records keyed by boss-list index;
+    // runtime-only (NOT saved — contrast m_bossLungeDue, serialized since
+    // boss-phases M2). Grown on demand like the lunge table.
+    BossChargeRec &chargeRecFor(const size_t i)
+    {
+        if (m_bossCharge.size() <= i)
+            m_bossCharge.resize(i + 1);
+        return m_bossCharge[i];
+    }
+    std::vector<BossChargeRec> m_bossCharge;
     std::vector<std::pair<uint8_t, int16_t>>
         m_secretHints;     // secret hint cooldowns (attr, ticks); not saved
     uint32_t m_fxTick = 0; // free-running fx clock (poison aura); not saved

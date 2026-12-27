@@ -23,8 +23,8 @@ damage/boxes/freeze: a clone is volume, not weight).
 
 | field | meaning |
 |-------|---------|
-| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE`, `METEOR_SHOWER`, `ICE_STORM`, `TELEPORT`, `FIREWALL` |
-| `kind` | `SKILL_BULLET` / `SKILL_SPECIAL1` / `SKILL_FX` / `SKILL_FX_MULTI` / `SKILL_TELEPORT` / `SKILL_FIREWALL` |
+| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE`, `METEOR_SHOWER`, `ICE_STORM`, `TELEPORT`, `FIREWALL`, `beserk` (lowercase only — the registry match is case-sensitive, plan boss_skill_beserk Q1) |
+| `kind` | `SKILL_BULLET` / `SKILL_SPECIAL1` / `SKILL_FX` / `SKILL_FX_MULTI` / `SKILL_TELEPORT` / `SKILL_FIREWALL` / `SKILL_CHARGE` |
 | `effectId` | damaging Fx id (index into `g_fxData`) for the `SKILL_FX`-family kinds; may be shared by several rows (§1 first-match rule) |
 | `telegraphFx` / `telegraphTtl` | warning Fx id, `-1` = none; warning lead (ticks) before the strike spawns, `0` = cast is instant |
 | `damage` | hp dealt to player per collision registration; `0` = status-only strike (never hurts) |
@@ -45,17 +45,25 @@ table, **not** serialized state: no `ENGINE_VERSION` coupling.
 ## 2. Boss slots — `bossData_t::skills` (`src/bossdata.h`)
 
 `bossSkill_t { uint8_t skill /* g_skillDefs index */; uint8_t rate;
-bulletSpec_t bullet; uint32_t phaseMask; }`, filled from repeated ini lines
+bulletSpec_t bullet; uint32_t phaseMask; uint8_t chargeSpeed; int16_t
+damageOvr; uint16_t cooldown; }`, filled from repeated ini lines
 `skill NAME rate=N [phase=P[,P…]]`
 (BULLET additionally `skill BULLET rate=N tile=T [algo=A] [sound=S]
-[ttl=T]`) into `skills[0..skillCount)` in file order. Cap 4: a 5th line
+[ttl=T]`; CHARGE additionally `skill beserk rate=N [speed=S] [damage=D]
+[cooldown=C]` — plan boss_skill_beserk §4: the three charge keys land on
+CHARGE slots only, on other kinds they `LOGW` + are ignored; `speed=` 0
+clamps to 1, `damage=` clamps to 0..32767 (`-1` sentinel = fall back to
+the registry row), `cooldown=` clamps to 0..65535) into `skills[0..skillCount)` in file order. Cap 4: a 5th line
 `LOGW` + ignored. Unknown token: `LOGE` + entry skipped, counter not
 advanced. BULLET validity (maintainer ruling 2026-11-25): `tile=` is
 mandatory and non-blank and `rate > 0`, else `LOGE` + entry skipped.
 `rate` is the rng gate bound (`rng.range(0, rate) == 0` casts; `rate = 0` =
 declared, never fires — `rng.range` degenerates at 0; for BULLET, rate 0 is
 rejected at load instead). Bosses without `skill` lines keep
-`skillCount = 0` and cast nothing.
+`skillCount = 0` and cast nothing. A boss declaring `beserk` may also carry
+the optional `run N` / `run @moving` sequence line (`bossData_t::run`):
+the Charge state animates it, falling back to `moving` when absent or
+zero-length (never the `Hidden` trap while `moving` lives).
 
 ### 2a. Phases (boss-phases plan M1/M2)
 
@@ -130,6 +138,27 @@ tick; `distance_pursuit` already holds in Chase).
   tell fizzles, a spot gone solid = a silent fizzle. One tell in flight
   per boss; the locked destination rides the saved `pendingFx` entry (a
   locked tile off the restored map rewinds to the tell phase).
+- `SKILL_CHARGE` -> two-phase charge (plan boss_skill_beserk §5): the cast
+  tick only **arms** — a YELLOW boss tell (`scheduleTell`, lead = the shared
+  `ID_MONSTER_TELL_LEAD` knob) + the `attack_sound` roar, record
+  `due = tick + lead`. Eligibility (record free, cooldown elapsed, player
+  on the boss's tile row or column) gates the rng roll **itself**, so an
+  ineligible slot consumes no rng and never shifts the other slots' rolls.
+  At `due` (boss still in Chase) the run fires: direction locks to
+  `facingTo(player)` at the fire tick (no homing — stepping off the line
+  dodges), `speed=`/`damage=`/`cooldown=` resolve from the slot payload,
+  `FX_DUST_PUFF` spawns at launch, state -> `Charge`. A per-tick stepper
+  (ahead of the walk-cadence gate in `manageBosses`) then strides the boss
+  along the locked line at `speed=` ticks per step: contact within
+  `distance_attack` deals one `addHealth(-damage)` through the shared
+  i-frame gate and ends the run **even against an invulnerable player**
+  (never pin an i-framed player to cash in when the window expires);
+  an obstacle or the `CHARGE_MAX_STEPS` (24) cap ends it back to Chase.
+  A pending tell drops on any state away from Chase (lunge invariant S2);
+  leaving Charge mid-run clears only the run record (the cooldown keeps
+  running). The record is **runtime-only** — not a save section: a
+  mid-charge load restores Charge with an empty record and the next tick
+  demotes to Chase (self-heal).
 - Pending strikes (`m_pendingFx`) and armed lunges (`m_bossLungeDue`) are
   serialized save sections (ENGINE_VERSION 0x02010009): a strike or lunge
   in flight survives save/load. Load-time sanitize drops entries with
@@ -164,6 +193,12 @@ tick; `distance_pursuit` already holds in Chase).
   contact hits land
   only on ticks passing `rng.range(0, rate)` (rng re-seeded `setTick(ticks)`);
   `MAIN`/`ATTACK`/`SPECIAL2` hits and slot-less bosses are untouched.
+- **Charge contact** (plan boss_skill_beserk §5.5): a running `SKILL_CHARGE`
+  boss within `distance_attack` of the player deals `addHealth(-damage)`
+  exactly once per run — `damage` = the slot's `damage=` override, else the
+  registry row — through the shared `addHealth` gate (i-frames, shields,
+  god mode all apply). The run ends on overlap whether or not the hit
+  landed; no fx hitboxes and no per-instance hit bookkeeping.
 - **Fire-column burn** (`CGame::burnTile(pos)`, plan M5): fires from `tickFx`
   at the landing tick of **every** `FX_FIRE_COLUMN` strike, keyed on the
   landing fx id, not the caster — METEOR / METEOR_SHOWER / FIREWALL columns

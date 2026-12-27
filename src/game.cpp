@@ -719,6 +719,7 @@ bool CGame::loadLevel(const GameMode mode)
     m_fx.clear();
     m_pendingFx.clear();    // dropped on level reset, like m_fx (but saved)
     m_bossLungeDue.clear(); // ditto
+    m_bossCharge.clear();   // boss_skill_beserk §5: runtime-only, never saved
     resetStats();
     m_report = currentMapReport();
 

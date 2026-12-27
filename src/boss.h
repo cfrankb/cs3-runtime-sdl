@@ -58,7 +58,12 @@ public:
         // corpse stays drawn on the last death frame instead of fading.
         // Appended after Hidden: old saves (state <= Hidden) load unchanged.
         Corpse,
-        MAX_STATES = Corpse
+        // boss_skill_beserk plan §3: the charge run (locked cardinal line
+        // at the player). Appended after Corpse: old saves (state <=
+        // Corpse) load unchanged; an old binary rejects a Charge-bearing
+        // save gracefully via the MAX_STATES checkBound.
+        Charge,
+        MAX_STATES = Charge
     };
     // BUG-C6: the 3-arg ctor derefs data (speed/maxHp/solidCheck); callers
     // must pass a live getBossData() entry. Default construction only exists

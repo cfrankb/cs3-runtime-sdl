@@ -584,6 +584,14 @@ TYPE_BOMB ground cells — 63045f8's retype had silently dropped bombs from
 the walkability gate and reddened t_game_ai testBombPickup (separate commit
 by concern).
 
+## 34. `boss_skill_beserk.md`
+- blob `a56055e0a7f4` @ HEAD `bacb208` (2026-12-26 snapshot, final)
+ARCHIVED 2026-12-26, now at archive/boss_skill_beserk.md — implemented on
+the plan defaults (Q1 `beserk` lowercase token; engine + tests only, full
+ctest 158/158 + ASAN/UBSAN clean). Shipped `bosses.ini` deliberately
+untouched (no boss named — Q2 content + Q3 v2 asset-pull deferred until a
+boss is named / the audition fails, per bosses-ini-key step 7).
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
@@ -642,6 +650,11 @@ by concern).
     phases 1→2→3; `LEVEL SELECT` label). P1–P3 all landed 2026-12-25
     (P3-C `e8629d7`, §32); Q7 hit-stop on hold — nothing else
     pending on the maintainer.
+17. ~~beserk plan (#34)~~ Q1–Q3 ruled on plan defaults 2026-12-26 +
+   implemented same day (§34, archived): Q1 `beserk` lowercase token
+   (registry match is case-sensitive); Q2 shipped ini untouched until a
+   boss is named (bosses-ini-key step 7); Q3 v2 asset-pull deferred —
+   v1 cues 100 % existing vocabulary.
 
 ## Immediate archive candidates (no pending mandatory work)
 

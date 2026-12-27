@@ -1157,3 +1157,133 @@ bool test_boss_corps()
 
     return true;
 }
+
+/**
+ * @brief boss_skill_beserk §2/§5: the Charge state machine — run-seq frames,
+ *        moving fallback when `run` is zero-length, the documented
+ *        zero-length setState trap, the loop without auto-transition, and
+ *        save round-trip admission (checkBound m_state <= MAX_STATES).
+ */
+bool test_boss_charge()
+{
+    // --- state machine on manual data (no asset repo needed) ---
+    bossData_t d{};
+    d.name = "charge";
+    d.type = 0;
+    d.hp = 2;
+    d.speed = 1;
+    d.aims = 1;
+    d.moving.base = 10;
+    d.moving.lenght = 2;
+    d.run.base = 20;
+    d.run.lenght = 3;
+
+    CBoss boss(20, 20, &d);
+    boss.setState(CBoss::BossState::Charge);
+    if (boss.state() != CBoss::BossState::Charge || boss.currentFrame() != d.run.base)
+    {
+        LOGE("charge: expected Charge on run frame %d; got state %d frame %d",
+             d.run.base, static_cast<int>(boss.state()), boss.currentFrame());
+        return false;
+    }
+
+    // animate() loops the run seq: no auto-transition out of Charge
+    boss.animate();
+    boss.animate();
+    if (boss.state() != CBoss::BossState::Charge ||
+        boss.currentFrame() != d.run.base + d.run.lenght - 1)
+    {
+        LOGE("charge: run seq did not advance to its last frame (state %d frame %d)",
+             static_cast<int>(boss.state()), boss.currentFrame());
+        return false;
+    }
+    boss.animate(); // wrap
+    if (boss.state() != CBoss::BossState::Charge || boss.currentFrame() != d.run.base)
+    {
+        LOGE("charge: Charge must loop like any other live state (frame %d)",
+             boss.currentFrame());
+        return false;
+    }
+
+    // zero-length run: moving fallback (never Hidden while moving lives)
+    bossData_t d2 = d;
+    d2.run.lenght = 0;
+    CBoss fallback(20, 20, &d2);
+    fallback.setState(CBoss::BossState::Charge);
+    if (fallback.state() != CBoss::BossState::Charge ||
+        fallback.currentFrame() != d2.moving.base)
+    {
+        LOGE("charge: zero-length run must fall back to moving; got state %d frame %d",
+             static_cast<int>(fallback.state()), fallback.currentFrame());
+        return false;
+    }
+    fallback.animate();
+    if (fallback.state() != CBoss::BossState::Charge ||
+        fallback.currentFrame() != d2.moving.base + 1)
+    {
+        LOGE("charge: moving fallback did not animate (frame %d)", fallback.currentFrame());
+        return false;
+    }
+
+    // both zero-length: the documented setState trap (Hidden)
+    bossData_t d3 = d;
+    d3.moving.lenght = 0;
+    d3.run.lenght = 0;
+    CBoss trapped(20, 20, &d3);
+    trapped.setState(CBoss::BossState::Charge);
+    if (trapped.state() != CBoss::BossState::Hidden)
+    {
+        LOGE("charge: zero-length seqs must demote to Hidden (documented trap); got %d",
+             static_cast<int>(trapped.state()));
+        return false;
+    }
+
+    // --- save round-trip admits Charge (skip-guarded: read() adopts the
+    // type from the stream, so it needs the real registry) ---
+    constexpr const char *INI_DIR = "data/bosses";
+    if (!std::filesystem::exists(std::string(INI_DIR) + "/bosses.ini"))
+    {
+        LOGI("charge: %s not present, skipping round-trip", INI_DIR);
+        return true;
+    }
+    if (g_bossCount == 0 && loadBossData(INI_DIR, "data/bosses/data") != 0)
+    {
+        LOGE("charge: loadBossData failed");
+        return false;
+    }
+    const bossData_t *data = getBossData(BOSS_HARPY);
+    if (!data)
+    {
+        LOGE("charge: no harpy data");
+        return false;
+    }
+    CBoss boss2(300, 200, data);
+    // shipped bosses carry no `run` line: the moving fallback keeps Charge
+    boss2.setState(CBoss::BossState::Charge);
+    if (boss2.state() != CBoss::BossState::Charge)
+    {
+        LOGE("charge: real-data setState(Charge) demoted (state %d)",
+             static_cast<int>(boss2.state()));
+        return false;
+    }
+    std::filesystem::create_directories("tests/out");
+    CFileMem mem;
+    if (!mem.open("tests/out/boss_charge.dat", "rw+"))
+    {
+        LOGE("charge: can't open boss_charge.dat");
+        return false;
+    }
+    const bool wrote = boss2.write(mem) && mem.seek(0);
+    CBoss clone(0, 0, getBossData(BOSS_MR_DEMON));
+    const bool loaded = wrote && clone.read(mem);
+    mem.close();
+    std::filesystem::remove("tests/out/boss_charge.dat");
+    if (!loaded || clone.state() != CBoss::BossState::Charge ||
+        clone.x() != boss2.x() || clone.y() != boss2.y())
+    {
+        LOGE("charge: Charge state did not round-trip (loaded %d state %d)", loaded,
+             static_cast<int>(clone.state()));
+        return false;
+    }
+    return true;
+}
