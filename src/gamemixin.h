@@ -341,6 +341,8 @@ protected:
     bool handleInputString(char *inputDest, const size_t limit);
     message_t getEventText(const int baseY);
     void manageCurrentEvent();
+    // valstore ID holding the banner delay for one event's type group
+    static uint16_t eventHoldId(int event);
     void manageTimer();
     void clearScores();
     void clearKeyStates();

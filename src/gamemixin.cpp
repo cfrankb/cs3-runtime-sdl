@@ -1216,6 +1216,37 @@ int CGameMixin::tickRate()
     return TICK_RATE;
 }
 
+// Per-type banner holds (docs/bugs/resolved/event-banner-brief-display-2026-12-26.md):
+// sign messages, hazards, discoveries/announcements and powerup feedback each
+// get their own valstore delay; anything else keeps the generic default.
+uint16_t CGameMixin::eventHoldId(const int event)
+{
+    if (event >= MSG0)
+        return ID_MSG_COUNTDOWN_DELAY;
+    switch (event)
+    {
+    case EVENT_TRAP:
+    case EVENT_FREEZE:
+    case EVENT_POISON:
+        return ID_TRAP_MSG_COUNTDOWN_DELAY;
+    case EVENT_EXIT_OPENED:
+    case EVENT_SECRET:
+    case EVENT_PASSAGE:
+    case EVENT_EXTRA_LIFE:
+    case EVENT_BOAT:
+        return ID_ANNOUNCE_COUNTDOWN_DELAY;
+    case EVENT_SUGAR:
+    case EVENT_SHIELD:
+    case EVENT_SUGAR_RUSH:
+    case EVENT_GOD_MODE:
+    case EVENT_RAGE:
+        return ID_POWERUP_COUNTDOWN_DELAY;
+    default:
+        // unlisted / future events keep the generic default
+        return ID_EVENT_COUNTDOWN_DELAY;
+    }
+}
+
 void CGameMixin::manageCurrentEvent()
 {
     if (m_eventCountdown > 0)
@@ -1225,17 +1256,9 @@ void CGameMixin::manageCurrentEvent()
     else if (m_currentEvent == EVENT_NONE)
     {
         m_currentEvent = m_game->getEvent();
-        if (m_currentEvent >= MSG0)
+        if (m_currentEvent)
         {
-            m_eventCountdown = getValStore(ID_MSG_COUNTDOWN_DELAY);
-        }
-        else if (m_currentEvent == EVENT_TRAP || m_currentEvent == EVENT_FREEZE)
-        {
-            m_eventCountdown = getValStore(ID_TRAP_MSG_COUNTDOWN_DELAY);
-        }
-        else if (m_currentEvent)
-        {
-            m_eventCountdown = getValStore(ID_EVENT_COUNTDOWN_DELAY);
+            m_eventCountdown = getValStore(eventHoldId(m_currentEvent));
         }
     }
     else

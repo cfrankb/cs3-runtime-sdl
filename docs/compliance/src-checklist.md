@@ -5,10 +5,10 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-26 |
-| Git HEAD | bacb208 |
-| Files tracked | 124 |
+| Git HEAD | 34937d1 |
+| Files tracked | 125 |
 | Covered by cs3-tests | 73 |
-| Verified items | 91 / 124 |
+| Verified items | 91 / 125 |
 
 See [README](README.md) for the verification procedure.
 
@@ -50,8 +50,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/game_ai.cpp` `e772f750c3d827b4` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `16f877c796526f90` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop terminal/victory branch by test_gamemixin_you_win; MODE_PLAY gameplay/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `dfcfe84ff1c845c9` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.cpp` `51cec35e6fd3738a` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop terminal/victory branch by test_gamemixin_you_win; MODE_PLAY gameplay/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `9a03e2611afd205e` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
 - [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats
@@ -113,8 +113,9 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/tilesdefs.h` `56cf1fccc1e5663e` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.cpp` `477ca1a3f2b9a400` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tileset_tex.h` `0073af0fa470993b` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
-- [x] `src/valstore.cpp` `424c80ea74139c4f` — covered by t_valstore
-- [x] `src/valstore.h` `eb2b3a7920864d5c` — covered by t_valstore
+- [ ] `src/uisheet_public.h` `d638e5ac0c5a7111`
+- [x] `src/valstore.cpp` `092a30551e13686d` — covered by t_valstore
+- [x] `src/valstore.h` `bf13ce607ad78cb3` — covered by t_valstore
 
 ## src/shared/
 

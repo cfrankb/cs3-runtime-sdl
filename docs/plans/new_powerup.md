@@ -167,20 +167,17 @@ no per-mob HP meter renderer work.**
 - longer godmode
 - increased max health
 - boat
+- reward player for 100% on treasures, flowers and secrets
 
 suggest new bonuses and powerups
 
 let the player trade currency for perks. need ui, vfx
 
+### still undetermined. 
 
-proposal
-
-3 card piles. generated at random.
-each pile start with a cost (in currency).
-each time the player picks a bonus from a pile. the cost of the next card increase
-
-some bonus are more frequent. some are more rare.
-
+- when and how the player can access the reward
+- how bonus will be signaled via sound/vfx cues
+- how this system is tied together
 
 ### What already exists (the draft list is mostly real)
 
@@ -189,6 +186,8 @@ some bonus are more frequent. some are more rare.
 | Extra lives | mushroom flag 0x4002 (SMALL_MUSH0 0x39) + score-based `calcScoreLife` / `m_nextLife` |
 | Extra speed | mushroom flag 0x4004 (0x3c) + sugar-rush system (`S_SUGAR`, level cap 5) |
 | Longer godmode | godmode exists (flag 0x4001, 0x3b; `S_GOD_MODE_TIMER`; `ID_GOD_MODE_TIMER` = 100 ticks) — "longer" = a timer-extend pickup or a valstore tier; the stat exists, the item does not |
+|god mode on demand| trigger when you select it|
+|rage mode on demaond|trigger when you select it|
 | Boat | `TILES_BOAT` 0x99 → `S_BOAT` + `EVENT_BOAT` banner |
 | (not in draft) rage | flag 0x4008 (0x3a), `S_RAGE_TIMER` |
 | (not in draft) shield / bomb | `S_SHIELD` (cap `ID_MAX_SHIELDS`), `S_BOMB` (cap `ID_BOMB_CAP`) pickups |
@@ -204,6 +203,7 @@ some bonus are more frequent. some are more rare.
 |shield| increase resistance to damage|
 |antidote| immune to poison|
 |warm heart|shorten freeze duration
+|invisibiity charm|makes tracking monster less competent
 
 - **Increased max health — does not exist.** `maxHealth()` derives solely
   from the `ID_MAX_HEALTH` valstore + skill (`src/game.cpp:2776`). A
@@ -224,6 +224,15 @@ some bonus are more frequent. some are more rare.
     15's `sustainDamage` work.
   - *Second wind* — once per game, survive a lethal hit at 1 HP; a flag on
     the death path (`isDead`, `src/game.cpp:1566`).
+
+## piles proposal
+
+- 3 card piles. generated at random.
+- each pile start with a cost (in currency).
+- each time the player picks a bonus from a pile. the cost of - the next card increase in cost (whatever currency)
+
+some bonus are more frequent. some are more rare.
+
 
 ### Piles proposal — grounding & reconciliation (maintainer draft 2026-12-26)
 
@@ -467,7 +476,7 @@ Phases, each independently shippable; ordering and scope await the rulings
 below. No code in this document, per the brief.
 
 - **Phase 0 — rulings.** DONE 2026-12-24: Q1–Q7 all ruled (bottom);
-  Q2 revised 2026-12-25, follow-ups Q8/Q9 pending.
+  Q2 revised 2026-12-25, follow-ups Q8/Q9/Q10 pending.
 - **Phase 1 — currency counters (engine-only).** Append `GameStat` keys
   (end-append rule); hook the `consume()` pickup branches for flowers /
   chest / orb; display on the map-report screen (`generateMapReport`

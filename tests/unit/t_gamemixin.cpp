@@ -65,7 +65,9 @@ public:
     }
 
     using CRuntime::clearScores;
+    using CRuntime::eventHoldId;
     using CRuntime::getEventText;
+    using CRuntime::manageCurrentEvent;
     using CRuntime::manageTimer;
     using CRuntime::moveCamera;
     using CRuntime::nextLevel;
@@ -2319,6 +2321,81 @@ bool test_gamemixin_event_reset()
     rt.eventCountdown_() = countdownBefore;
     rt.countdown_() = introBefore;
     game.setMode(modeBefore);
+    return ok;
+}
+
+// --- docs/bugs/resolved/event-banner-brief-display-2026-12-26.md: per-type holds ---
+// Layer 1 pins the event type -> valstore ID mapping (eventHoldId); layer 2
+// drives the queue through manageCurrentEvent() and pins the actual hold
+// duration, which previously had no coverage.
+bool test_gamemixin_event_hold()
+{
+    bool ok = true;
+
+    struct HoldCase
+    {
+        int event;
+        int hold;
+    };
+    const HoldCase cases[] = {
+        {EVENT_TRAP, ID_TRAP_MSG_COUNTDOWN_DELAY},
+        {EVENT_FREEZE, ID_TRAP_MSG_COUNTDOWN_DELAY},
+        {EVENT_POISON, ID_TRAP_MSG_COUNTDOWN_DELAY},
+        {EVENT_EXIT_OPENED, ID_ANNOUNCE_COUNTDOWN_DELAY},
+        {EVENT_SECRET, ID_ANNOUNCE_COUNTDOWN_DELAY},
+        {EVENT_PASSAGE, ID_ANNOUNCE_COUNTDOWN_DELAY},
+        {EVENT_EXTRA_LIFE, ID_ANNOUNCE_COUNTDOWN_DELAY},
+        {EVENT_BOAT, ID_ANNOUNCE_COUNTDOWN_DELAY},
+        {EVENT_SUGAR, ID_POWERUP_COUNTDOWN_DELAY},
+        {EVENT_SHIELD, ID_POWERUP_COUNTDOWN_DELAY},
+        {EVENT_SUGAR_RUSH, ID_POWERUP_COUNTDOWN_DELAY},
+        {EVENT_GOD_MODE, ID_POWERUP_COUNTDOWN_DELAY},
+        {EVENT_RAGE, ID_POWERUP_COUNTDOWN_DELAY},
+        {MSG0, ID_MSG_COUNTDOWN_DELAY},
+        {MSGF, ID_MSG_COUNTDOWN_DELAY},
+        {0x80, ID_EVENT_COUNTDOWN_DELAY}, // unlisted value: generic default
+    };
+    for (const auto &c : cases)
+    {
+        if (TestRuntime::eventHoldId(c.event) != c.hold)
+            ok = fail("eventHoldId type mapping");
+    }
+
+    // layer 2: a queued EVENT_POISON (the only public enqueue path) is
+    // fetched with the hazard hold and cleared exactly at expiry
+    CGame &game = *CGame::getGame();
+    const int poisonBefore = game.stats().get(S_POISON);
+    const int poisonNextBefore = game.stats().get(S_POISON_NEXT);
+    TestRuntime rt;
+    game.clearEvents();
+    rt.event() = EVENT_NONE;
+    rt.eventCountdown_() = 0;
+    game.addPoison(1);
+    rt.manageCurrentEvent();
+    const int hold = getValStore(ID_TRAP_MSG_COUNTDOWN_DELAY);
+    if (rt.event() != EVENT_POISON)
+        ok = fail("event hold: poison not fetched");
+    else if (rt.eventCountdown_() != hold)
+        ok = fail("event hold: wrong hold for hazard");
+    else
+    {
+        for (int i = 0; i < hold - 1 && rt.event() == EVENT_POISON; ++i)
+            rt.manageCurrentEvent();
+        if (rt.eventCountdown_() != 1)
+            ok = fail("event hold: expired early");
+        rt.manageCurrentEvent(); // countdown 1 -> 0
+        if (rt.eventCountdown_() != 0)
+            ok = fail("event hold: countdown not zero at expiry");
+        rt.manageCurrentEvent(); // event clears on the tick after expiry
+        if (rt.event() != EVENT_NONE)
+            ok = fail("event hold: event not cleared at expiry");
+    }
+
+    game.stats().set(S_POISON, poisonBefore);
+    game.stats().set(S_POISON_NEXT, poisonNextBefore);
+    game.clearEvents();
+    rt.event() = EVENT_NONE;
+    rt.eventCountdown_() = 0;
     return ok;
 }
 

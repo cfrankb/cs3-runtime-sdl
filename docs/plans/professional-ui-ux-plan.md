@@ -249,7 +249,13 @@ Design notes:
   in-game pass, the safe shape is render-side
   shake on a per-boss hp-drop edge (shares item C's snapshot state); a
   true tick-skip would additionally need a golden-refresh + coverage
-  ruling.
+  ruling. Clarification (maintainer, 2026-12-26): the player never
+  lands direct kicks or punches — all boss/mob damage is environmental
+  (blast `game_ai.cpp:1448`, burn `:1246`, ice-cube hitbox overlap
+  `:424`; no melee verb exists in `src/`; verb set {move, push, tap,
+  hold, drop} per offense-by-proxy.md). The hp-drop edge is therefore
+  the only impact frame there is — the safe shape is not just the
+  preferred trigger, it is the only sensible one.
 - **Q8 default (P3 review 2026-12-25, converged unopposed):** damage
   vignette = red border frame (1-2 px), alpha proportional to the
   existing `S_PLAYER_HURT` stage (Flash→Inv→Faz), riding the existing

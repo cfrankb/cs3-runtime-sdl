@@ -451,7 +451,7 @@ neutral, compliance regen post-test. Row #1's monster aggro-tell
 half remains unruled.
 
 ## 31. `new_powerup.md`
-- blob `5bbab3f019c7` (2026-12-26 worktree snapshot on top of
+- blob `32914e19f05f` (2026-12-26 worktree snapshot on top of
   `e8629d7`; hash refreshed after the piles-proposal grounding was
   recorded — maintainer draft text uncommitted in the same worktree)
 RULED 2026-12-24; Q2 REVISED 2026-12-25 (reward-card trading) —
@@ -506,9 +506,10 @@ hunt). Nothing implemented; no code written, per the brief.
   draft the four bonus mini-plans (Q5) + the max-HP-up plan (Q7).
 
 ## 32. `professional-ui-ux-plan.md`
-- blob `62a26a4347e0` (2026-12-26 worktree snapshot on top of
-  `e8629d7`; re-hashed after the boss-level fact-check rewording +
-  P3-C commit-status updates — see status)
+- blob `21211ce648b8` (2026-12-26 worktree snapshot on top of
+  `e8629d7`; re-hashed after the Q7 no-direct-attack clarification —
+  maintainer: player never lands kicks/punches, damage is environmental
+  only)
 IN PROGRESS — Q1-Q6 ruled 2026-12-25; **P1 LANDED same day**: theme.h
 HUD stat tokens (F12), sugar cubes + `Lvl` hidden at zero (Q2; R1
 placement stands), bomb dim-at-0 / bright-on-gain (F4); mirrored

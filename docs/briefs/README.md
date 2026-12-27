@@ -34,6 +34,14 @@ Consult this directory's entries before re-deriving a process.
   the HW/SW mirror rule, the `drawPanel()` surface trap, the font
   bgColor chip trap, coordinate conventions, blink cadences, and the
   golden refresh sites.
+- [ui_asset_sources.md](ui_asset_sources.md) — itch.io pixel UI/UX scan
+  (2026-12-26): low-res constraints (320×240 art space, 16px grid, 8×8
+  font), verified free/paid candidates mapped to game UI needs, rejected
+  list, shortlist under the Q6 free-first rule, adaptation + ingestion
+  notes. Sister file to vfx_sources.md (untracked, local inventory).
+- [lowres-ui-adaptation.md](lowres-ui-adaptation.md) — recipe for decimating
+  hi-res UI strips into 320×240/640×480 binary-alpha variants: HW blend vs
+  SW alpha-test contract, Bayer-dither fades, `bin/gen_lowres_ui.py`.
 - [victory-screen.md](victory-screen.md) — terminal banner modes (YOU WIN
   recipe): trigger contract, both-backend banner mirror, mainLoop terminal
   branch, paint dispatch, theme config key, and the test pins (including

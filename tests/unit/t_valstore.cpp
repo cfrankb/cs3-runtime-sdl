@@ -47,6 +47,8 @@ bool test_valstore_defaults()
     ok = check("ID_BOMB_FUSE_TICKS", getValStore(ID_BOMB_FUSE_TICKS), 66) && ok;
     ok = check("ID_BOMB_DAMAGE (int16)", static_cast<int16_t>(getValStore(ID_BOMB_DAMAGE)), -20) && ok;
     ok = check("ID_BOMB_THROW_RANGE", getValStore(ID_BOMB_THROW_RANGE), 4) && ok;
+    ok = check("ID_ANNOUNCE_COUNTDOWN_DELAY", getValStore(ID_ANNOUNCE_COUNTDOWN_DELAY), 96) && ok;
+    ok = check("ID_POWERUP_COUNTDOWN_DELAY", getValStore(ID_POWERUP_COUNTDOWN_DELAY), 24) && ok;
     ok = check("ID_SCROLL_TEXT_ITALIC", getValStore(ID_SCROLL_TEXT_ITALIC), 0) && ok;
     ok = check("ID_TITLE_FONT_DUALCOLOR", getValStore(ID_TITLE_FONT_DUALCOLOR), 0) && ok;
     ok = check("ID_ALL_FONT_DUALCOLOR", getValStore(ID_ALL_FONT_DUALCOLOR), 0) && ok;
@@ -103,6 +105,8 @@ bool test_valstore_file()
     bool ok = true;
     ok = check("file ID_FREEZE_TIMER", getValStore(ID_FREEZE_TIMER), 80) && ok;
     ok = check("file ID_MSG_COUNTDOWN_DELAY", getValStore(ID_MSG_COUNTDOWN_DELAY), 144) && ok;
+    ok = check("file ID_ANNOUNCE_COUNTDOWN_DELAY", getValStore(ID_ANNOUNCE_COUNTDOWN_DELAY), 96) && ok;
+    ok = check("file ID_POWERUP_COUNTDOWN_DELAY", getValStore(ID_POWERUP_COUNTDOWN_DELAY), 24) && ok;
     ok = check("file ID_MONSTER_TELL_LEAD", getValStore(ID_MONSTER_TELL_LEAD), 8) && ok;
     ok = check("file ID_TELEGRAPH_TTL", getValStore(ID_TELEGRAPH_TTL), 18) && ok;
     ok = check("file ID_BOMB_CAP", getValStore(ID_BOMB_CAP), 9) && ok;

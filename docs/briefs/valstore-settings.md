@@ -14,7 +14,9 @@ from the file warns and keeps its default.
 Families tracked: freeze / stop-time timers, god mode, rage mode, sugar
 rush base delay, poison (damage/decay/pool), trap damage, closure and
 respawn delays, sugar level cap, hint/cue delays (hint silence bounds,
-countdown/intro/hiscore dwell), attack hints/tells (tell lead, telegraph
+countdown/intro/hiscore dwell), per-type event banner holds (sign message /
+hazard / announcement / powerup / default, mapped by `eventHoldId()` in
+`src/gamemixin.cpp`), attack hints/tells (tell lead, telegraph
 ttl). Primary sources: the anonymous `enum` in
 `src/game.cpp` (`GamePrivate`) and `EngineConst` in `src/engine.h`; also
 `src/game_ai.cpp`, `src/game.h`.
