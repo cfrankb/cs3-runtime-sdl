@@ -248,7 +248,11 @@ bool test_bossdata_hostile()
                "healthbar_offset 32, -8\n"
                "[MirrorMissing]\ntype 10\nhp 5\naims 3\nmoving 4\n"
                "[MirrorUnused]\ntype 11\nhp 5\naims 4\nmirror right\nmoving 1\n"
-               "[MarkerBad]\ntype 12\nhp 5\ndistance_marker bogus\nmoving 1\n");
+               "[MarkerBad]\ntype 12\nhp 5\ndistance_marker bogus\nmoving 1\n"
+               "[StyleDefault]\ntype 13\nhp 5\nhp_bar_style default\nmoving 1\n"
+               "[StyleStatic]\ntype 14\nhp 5\nhp_bar_style static\nmoving 1\n"
+               "[StyleBad]\ntype 15\nhp 5\nhp_bar_style bogus\nmoving 1\n"
+               "[StyleNoValue]\ntype 16\nhp 5\nhp_bar_style\nmoving 1\n");
 
     freeBossData();
     if (loadBossData(dir.c_str(), dir.c_str()) != 0)
@@ -336,6 +340,44 @@ bool test_bossdata_hostile()
         if (!found)
         {
             LOGE("bossdata: MarkerBad fixture boss missing after hostile load");
+            return false;
+        }
+    }
+
+    // hp_bar_style keyword validation (plan docs/plans/new_boss_hp_bar_style.md
+    // §2): default|static land; absent, garbage and valueless all fall back
+    // to DEFAULT (garbage/valueless warn at load, the load continues)
+    {
+        auto byName = [](const char *n) -> const bossData_t *
+        {
+            for (int i = 0; i < g_bossCount; ++i)
+            {
+                if (std::string(g_bossData[i].name) == n)
+                    return &g_bossData[i];
+            }
+            return nullptr;
+        };
+        const bossData_t *st = byName("StyleStatic");
+        const bossData_t *sd = byName("StyleDefault");
+        const bossData_t *sb = byName("StyleBad");
+        const bossData_t *snv = byName("StyleNoValue");
+        const bossData_t *absent = byName("MarkerBad"); // no hp_bar_style line
+        if (!st || !sd || !sb || !snv || !absent)
+        {
+            LOGE("bossdata: hp_bar_style fixture boss missing after hostile load");
+            return false;
+        }
+        if (st->hp_bar_style != BossData::HP_BAR_STATIC)
+        {
+            LOGE("bossdata: StyleStatic did not load as HP_BAR_STATIC");
+            return false;
+        }
+        if (sd->hp_bar_style != BossData::HP_BAR_DEFAULT ||
+            sb->hp_bar_style != BossData::HP_BAR_DEFAULT ||
+            snv->hp_bar_style != BossData::HP_BAR_DEFAULT ||
+            absent->hp_bar_style != BossData::HP_BAR_DEFAULT)
+        {
+            LOGE("bossdata: hp_bar_style fallback did not land on HP_BAR_DEFAULT");
             return false;
         }
     }

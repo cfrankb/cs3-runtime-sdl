@@ -95,12 +95,16 @@ uint16_t Engine::resolvePlayerFrame(const CGame &game, const int phase) const
 // CBoss::currentFrame() (resolveFrame dialect); sheet store lookup, frame
 // bounds handling and the hpRatio guard stay backend-specific.
 Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, const int frameH,
-                                        const int mx, const int my, const int sx, const int sy)
+                                        const int mx, const int my, const int sx, const int sy,
+                                        const bool staticBar)
 {
     constexpr int GRID_SIZE = 8; // 8x8 overlay grid on the regular 16x16 grid
     constexpr int MAX_HP_GAUGE = 64;
     constexpr int HP_BAR_HEIGHT = 8;
     constexpr int HP_BAR_SPACING = 2;
+    constexpr int HP_BAR_STATIC_WIDTH = 192; // static gauge width (ruling
+                                             // 2026-12-27, plan §3); single
+                                             // constant, not per-boss
 
     auto between = [](const int a1, const int a2, const int b1, const int b2) {
         return a1 < b2 && a2 > b1;
@@ -133,37 +137,68 @@ Engine::bossDraw_t Engine::planBossDraw(const CBoss &boss, const int frameW, con
         frameW,
         frameH};
     plan.sRect = rect_t{GRID_SIZE * mx, GRID_SIZE * my, GRID_SIZE * sx, GRID_SIZE * sy};
-    // healthbar/name block shifted by the bosses.ini healthbar_offset
-    // (boss-healthbar-offset plan §3)
-    plan.hRect = rect_t{
-        plan.bRect.x + boss.data()->hpbar_off_x,
-        plan.bRect.y - HP_BAR_HEIGHT - HP_BAR_SPACING + boss.data()->hpbar_off_y,
-        MAX_HP_GAUGE,
-        HP_BAR_HEIGHT};
-    // top-edge pin (boss-healthbar-top-pin plan): keep the details block
-    // under the score line when the boss rides the top of the camera
-    // window; the score row occupies sRect.y + [Y_STATUS,
-    // Y_STATUS + FONT_SIZE) and the name sits one FONT_SIZE above
-    // hRect.y, so flooring at the sum keeps name + bar on screen
     const int hFloor = plan.sRect.y + Y_STATUS + 2 * FONT_SIZE;
-    plan.hRect.y = std::max(plan.hRect.y, hFloor);
-    // horizontal edge clamp: the details block slides along the camera
-    // window border instead of hard-cutting at the screen edge when the
-    // boss hugs it; the offscreen-hide rule below still governs bosses
-    // that walk fully out of the window
-    const int hLeft = plan.sRect.x;
-    const int hRight = plan.sRect.x + plan.sRect.width - plan.hRect.width;
-    if (hRight > hLeft)
-        plan.hRect.x = std::clamp(plan.hRect.x, hLeft, hRight);
+    if (staticBar)
+    {
+        // static style (plan docs/plans/new_boss_hp_bar_style.md §3): the
+        // gauge is screen-fixed — centered in the camera window, lowered 4px
+        // off the top-pin floor under the score line (ruling 2026-12-27);
+        // the backend centers the name on the same center. "Always present"
+        // = ignores camera culling once introduced: the backend gates the
+        // bar on the bossSeen first-sight latch until the sprite has been
+        // in view (ruling 2026-12-27, §3c). show_details stays the master
+        // gate, Death/Corpse still hide the bar; healthbar_offset is
+        // ignored (fixed position, ruling 2026-12-27).
+        plan.hRect = rect_t{
+            plan.sRect.x + (plan.sRect.width - HP_BAR_STATIC_WIDTH) / 2,
+            hFloor + 4,
+            HP_BAR_STATIC_WIDTH,
+            HP_BAR_HEIGHT};
+    }
+    else
+    {
+        // healthbar/name block shifted by the bosses.ini healthbar_offset
+        // (boss-healthbar-offset plan §3)
+        plan.hRect = rect_t{
+            plan.bRect.x + boss.data()->hpbar_off_x,
+            plan.bRect.y - HP_BAR_HEIGHT - HP_BAR_SPACING + boss.data()->hpbar_off_y,
+            MAX_HP_GAUGE,
+            HP_BAR_HEIGHT};
+        // top-edge pin (boss-healthbar-top-pin plan): keep the details block
+        // under the score line when the boss rides the top of the camera
+        // window; the score row occupies sRect.y + [Y_STATUS,
+        // Y_STATUS + FONT_SIZE) and the name sits one FONT_SIZE above
+        // hRect.y, so flooring at the sum keeps name + bar on screen
+        plan.hRect.y = std::max(plan.hRect.y, hFloor);
+        // horizontal edge clamp: the details block slides along the camera
+        // window border instead of hard-cutting at the screen edge when the
+        // boss hugs it; the offscreen-hide rule below still governs bosses
+        // that walk fully out of the window
+        const int hLeft = plan.sRect.x;
+        const int hRight = plan.sRect.x + plan.sRect.width - plan.hRect.width;
+        if (hRight > hLeft)
+            plan.hRect.x = std::clamp(plan.hRect.x, hLeft, hRight);
+    }
     plan.visible = betweenRect(plan.bRect, plan.sRect);
-    // the details block (bar + name) rides the sprite: an off-screen boss
-    // keeps its gauge hidden (the top-pin above used to leave a floating
-    // bar for bosses that walked out of the camera window), and a dead
-    // boss (Death/Corpse) shows no name/hp at all
-    plan.hpVisible = boss.data()->show_details && plan.visible &&
-                     boss.state() != CBoss::BossState::Death &&
-                     boss.state() != CBoss::BossState::Corpse &&
-                     betweenRect(plan.hRect, plan.sRect);
+    if (staticBar)
+    {
+        // no sprite-visible/overlap gate: the static bar stays up while the
+        // boss walks off-camera (ruling 2026-12-27)
+        plan.hpVisible = boss.data()->show_details &&
+                         boss.state() != CBoss::BossState::Death &&
+                         boss.state() != CBoss::BossState::Corpse;
+    }
+    else
+    {
+        // the details block (bar + name) rides the sprite: an off-screen boss
+        // keeps its gauge hidden (the top-pin above used to leave a floating
+        // bar for bosses that walked out of the camera window), and a dead
+        // boss (Death/Corpse) shows no name/hp at all
+        plan.hpVisible = boss.data()->show_details && plan.visible &&
+                         boss.state() != CBoss::BossState::Death &&
+                         boss.state() != CBoss::BossState::Corpse &&
+                         betweenRect(plan.hRect, plan.sRect);
+    }
     // draw_walkbox debug overlay (bosses.ini): the CBoss::canMove probe box
     // in the same 8px boss-grid space as bRect; mirrors canMove's mode
     // switch, keep the two in sync. The anchor box spans [boss, boss+w);

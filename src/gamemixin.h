@@ -259,6 +259,8 @@ protected:
         // gauge outline. Display-only, never serialized.
         int8_t bossPhase[BOSS_FX_MAX] = {};
         uint8_t bossPhaseFx[BOSS_FX_MAX] = {};
+        // mirror: static hp-bar first-sight latch (Engine::visualStates_t).
+        uint8_t bossSeen[BOSS_FX_MAX] = {};
     };
 
     struct message_t

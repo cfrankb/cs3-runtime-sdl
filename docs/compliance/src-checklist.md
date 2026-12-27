@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-26 |
-| Git HEAD | 34937d1 |
+| Date | 2026-12-27 |
+| Git HEAD | fef5af4 |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -26,8 +26,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/attr.h` `62080950112d0a69`
 - [x] `src/boss.cpp` `e7f0184150fcd413` — covered by t_boss
 - [x] `src/boss.h` `403bce2d7a5148d8` — covered by t_boss
-- [x] `src/bossdata.cpp` `accb0a9ce34d21d1` — covered by t_bossdata
-- [x] `src/bossdata.h` `e5d4d5c1fe2cfc62` — covered by t_bossdata
+- [x] `src/bossdata.cpp` `d45be0437ce260e0` — covered by t_bossdata
+- [x] `src/bossdata.h` `1fbc3cc077a459a5` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
 - [x] `src/color.h` `7c73f3a60b02d4cd` — covered by t_sdl_smoke (test_sdl_dualcolor_font pixel oracle: dualColorTop + DUAL_COLOR_CUT)
@@ -36,22 +36,22 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/colormasks.h` `bce3ac38ef1e42d3` — header-only table, deferred (Tier 6 note 2026-12-15)
 - [ ] `src/defaults.h` `82a6e848a63df830`
 - [ ] `src/dirs.h` `0709071e265a3ba5`
-- [x] `src/engine.cpp` `68a1e9f170206683` — covered by t_engine
-- [x] `src/engine.h` `71fbc5ab119aee90` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `88d72abe7e48a1d6` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [x] `src/engine.cpp` `88022669e16461f6` — covered by t_engine
+- [x] `src/engine.h` `81ea21d1cb95680c` — covered by t_engine
+- [ ] `src/engine_hw.cpp` `4f07c61662487928` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `2255d3a958769b29`
-- [x] `src/engine_sw.cpp` `1804c235aff16cd8` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `994fb7eb8b557c53` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `d526f6ffb9c12156` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
-- [x] `src/game.cpp` `5ae9ab44aff5d8d0` — covered by t_runtime, t_game, t_fx
+- [x] `src/game.cpp` `c50b98455b349452` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `0104dc5ef2ad18a3` — covered by t_runtime, t_game, t_fx
 - [x] `src/game_ai.cpp` `e772f750c3d827b4` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
-- [x] `src/gamemixin.cpp` `51cec35e6fd3738a` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop terminal/victory branch by test_gamemixin_you_win; MODE_PLAY gameplay/manageGamePlay deferred, headless-unsafe)
-- [x] `src/gamemixin.h` `9a03e2611afd205e` — covered by t_runtime, t_gamemixin
+- [x] `src/gamemixin.cpp` `56c654187f1863bb` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop terminal/victory branch by test_gamemixin_you_win; MODE_PLAY gameplay/manageGamePlay deferred, headless-unsafe)
+- [x] `src/gamemixin.h` `768e3327989be35b` — covered by t_runtime, t_gamemixin
 - [x] `src/gamesfx.cpp` `0039d3bf45e2a917` — covered by t_fx
 - [x] `src/gamesfx.h` `053f32daa8df6851` — covered by t_fx
 - [x] `src/gamestats.cpp` `4db1f2aa2f3f3c4b` — covered by t_gamestats

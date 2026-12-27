@@ -1036,6 +1036,25 @@ bool CGame::spawnMonsters()
                     static_cast<int16_t>(pos.y) * CBoss::BOSS_GRANULAR_FACTOR,
                     bossData);
                 LOGI("boss 0x%.2x speed=%d", attr, bossData->speed);
+                // one static hp bar at a time (plan docs/plans/new_boss_hp_bar_style.md
+                // §3b): warn when a second static boss joins the collection;
+                // only the first living static boss displays the screen-fixed
+                // bar at draw time, the rest fall back to the default style.
+                // The save-load path re-resolves m_bossData by type and stays
+                // quiet: the warning belongs to collection, not loading.
+                if (bossData->hp_bar_style == BossData::HP_BAR_STATIC)
+                {
+                    for (const CBoss &prev : m_bosses)
+                    {
+                        if (prev.data()->hp_bar_style == BossData::HP_BAR_STATIC)
+                        {
+                            LOGW("boss 0x%.2x '%s' declares hp_bar_style static but '%s' "
+                                 "already does; only the first static bar displays\n",
+                                 attr, bossData->name, prev.name());
+                            break;
+                        }
+                    }
+                }
                 m_bosses.emplace_back(std::move(boss));
             }
             else

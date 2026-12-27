@@ -318,6 +318,13 @@ public:
         // the boss gauge outline yellow/white. Display-only, never serialized.
         int8_t bossPhase[BOSS_FX_MAX] = {};
         uint8_t bossPhaseFx[BOSS_FX_MAX] = {};
+        // static hp-bar first-sight latch (docs/plans/new_boss_hp_bar_style.md
+        // §3c): 1 once the boss sprite has come into view for at least one
+        // frame; gates the screen-fixed bar until its introduction, then the
+        // bar stays up off-camera. Slots past BOSS_FX_MAX are untrackable
+        // (those bars keep the ungated always-present behavior).
+        // Display-only, never serialized.
+        uint8_t bossSeen[BOSS_FX_MAX] = {};
     };
 
     struct cameraContext_t
@@ -526,7 +533,10 @@ protected:
     // boss resolveFrame is already single-homed in
     // CBoss::currentFrame()/getCurrentSeq() (state -> boss_seq_t select,
     // aim-slot, phase); frameW/frameH are the resolved frame's pixel size
-    // from the backend's sheet store (SW CFrame, HW Tile).
+    // from the backend's sheet store (SW CFrame, HW Tile). staticBar: this
+    // boss owns the one screen-fixed static hp bar this frame (backend
+    // decides ownership in collection order, plan new_boss_hp_bar_style
+    // §3b); false -> the default boss-riding layout, bit-exact.
     struct bossDraw_t
     {
         bool mirrored;  // aims-3 twin: renderer flips horizontally
@@ -539,7 +549,8 @@ protected:
         bool wbVisible; // wbRect overlaps sRect and the data asks for it
     };
     static bossDraw_t planBossDraw(const CBoss &boss, int frameW, int frameH,
-                                   int mx, int my, int sx, int sy);
+                                   int mx, int my, int sx, int sy,
+                                   bool staticBar = false);
 
     static bool s_cameraSimulDiagonal; // see setCameraSimulDiagonal
     // level transition fx switch + knobs (see setScreenFx)

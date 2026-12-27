@@ -682,6 +682,20 @@ namespace
             d.is_goal = (goal == "true" || goal == "1");
             std::string show = get("show_details");
             d.show_details = (show == "true" || show == "1");
+            // hp_bar_style: default (boss-riding gauge) | static
+            // (screen-fixed, centered; plan docs/plans/new_boss_hp_bar_style.md).
+            // Garbage falls back to default with a warning -- same convention
+            // as the distance_marker check above.
+            const std::string hbs = get("hp_bar_style");
+            if (hbs == "static")
+                d.hp_bar_style = BossData::HP_BAR_STATIC;
+            else
+            {
+                if (!hbs.empty() && hbs != "default")
+                    LOGW("Warning: boss '%s' has garbage hp_bar_style '%s'; using default\n",
+                         name.c_str(), hbs.c_str());
+                d.hp_bar_style = BossData::HP_BAR_DEFAULT;
+            }
             // debug overlay: draw the canMove walkbox probe rect (see
             // Engine::planBossDraw); loaded-only, never serialized
             std::string dwb = get("draw_walkbox");
@@ -1217,7 +1231,8 @@ namespace
                     item == "path" || item == "attack_sound" ||
                     item == "hurt_sound" || item == "death_sound" ||
                     item == "is_goal" || item == "distance_marker" ||
-                    item == "show_details" || item == "draw_walkbox" ||
+                    item == "show_details" || item == "hp_bar_style" ||
+                    item == "draw_walkbox" ||
                     item == "show_corps" || item == "aims" || item == "mirror")
                 {
                     if (e.size() < 2)

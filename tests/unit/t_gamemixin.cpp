@@ -1827,6 +1827,100 @@ bool test_gamemixin_bosses()
         bosses.clear();
     }
 
+    // one static hp bar at a time (plan docs/plans/new_boss_hp_bar_style.md
+    // §3b, SW mirror): the first living static boss in collection order owns
+    // the screen-fixed 192px bar; a later static boss falls back to the
+    // default boss-riding gauge; killing the owner hands the fixed bar to
+    // the next living static boss (ruling 2026-12-27). Geometry: 320x240
+    // window (sx=40, sy=30), zeroed anchor boxes, boss (4,4) -> bRect
+    // (32,32); boss (10,10) -> default hRect (80, 70, 64, 8). Static hRect
+    // = (0 + (320-192)/2, 0 + Y_STATUS + 2*FONT_SIZE + 4) = (64, 22, 192,
+    // 8); the outline top row is the pixel oracle (fresh sentinel -> WHITE).
+    {
+        bossData_t statA = *data;
+        bossData_t statB = *data;
+        for (bossData_t *s : {&statA, &statB})
+        {
+            s->sheet = 0;
+            s->aims = 1;
+            s->moving.base = 0;
+            s->moving.lenght = 1;
+            s->show_details = true;
+            s->hpbar_off_x = 0;
+            s->hpbar_off_y = 0;
+            s->hp_bar_style = BossData::HP_BAR_STATIC;
+            s->hitbox = hitbox_t{};
+            s->walkbox = hitbox_t{};
+            s->death.lenght = 1; // keeps setState(Death) from bouncing to Hidden
+        }
+        rt.visual_().bossPhase[0] = 0; // fresh not-seen sentinels: no flash
+        rt.visual_().bossPhase[1] = 0;
+        rt.visual_().bossPhaseFx[0] = 0;
+        rt.visual_().bossPhaseFx[1] = 0;
+        rt.ticks() = 0; // updateNow false: no decay interference
+        CFrame wide(320, 240);
+        bosses.clear();
+        bosses.emplace_back(4, 4, &statA);
+        bosses.emplace_back(10, 10, &statB);
+
+        // owner alive: A carries the fixed bar, B falls back to its default
+        // gauge above the sprite, A shows no default block
+        wide.fill(BLACK);
+        rt.sw().drawBossses(wide, 0, 0, 40, 30);
+        if (px(wide, 64, 22) != WHITE || px(wide, 80, 70) != WHITE ||
+            px(wide, 32, 22) != BLACK)
+        {
+            bosses.clear();
+            return fail("static bar ownership: owner/loser layout");
+        }
+
+        // owner dead: the next living static boss takes the fixed bar over;
+        // B's default gauge is gone, A shows nothing
+        bosses[0].setState(CBoss::BossState::Death);
+        wide.fill(BLACK);
+        rt.sw().drawBossses(wide, 0, 0, 40, 30);
+        if (px(wide, 64, 22) != WHITE || px(wide, 80, 70) != BLACK ||
+            px(wide, 32, 22) != BLACK)
+        {
+            bosses.clear();
+            return fail("static bar death takeover");
+        }
+        bosses.clear();
+
+        // first-sight gate (ruling 2026-12-27): the fixed bar stays hidden
+        // until the sprite first comes into view, then latches on and stays
+        // up while the boss walks off-camera again
+        rt.visual_().bossSeen[0] = 0;
+        bosses.clear();
+        bosses.emplace_back(2000, 2000, &statA); // off-camera
+        wide.fill(BLACK);
+        rt.sw().drawBossses(wide, 0, 0, 40, 30);
+        if (px(wide, 64, 22) != BLACK)
+        {
+            bosses.clear();
+            return fail("static bar shown before first sight");
+        }
+        bosses.clear();
+        bosses.emplace_back(4, 4, &statA); // first sight: latches same frame
+        wide.fill(BLACK);
+        rt.sw().drawBossses(wide, 0, 0, 40, 30);
+        if (px(wide, 64, 22) != WHITE)
+        {
+            bosses.clear();
+            return fail("static bar did not latch on first sight");
+        }
+        bosses.clear();
+        bosses.emplace_back(2000, 2000, &statA); // off-camera again
+        wide.fill(BLACK);
+        rt.sw().drawBossses(wide, 0, 0, 40, 30);
+        if (px(wide, 64, 22) != WHITE)
+        {
+            bosses.clear();
+            return fail("static bar latched off-camera");
+        }
+        bosses.clear();
+    }
+
     // off-screen bosses are skipped
     bosses.clear();
     bosses.emplace_back(2000, 2000, data);

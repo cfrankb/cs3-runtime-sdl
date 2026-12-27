@@ -1226,6 +1226,73 @@ bool test_engine_boss_draw_plan()
         return false;
     }
 
+    // static hp bar style (plan docs/plans/new_boss_hp_bar_style.md §3):
+    // the screen-fixed 192px gauge centers in the window, pinned at the
+    // top-pin floor under the score line; healthbar_offset is ignored;
+    // hpVisible drops the camera-cull terms but keeps the show_details
+    // master gate and Death/Corpse hiding. The layout keys off the
+    // ownership flag the backend passes, not the data style alone.
+    {
+        bossData_t sd = d;
+        sd.hp_bar_style = BossData::HP_BAR_STATIC;
+        CBoss sboss(10, 20, &sd);
+        sboss.setAim(AIM_UP); // normalises to slot 0, not mirrored
+        // window (40, 80) 320x240: bar x = 40 + (320-192)/2 = 104,
+        // y = 80 + Y_STATUS + 2*FONT_SIZE + 4 (lowered, ruling 2026-12-27)
+        // = 102
+        const auto stat = TestEngine::planBossDraw(sboss, 16, 32, 5, 10, 40, 30, true);
+        if (!stat.hpVisible || stat.hRect.x != 104 || stat.hRect.y != 102 ||
+            stat.hRect.width != 192 || stat.hRect.height != 8)
+        {
+            LOGE("boss plan static hRect (%d, %d) %dx%d hp %d; expecting "
+                 "(104, 102) 192x8 hp 1",
+                 stat.hRect.x, stat.hRect.y, stat.hRect.width, stat.hRect.height,
+                 stat.hpVisible);
+            return false;
+        }
+        // "always present": an off-camera static boss keeps its bar (the
+        // default style would cull it)
+        CBoss away(2000, 2000, &sd);
+        away.setAim(AIM_UP);
+        const auto awayStat = TestEngine::planBossDraw(away, 16, 32, 5, 10, 40, 30, true);
+        if (awayStat.visible || !awayStat.hpVisible)
+        {
+            LOGE("boss plan static cull: sprite %d hp %d; expecting 0 1",
+                 awayStat.visible, awayStat.hpVisible);
+            return false;
+        }
+        // a losing static boss (staticBar=false) plans the default 64px
+        // block: ownership, not the data style, selects the layout
+        const auto loser = TestEngine::planBossDraw(sboss, 16, 32, 5, 10, 40, 30, false);
+        if (loser.hRect.width != 64)
+        {
+            LOGE("boss plan static loser hRect width %d; expecting 64", loser.hRect.width);
+            return false;
+        }
+        // show_details stays the master gate (ruling 2026-12-27)
+        sd.show_details = false;
+        if (TestEngine::planBossDraw(sboss, 16, 32, 5, 10, 40, 30, true).hpVisible)
+        {
+            LOGE("boss plan static bar visible without show_details");
+            return false;
+        }
+        sd.show_details = true;
+        // Death/Corpse still hide the static bar
+        sd.idle.lenght = 1; // keeps setState from bouncing the restore to Hidden
+        for (const CBoss::BossState dead : {CBoss::BossState::Death, CBoss::BossState::Corpse})
+        {
+            sboss.setState(dead);
+            if (TestEngine::planBossDraw(sboss, 16, 32, 5, 10, 40, 30, true).hpVisible)
+            {
+                sd.idle.lenght = 0;
+                LOGE("boss plan static bar visible in state %d", dead);
+                return false;
+            }
+        }
+        sboss.setState(CBoss::BossState::Patrol);
+        sd.idle.lenght = 0;
+    }
+
     // walkbox only: zero-size hitbox, the static rect is the draw anchor;
     // the rect is centred on the 16px frame here, so the mirrored twin
     // must land on the SAME cell (stationary flip, the Arachine swing bug)

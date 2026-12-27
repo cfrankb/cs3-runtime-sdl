@@ -126,6 +126,19 @@ namespace BossData
         DISTANCE_ANCHOR
     };
 
+    // Which hp-bar layout a boss draws (ini hp_bar_style). DEFAULT is the
+    // legacy boss-riding gauge; STATIC is the screen-fixed, centered
+    // Stellar-Blade-like bar (plan docs/plans/new_boss_hp_bar_style.md).
+    // Absent key = DEFAULT: the shipped bosses.ini stays untouched and the
+    // feature ships dark. At most one static bar displays per level: the
+    // first living static boss in collection order owns it, later static
+    // bosses fall back to DEFAULT (maintainer ruling 2026-12-27).
+    enum HpBarStyle : uint8_t
+    {
+        HP_BAR_DEFAULT,
+        HP_BAR_STATIC
+    };
+
     // Non-negative anchor-box extension margins for a walkbox mode probe.
     // key >= 0: per walk frame, keyed sheet * SHEET_SPACER + frameID like
     // getHitboxes(); key < 0: aim-family aggregate, key = -(aim slot + 1).
@@ -289,6 +302,9 @@ struct bossData_t
                               // distance_marker corner|anchor
     bool is_goal;         // is this boss a map goal?
     bool show_details;    // display hp bar/name
+    // ini hp_bar_style default|static (plan docs/plans/new_boss_hp_bar_style.md);
+    // static-loaded ini data, never serialized -> no ENGINE_VERSION bump
+    BossData::HpBarStyle hp_bar_style = BossData::HP_BAR_DEFAULT;
     Color color_hp;       // hp bar color
     Color color_name;     // name color
     int hpbar_off_x = 0;  // healthbar/name x offset in px (may be negative)

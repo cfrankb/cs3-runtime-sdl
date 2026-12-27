@@ -1178,7 +1178,6 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
         return _wu;
     };
 
-    constexpr int MAX_HP_GAUGE = 64;
     constexpr int GRID_SIZE = 8;
     constexpr int PHASE_FX = 7; // P3-C: flash countdown; odd = lit
 
@@ -1203,6 +1202,9 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
             --m_visualStates.bossPhaseFx[bi];
         m_visualStates.bossPhase[bi] = static_cast<int8_t>(ph);
     }
+    // one static hp bar at a time (plan docs/plans/new_boss_hp_bar_style.md
+    // §3b): frame-local ownership, decided in collection order below
+    bool staticBarTaken = false;
     for (size_t bi = 0; bi < bosses.size(); ++bi)
     {
         const CBoss &boss = bosses[bi];
@@ -1242,9 +1244,22 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
         }
         CFrame &frame = *(*frames)[num];
 
+        // static-bar ownership (plan new_boss_hp_bar_style §3b, hw mirror):
+        // the first living static boss in collection order owns the
+        // screen-fixed bar; Death/Corpse release it so the next living
+        // static boss takes over (ruling 2026-12-27); later static bosses
+        // fall back to the default boss-riding layout. Bosses skipped above
+        // (hidden, bad sheet/frame) never reach here and never take
+        // ownership.
+        const bool staticBar =
+            !staticBarTaken && boss.data()->hp_bar_style == BossData::HP_BAR_STATIC &&
+            boss.state() != CBoss::BossState::Death && boss.state() != CBoss::BossState::Corpse;
+        staticBarTaken = staticBar;
+
         // shared draw plan: aims-3 mirror anchor + rects + cull
         // (Engine::planBossDraw, identity_reconciliation.md §2.2 gather)
-        const bossDraw_t draw = planBossDraw(boss, frame.width(), frame.height(), mx, my, sx, sy);
+        const bossDraw_t draw = planBossDraw(boss, frame.width(), frame.height(), mx, my, sx, sy,
+                                             staticBar);
 
         if (draw.visible)
         {
@@ -1320,10 +1335,21 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
         if (!boss.data()->show_details)
             continue;
 
-        // Hp Rect
+        // Hp Rect: the fill width keys off the drawn gauge width (64px
+        // default, 192px static) so both styles share one formula
         // data with maxHp == 0 would make the bar width hp()/0.0f (audit 1016)
-        const float hpRatio = boss.maxHp() > 0 ? (float)boss.maxHp() / MAX_HP_GAUGE : 1.0f;
-        if (draw.hpVisible)
+        const float hpRatio = boss.maxHp() > 0 ? (float)boss.maxHp() / draw.hRect.width : 1.0f;
+        // static-bar first-sight latch (plan docs/plans/new_boss_hp_bar_style.md
+        // §3c, hw mirror): the fixed bar stays hidden until the sprite first
+        // comes into view, then stays up while the boss walks off-camera
+        // ("always present" after introduction, ruling 2026-12-27). Slots
+        // past BOSS_FX_MAX are untrackable: those bars keep the ungated
+        // always-present behavior.
+        if (bi < static_cast<size_t>(BOSS_FX_MAX) && draw.visible)
+            m_visualStates.bossSeen[bi] = 1;
+        const bool seen =
+            bi >= static_cast<size_t>(BOSS_FX_MAX) || m_visualStates.bossSeen[bi] != 0;
+        if (draw.hpVisible && (!staticBar || seen))
         {
             const int x = draw.hRect.x - draw.sRect.x;
             const int y = draw.hRect.y - draw.sRect.y;
@@ -1363,10 +1389,18 @@ void EngineSW::drawBossses(CFrame &bitmap, const int mx, const int my, const int
                 bi < static_cast<size_t>(BOSS_FX_MAX) ? m_visualStates.bossPhaseFx[bi] : 0;
             drawRect(bitmap, rectFullHp, (phaseFx & 1) ? YELLOW : WHITE, false);
 
-            // draw Boss Name: 8x8 like the score line; clamped so the name
-            // never runs past the frame edge (CFrame::at throws beyond it)
+            // draw Boss Name: 8x8 like the score line; the static style
+            // centers the name on the bar (same screen center, plan
+            // new_boss_hp_bar_style §3), the default rides the bar's clamped
+            // x so the name never runs past the frame edge (CFrame::at
+            // throws beyond it)
             const int nameW = static_cast<int>(std::strlen(boss.name())) * static_cast<int>(FONT_SIZE);
-            const int nx = std::clamp(x, 0, std::max(0, static_cast<int>(draw.sRect.width) - nameW));
+            const int nxC = staticBar ? x + (draw.hRect.width - nameW) / 2 : x;
+            const int nx = std::clamp(nxC, 0, std::max(0, static_cast<int>(draw.sRect.width) - nameW));
+            // BLACK drop-shadow pass at +2/+2 (title-scroller precedent,
+            // dualcolor-title-font brief); drawFont clips per glyph, so the
+            // +2 offset stays edge-safe
+            drawFont(bitmap, nx + 2, y - FONT_SIZE + 2, boss.name(), BLACK, CLEAR);
             drawFont(bitmap, nx, y - FONT_SIZE, boss.name(),
                      boss.data()->color_name, CLEAR);
         }
