@@ -16,7 +16,7 @@
   not state-of-the-world).
 - [gamespec/particle-fx.md](gamespec/particle-fx.md) —
   ambient particule FX (snow/rain + leaves/ash/embers/bubbles/dust/
-  fireflies/snow2), state-of-the-world: `PARTICLE_FX`
+  fireflies/snow2/rain2), state-of-the-world: `PARTICLE_FX`
   map-state carrier, descriptor table, stateless tick-derived position
   math, HW/SW front passes; future-effect backlog in the shipped plan §2
   (archive).

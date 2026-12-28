@@ -5,8 +5,8 @@ position math + HW/SW front passes; tests `t_particulefx`,
 `t_gamemixin_particulefx`; same day: per-particle jitter knobs — fall
 speed / streak length / shade — tuned onto both rows, then the §2 backlog
 shipped: leaves, ash, embers, bubbles, dust, fireflies + `blinkPeriod`,
-then `Snow2` (the mix row: half snow, half ash) on user request).
-Plan of record:
+then `Snow2` (the mix row: half snow, half ash) and `Rain2` (drizzle) on
+user request). Plan of record:
 [`particle-fx-plan.md`](../../plans/archive/particle-fx-plan.md) (shipped;
 its §2 carries the future-effect backlog verbatim).
 
@@ -33,6 +33,7 @@ map's `CStates`; listed in `getKeyOptions()` for editor visibility.
 | 7           | `ParticuleFx_Dust`                         |
 | 8           | `ParticuleFx_Fireflies` (blinking)         |
 | 9           | `ParticuleFx_Snow2` (mix: half snow, half ash) |
+| 10          | `ParticuleFx_Rain2` (drizzle: gentler rain) |
 
 Invariants:
 
@@ -45,9 +46,9 @@ Invariants:
   (`CGame::particuleFx()`): an authoring typo degrades to "no FX"; a
   per-frame LOGW at 60 fps would be spam.
 - I4. **Enum values are quasi-serialized**: `PARTICLE_FX` is authored map
-  content, so the `ParticuleFx` values 0..9 must never be renumbered,
-  inserted into or retyped — new effects append past `ParticuleFx_Snow2`
-  (9), and the gate clamp tracks the last enumerator.
+  content, so the `ParticuleFx` values 0..10 must never be renumbered,
+  inserted into or retyped — new effects append past `ParticuleFx_Rain2`
+  (10), and the gate clamp tracks the last enumerator.
 
 ## 2. Gate — `CGame::particuleFx()`
 
@@ -93,6 +94,7 @@ early). Initial rows — tuning knobs, calibrate on a real map, not on paper:
 | Dust | 32    | +1, +1 | 1×1  | none          | gray `8a8a8a`    | ±2 / none / 0..64              |
 | Fireflies | 16 | +1, 0  | 1×1  | amp 3, period 100 | yellow-green `ccff33` | ±1 / none / none   |
 | Snow2 | 96    | 0, +2  | 2×2  | amp 6, period 96 | white `ffffff` + ash mix | ±1 / ±1 / 0..48 |
+| Rain2 | 64    | 0, +2  | 1×2  | none          | pale blue `b0c4de` | ±1 / none / 0..32              |
 
 Fireflies are the blink case: `blinkPeriod` 90 ticks, hover on purpose
 (vy 0 ± 1); every other row has `blinkPeriod` 0. Falling rows keep
@@ -101,7 +103,9 @@ Fireflies are the blink case: `blinkPeriod` 90 ticks, hover on purpose
 its `mix` points at the ash row — even indices draw the snow params above,
 odd indices ash's (`particuleFxRow`); the even count makes the split
 exactly 50/50, and the shared seed stream (index `i` differs) keeps the
-two halves at distinct positions.
+two halves at distinct positions. Rain2 is drizzle: half rain's density
+at a slower, upright fall with uniform short streaks and a gentler shade
+ramp.
 
 ## 4. Position math — `particuleFxPos()` (inline, `src/statedata.h`)
 
@@ -167,7 +171,7 @@ the pass is generic by construction (I4 append-only rule).
 
 ## 7. Tests
 
-- `t_particulefx` — descriptor sanity for all 9 rows (+ blink is the
+- `t_particulefx` — descriptor sanity for all 10 rows (+ blink is the
   fireflies' trade: only that row carries `blinkPeriod`; + mix is the
   Snow2 trade: it points at the ash row at an even count — exact 50/50 via
   `particuleFxRow`, and no other row mixes; + editor visibility via
@@ -177,7 +181,7 @@ the pass is generic by construction (I4 append-only rule).
   clamp, `particuleFxShade` exactness, shipped-row jitter regression
   pins), blink (every particle toggles within one period; `h` only ever 0
   or `def.h`), bounds for every shipped row under jitter and mix row
-  selection, gate (absent → None, 1..9 → each effect, 10 = first
+  selection, gate (absent → None, 1..10 → each effect, 11 = first
   unshipped → None).
 - `t_gamemixin_particulefx` — SW pixel oracle (TestRuntime fixture):
   off → two draws at the same tick are pixel-identical; snow on → only

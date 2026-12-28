@@ -85,6 +85,10 @@ static const ParticuleFxDef g_firefliesDef = {16, 1, 0, 1, 1, 3, 100, 0xcc, 0xff
 // Snow2 (user request 2026-12-27): mix row -- snow params on even indices,
 // ash on odd (particuleFxRow); even count => exact 50/50 while falling.
 static const ParticuleFxDef g_snow2Def = {96, 0, 2, 2, 2, 6, 96, 0xff, 0xff, 0xff, 1, 1, 48, 0, &g_ashDef};
+// Rain2 (user request 2026-12-27): drizzle -- half rain's density, slower
+// fall, shorter uniform streaks, no slant, gentler shade ramp; keeps the
+// per-drop speed jitter (1..3 px/tick, never hovering).
+static const ParticuleFxDef g_rain2Def = {64, 0, 2, 1, 2, 0, 0, 0xb0, 0xc4, 0xde, 1, 0, 32};
 
 const ParticuleFxDef *getParticuleFxDef(ParticuleFx fx)
 {
@@ -108,6 +112,8 @@ const ParticuleFxDef *getParticuleFxDef(ParticuleFx fx)
         return &g_firefliesDef;
     case ParticuleFx_Snow2:
         return &g_snow2Def;
+    case ParticuleFx_Rain2:
+        return &g_rain2Def;
     case ParticuleFx_None:
     default:
         return nullptr;

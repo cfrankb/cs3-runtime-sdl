@@ -160,7 +160,7 @@ public:
     ParticuleFx particuleFx() const
     {
         const uint16_t v = getMap().statesConst().getU(PARTICLE_FX);
-        return v <= ParticuleFx_Snow2 ? static_cast<ParticuleFx>(v)
+        return v <= ParticuleFx_Rain2 ? static_cast<ParticuleFx>(v)
                                       : ParticuleFx_None;
     }
     bool nextLevel();

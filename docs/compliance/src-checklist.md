@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-27 |
-| Git HEAD | 2582265 |
+| Git HEAD | 056121f |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -46,7 +46,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `a1fac03af0905143` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `bfacba41d6096d96` — covered by t_runtime, t_game, t_fx, t_particulefx
+- [x] `src/game.h` `ddcc6524b0d565cd` — covered by t_runtime, t_game, t_fx, t_particulefx
 - [x] `src/game_ai.cpp` `e772f750c3d827b4` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
@@ -96,8 +96,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
 - [x] `src/sounds.h` `5eb2db4559ac082c` — covered by t_combatcues
 - [ ] `src/sprtypes.h` `2c5dd5de86fb1c8d`
-- [x] `src/statedata.cpp` `9b84107daee54c10` — covered by t_statedata, t_particulefx
-- [x] `src/statedata.h` `469a6d92c6d34921` — covered by t_statedata, t_particulefx
+- [x] `src/statedata.cpp` `41ee8da0a9f68f86` — covered by t_statedata, t_particulefx
+- [x] `src/statedata.h` `3c3c1cdf640cedba` — covered by t_statedata, t_particulefx
 - [x] `src/states.cpp` `e224af3f495c6aa0` — covered by t_states, t_stateparser
 - [x] `src/states.h` `62a6fd1786ae028c` — covered by t_states, t_stateparser
 - [ ] `src/steam_helper.cpp` `10e44ceb6ff5d571` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)

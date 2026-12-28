@@ -87,7 +87,8 @@ enum ParticuleFx
     ParticuleFx_Bubbles,   // 6 -- rising
     ParticuleFx_Dust,      // 7
     ParticuleFx_Fireflies, // 8 -- the blink case (blinkPeriod)
-    ParticuleFx_Snow2      // 9 -- mix row: half snow, half ash
+    ParticuleFx_Snow2,     // 9 -- mix row: half snow, half ash
+    ParticuleFx_Rain2      // 10 -- drizzle: gentler rain
 };
 
 // Generic ambient particule fx (docs/plans/archive/particle-fx-plan.md):

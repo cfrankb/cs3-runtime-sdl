@@ -34,7 +34,7 @@ bool test_particulefx_defs()
                                  ParticuleFx_Leaves, ParticuleFx_Ash,
                                  ParticuleFx_Embers, ParticuleFx_Bubbles,
                                  ParticuleFx_Dust, ParticuleFx_Fireflies,
-                                 ParticuleFx_Snow2})
+                                 ParticuleFx_Snow2, ParticuleFx_Rain2})
     {
         const ParticuleFxDef *def = getParticuleFxDef(fx);
         if (def == nullptr || def->count == 0 || def->w == 0 || def->h == 0)
@@ -86,7 +86,8 @@ bool test_particulefx_defs()
     for (const ParticuleFx fx : {ParticuleFx_Snow, ParticuleFx_Rain,
                                  ParticuleFx_Leaves, ParticuleFx_Ash,
                                  ParticuleFx_Embers, ParticuleFx_Bubbles,
-                                 ParticuleFx_Dust, ParticuleFx_Fireflies})
+                                 ParticuleFx_Dust, ParticuleFx_Fireflies,
+                                 ParticuleFx_Rain2})
     {
         if (getParticuleFxDef(fx)->mix != nullptr)
         {
@@ -360,7 +361,7 @@ bool test_particulefx_jitter()
                                ParticuleFx_Leaves, ParticuleFx_Ash,
                                ParticuleFx_Embers, ParticuleFx_Bubbles,
                                ParticuleFx_Dust, ParticuleFx_Fireflies,
-                               ParticuleFx_Snow2};
+                               ParticuleFx_Snow2, ParticuleFx_Rain2};
     for (const ParticuleFx fx : all)
     {
         const ParticuleFxDef *def = getParticuleFxDef(fx);
@@ -412,7 +413,7 @@ bool test_particulefx_gate()
     }
     // every appended value selects its effect; the first unshipped value
     // clamps to None (authoring typo degrades gracefully)
-    for (uint16_t v = ParticuleFx_Leaves; v <= ParticuleFx_Snow2; ++v)
+    for (uint16_t v = ParticuleFx_Leaves; v <= ParticuleFx_Rain2; ++v)
     {
         map.states().setU(PARTICLE_FX, v);
         if (game->particuleFx() != static_cast<ParticuleFx>(v))
@@ -421,7 +422,7 @@ bool test_particulefx_gate()
             return false;
         }
     }
-    map.states().setU(PARTICLE_FX, ParticuleFx_Snow2 + 1);
+    map.states().setU(PARTICLE_FX, ParticuleFx_Rain2 + 1);
     if (game->particuleFx() != ParticuleFx_None)
     {
         LOGE("particule fx: first unshipped state did not clamp to None");
