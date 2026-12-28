@@ -2868,12 +2868,15 @@ bool test_gamemixin_particulefx()
         if (bmpA.getPixelsConst()[i] != bmpB.getPixelsConst()[i])
             return fail("particule fx off: pass is not inert");
 
-    // snow on: only white flakes appear, bounded by count * w * h (flake
-    // overlap and edge clipping only lower the count)
+    // snow on: only shade-variant white flakes appear -- an opaque gray ramp
+    // v<<16|v<<8|v with v in [(r*(256-shadeJit))>>8, 255] -- bounded by
+    // count * w * (h + hJit) (flake overlap and edge clipping only lower
+    // the count). Derived from the descriptor, so retuning stays green.
     map.states().setU(PARTICLE_FX, ParticuleFx_Snow);
     CFrame bmpC(64, 64);
     rt.sw().drawViewPortDynamic(bmpC);
     const ParticuleFxDef *def = getParticuleFxDef(ParticuleFx_Snow);
+    const uint32_t vMin = (def->r * (256 - def->shadeJit)) >> 8;
     int changed = 0;
     for (int i = 0; i < 64 * 64; ++i)
     {
@@ -2881,12 +2884,52 @@ bool test_gamemixin_particulefx()
         const uint32_t c = bmpC.getPixelsConst()[i];
         if (a == c)
             continue;
-        if (c != WHITE)
-            return fail("particule fx snow: non-white pixel changed");
+        const uint32_t v = c & 0xff;
+        if ((c >> 24) != 0xff || (c & 0xffffff) != v * 0x00010101u || v < vMin)
+            return fail("particule fx snow: non-flake pixel changed");
         ++changed;
     }
-    if (changed == 0 || changed > (int)def->count * def->w * def->h)
+    if (changed == 0 ||
+        changed > (int)def->count * def->w * (def->h + def->hJit))
         return fail("particule fx snow: changed-pixel count out of bounds");
+
+    // blink mechanism pin: a zero-area rect (the firefly off-phase
+    // degenerates h to 0) draws nothing -- the pass stays renderer-generic
+    // on this
+    CFrame bmpZ(16, 16);
+    bmpZ.fill(BLACK);
+    rt.sw().drawRect(bmpZ, rect_t{.x = 0, .y = 0, .width = 8, .height = 0}, WHITE, true);
+    if (nonBlack(bmpZ, 0, 0, 16, 16) != 0)
+        return fail("particule fx: zero-height rect drew pixels");
+
+    // snow2 on: the mix -- changed pixels are opaque grays in either the
+    // snow ramp (v >= (s2->r * (256 - s2->shadeJit)) >> 8) or the ash mix
+    // ramp, bounded by the combined half-and-half areas
+    map.states().setU(PARTICLE_FX, ParticuleFx_Snow2);
+    CFrame bmpD(64, 64);
+    rt.sw().drawViewPortDynamic(bmpD);
+    const ParticuleFxDef *s2 = getParticuleFxDef(ParticuleFx_Snow2);
+    const ParticuleFxDef *ash = getParticuleFxDef(ParticuleFx_Ash);
+    const uint32_t vSnowMin = (s2->r * (256 - s2->shadeJit)) >> 8;
+    const uint32_t vAshMin = (ash->r * (256 - ash->shadeJit)) >> 8;
+    const uint32_t vAshMax = ash->r;
+    int changed2 = 0;
+    for (int i = 0; i < 64 * 64; ++i)
+    {
+        const uint32_t a = bmpA.getPixelsConst()[i];
+        const uint32_t d = bmpD.getPixelsConst()[i];
+        if (a == d)
+            continue;
+        const uint32_t v = d & 0xff;
+        if ((d >> 24) != 0xff || (d & 0xffffff) != v * 0x00010101u ||
+            !((v >= vSnowMin) || (v >= vAshMin && v <= vAshMax)))
+            return fail("particule fx snow2: non-flake pixel changed");
+        ++changed2;
+    }
+    if (changed2 == 0 ||
+        changed2 > (int)(s2->count / 2) * s2->w * (s2->h + s2->hJit) +
+                       (int)(s2->count / 2) * ash->w * (ash->h + ash->hJit))
+        return fail("particule fx snow2: changed-pixel count out of bounds");
 
     map.states().setU(PARTICLE_FX, fxBefore);
     return true;

@@ -19,4 +19,5 @@
 
 bool test_particulefx_defs();
 bool test_particulefx_math();
+bool test_particulefx_jitter();
 bool test_particulefx_gate();

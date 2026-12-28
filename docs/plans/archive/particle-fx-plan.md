@@ -2,7 +2,8 @@
 
 Status: **IMPLEMENTED** (2026-12-27 — spec of record:
 [`particle-fx.md`](../../spec/gamespec/particle-fx.md); §2 backlog carried
-verbatim into the archive). Supersedes the rendering half of
+verbatim into the archive — and shipped the same day on user request, see
+the spec). Supersedes the rendering half of
 [`snow-particle-exploration.md`](../snow-particle-exploration.md) (option B);
 the ini-sidecar toggle idea there is **dropped** — the carrier is the map's
 own state table (task ruling: `State => PARTICLE_FX = 0x7e`).

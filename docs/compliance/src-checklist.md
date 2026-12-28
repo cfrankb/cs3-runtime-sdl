@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-27 |
-| Git HEAD | d9f3544 |
+| Git HEAD | 2582265 |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -38,15 +38,15 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/dirs.h` `0709071e265a3ba5`
 - [x] `src/engine.cpp` `69ae09b858afa380` — covered by t_engine
 - [x] `src/engine.h` `81ea21d1cb95680c` — covered by t_engine
-- [ ] `src/engine_hw.cpp` `a68f777d0f4066a2` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
+- [ ] `src/engine_hw.cpp` `886112f742fa8e47` — partially exercised by the t_sdl_smoke paint test (runs headless without `data/`); dedicated coverage pending
 - [ ] `src/engine_hw.h` `5628733f24041fe6`
-- [x] `src/engine_sw.cpp` `e94d735189c458de` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
+- [x] `src/engine_sw.cpp` `b23e5c9422f502cd` — covered by t_gamemixin (TestRuntime injects a live EngineSW; Phase E pixel oracles)
 - [x] `src/engine_sw.h` `8c1960f33004b0fc` — covered by t_gamemixin
 - [x] `src/events.h` `8e95ab7a8da5846b` — covered by t_game (EVENT_POISON in testPoisonDrain)
 - [ ] `src/filemacros.h` `93c1e202b31182e6`
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `a1fac03af0905143` — covered by t_runtime, t_game, t_fx
-- [x] `src/game.h` `b57c96782139a91a` — covered by t_runtime, t_game, t_fx, t_particulefx
+- [x] `src/game.h` `bfacba41d6096d96` — covered by t_runtime, t_game, t_fx, t_particulefx
 - [x] `src/game_ai.cpp` `e772f750c3d827b4` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
@@ -96,8 +96,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/skills.h` `a8005be0043d59a7` — covered by t_gamestats, t_runtime
 - [x] `src/sounds.h` `5eb2db4559ac082c` — covered by t_combatcues
 - [ ] `src/sprtypes.h` `2c5dd5de86fb1c8d`
-- [x] `src/statedata.cpp` `cb9e02a358bb946c` — covered by t_statedata, t_particulefx
-- [x] `src/statedata.h` `59fd7ade4ff21383` — covered by t_statedata, t_particulefx
+- [x] `src/statedata.cpp` `9b84107daee54c10` — covered by t_statedata, t_particulefx
+- [x] `src/statedata.h` `469a6d92c6d34921` — covered by t_statedata, t_particulefx
 - [x] `src/states.cpp` `e224af3f495c6aa0` — covered by t_states, t_stateparser
 - [x] `src/states.h` `62a6fd1786ae028c` — covered by t_states, t_stateparser
 - [ ] `src/steam_helper.cpp` `10e44ceb6ff5d571` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)

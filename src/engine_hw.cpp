@@ -1313,13 +1313,15 @@ void EngineHW::drawParticuleFx(const int sx, const int sy)
         return;
     const int viewW = getWidth();
     const int viewH = getHeight();
-    const SDL_Color color = SColor::toSColor(RGB(def->r, def->g, def->b));
     for (uint16_t i = 0; i < def->count; ++i)
     {
         int px, py;
-        particuleFxPos(*def, i, m_ticks, viewW, viewH, px, py);
+        uint8_t ph, dim;
+        const ParticuleFxDef &row = particuleFxRow(*def, i);
+        particuleFxPos(row, i, m_ticks, viewW, viewH, px, py, ph, dim);
+        const SDL_Color color = SColor::toSColor(particuleFxShade(row, dim));
         const SDL_FRect rect{(px + sx) * SCALEF, (py + sy) * SCALEF,
-                             SCALEF * def->w, SCALEF * def->h};
+                             SCALEF * row.w, SCALEF * ph};
         drawRect(m_renderer, rect, color, true);
     }
 }

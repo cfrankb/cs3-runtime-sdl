@@ -154,13 +154,14 @@ public:
     static CMap &getMap();
     // ambient particule fx gate (particle-fx-plan.md): the map state
     // PARTICLE_FX selects the effect; absent/0 = None (default for every
-    // existing map), out-of-range clamps to None. Read per draw call, never
+    // existing map), out-of-range clamps to None. The clamp tracks the
+    // last enumerator -- the enum is append-only. Read per draw call, never
     // cached, so savegame restores and map swaps are automatically correct.
     ParticuleFx particuleFx() const
     {
         const uint16_t v = getMap().statesConst().getU(PARTICLE_FX);
-        return v <= ParticuleFx_Rain ? static_cast<ParticuleFx>(v)
-                                     : ParticuleFx_None;
+        return v <= ParticuleFx_Snow2 ? static_cast<ParticuleFx>(v)
+                                      : ParticuleFx_None;
     }
     bool nextLevel();
     void restartLevel();

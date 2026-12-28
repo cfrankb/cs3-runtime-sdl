@@ -1181,12 +1181,14 @@ void EngineSW::drawParticuleFx(CFrame &bitmap, const int sx, const int sy)
         return;
     const int viewW = getWidth();
     const int viewH = getHeight();
-    const Color color = static_cast<Color>(RGB(def->r, def->g, def->b));
     for (uint16_t i = 0; i < def->count; ++i)
     {
         int px, py;
-        particuleFxPos(*def, i, m_ticks, viewW, viewH, px, py);
-        const rect_t rect{px + sx, py + sy, def->w, def->h};
+        uint8_t ph, dim;
+        const ParticuleFxDef &row = particuleFxRow(*def, i);
+        particuleFxPos(row, i, m_ticks, viewW, viewH, px, py, ph, dim);
+        const Color color = static_cast<Color>(particuleFxShade(row, dim));
+        const rect_t rect{px + sx, py + sy, row.w, ph};
         drawRect(bitmap, rect, color, true);
     }
 }

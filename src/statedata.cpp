@@ -64,9 +64,27 @@ const std::list<KeyOption> &getKeyOptions()
 }
 
 // Generic ambient particule fx rows (particle-fx-plan.md): tuning knobs --
-// calibrate on a real map, not on paper.
-static const ParticuleFxDef g_snowDef = {96, 0, 1, 2, 2, 6, 96, 0xff, 0xff, 0xff};
-static const ParticuleFxDef g_rainDef = {128, 1, 5, 1, 3, 0, 0, 0xb0, 0xc4, 0xde};
+// calibrate on a real map, not on paper. Jitter is seed-derived per flake/
+// drop: rain = fast thin streaks with a wide spread; snow = slow puffy
+// flakes, gentler speed/length/shade variation (base vy keeps every flake
+// falling -- a zero-speed flake would hover and sway forever).
+static const ParticuleFxDef g_snowDef = {96, 0, 2, 2, 2, 6, 96, 0xff, 0xff, 0xff, 1, 1, 48};
+static const ParticuleFxDef g_rainDef = {128, 1, 5, 1, 3, 0, 0, 0xb0, 0xc4, 0xde, 2, 1, 64};
+// Backlog rows (plan §2 sketches, shipped 2026-12-27). Falling rows keep
+// base vy - vyJit >= 1 so no flake hovers (a zero-speed falling particle
+// sways in place forever); embers/bubbles rise (negative vy); dust lets
+// vyJit exceed vy for per-seed mixed-sign drift; fireflies hover on
+// purpose -- blink (blinkPeriod > 0, off half degenerates h to 0) plus
+// gentle sway is the whole effect.
+static const ParticuleFxDef g_leavesDef = {32, 0, 2, 2, 2, 10, 120, 0x80, 0x90, 0x30, 1, 1, 32};
+static const ParticuleFxDef g_ashDef = {48, 0, 2, 1, 1, 0, 0, 0x9a, 0x9a, 0x9a, 1, 0, 16};
+static const ParticuleFxDef g_embersDef = {32, 0, -2, 1, 1, 2, 48, 0xff, 0x5a, 0x1e, 1, 0, 96};
+static const ParticuleFxDef g_bubblesDef = {24, 0, -2, 1, 1, 4, 72, 0x90, 0xe0, 0xff, 1, 0, 32};
+static const ParticuleFxDef g_dustDef = {32, 1, 1, 1, 1, 0, 0, 0x8a, 0x8a, 0x8a, 2, 0, 64};
+static const ParticuleFxDef g_firefliesDef = {16, 1, 0, 1, 1, 3, 100, 0xcc, 0xff, 0x33, 1, 0, 0, 90};
+// Snow2 (user request 2026-12-27): mix row -- snow params on even indices,
+// ash on odd (particuleFxRow); even count => exact 50/50 while falling.
+static const ParticuleFxDef g_snow2Def = {96, 0, 2, 2, 2, 6, 96, 0xff, 0xff, 0xff, 1, 1, 48, 0, &g_ashDef};
 
 const ParticuleFxDef *getParticuleFxDef(ParticuleFx fx)
 {
@@ -76,6 +94,20 @@ const ParticuleFxDef *getParticuleFxDef(ParticuleFx fx)
         return &g_snowDef;
     case ParticuleFx_Rain:
         return &g_rainDef;
+    case ParticuleFx_Leaves:
+        return &g_leavesDef;
+    case ParticuleFx_Ash:
+        return &g_ashDef;
+    case ParticuleFx_Embers:
+        return &g_embersDef;
+    case ParticuleFx_Bubbles:
+        return &g_bubblesDef;
+    case ParticuleFx_Dust:
+        return &g_dustDef;
+    case ParticuleFx_Fireflies:
+        return &g_firefliesDef;
+    case ParticuleFx_Snow2:
+        return &g_snow2Def;
     case ParticuleFx_None:
     default:
         return nullptr;
