@@ -2985,13 +2985,13 @@ namespace
 
     // boss_skill_beserk plan §5/§7: arm -> yellow tell -> locked-line
     // charge run -> contact, on a manual 2x2-hitbox boss (no asset repo
-    // needed; the shipped bosses.ini declares no beserk slot).
+    // needed; the shipped bosses.ini declares no BERSERK slot).
     bool testBossCharge()
     {
         int idxBeserk = -1;
         for (size_t i = 0; i < g_skillDefs.size(); ++i)
             if (g_skillDefs[i].name && g_skillDefs[i].kind == SKILL_CHARGE &&
-                std::string(g_skillDefs[i].name) == "beserk")
+                std::string(g_skillDefs[i].name) == "BERSERK")
                 idxBeserk = static_cast<int>(i);
         if (idxBeserk < 0)
         {

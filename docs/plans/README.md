@@ -588,7 +588,9 @@ by concern).
 ## 34. `boss_skill_beserk.md`
 - blob `a56055e0a7f4` @ HEAD `bacb208` (2026-12-26 snapshot, final)
 ARCHIVED 2026-12-26, now at archive/boss_skill_beserk.md — implemented on
-the plan defaults (Q1 `beserk` lowercase token; engine + tests only, full
+the plan defaults (Q1 `beserk` lowercase token — renamed `BERSERK` by
+maintainer ruling 2026-12-28, strict uppercase like every other skill;
+engine + tests only, full
 ctest 158/158 + ASAN/UBSAN clean). Shipped `bosses.ini` deliberately
 untouched (no boss named — Q2 content + Q3 v2 asset-pull deferred until a
 boss is named / the audition fails, per bosses-ini-key step 7).
@@ -701,7 +703,8 @@ in place.
     pending on the maintainer.
 17. ~~beserk plan (#34)~~ Q1–Q3 ruled on plan defaults 2026-12-26 +
    implemented same day (§34, archived): Q1 `beserk` lowercase token
-   (registry match is case-sensitive); Q2 shipped ini untouched until a
+   (registry match is case-sensitive; renamed `BERSERK` 2026-12-28,
+   maintainer ruling); Q2 shipped ini untouched until a
    boss is named (bosses-ini-key step 7); Q3 v2 asset-pull deferred —
    v1 cues 100 % existing vocabulary.
 

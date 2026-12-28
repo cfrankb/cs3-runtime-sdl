@@ -789,9 +789,9 @@ bool test_bossdata_skill_ini()
 
 // boss_skill_beserk §2/§4 ini surface: the optional `run` sequence line
 // (plain + @ref forms, absent -> zero length), the three charge payload
-// keys on a `beserk` skill line (rate/speed/damage/cooldown/phase), their
+// keys on a `BERSERK` skill line (rate/speed/damage/cooldown/phase), their
 // defaults when absent, the warn+ignore on non-CHARGE lines, and the
-// case-sensitive token pin (Q1 ruling: lowercase `beserk` only).
+// case-sensitive token pin (ruling 2026-12-28: uppercase `BERSERK` only).
 bool test_bossdata_charge_ini()
 {
     namespace fs = std::filesystem;
@@ -802,13 +802,13 @@ bool test_bossdata_charge_ini()
         std::ofstream out(dir + "/bosses.ini");
         out << "[Charge]\ntype 1\nhp 5\nmoving 2\nrun 4\n"
             << "phase switch at 75%, 50%\n" // 3 phases: phase=2,3 stays in range
-            << "skill beserk rate=99 speed=2 damage=7 cooldown=333 phase=2,3\n"
+            << "skill BERSERK rate=99 speed=2 damage=7 cooldown=333 phase=2,3\n"
             << "[Dflt]\ntype 2\nhp 5\nmoving 2\nrun @moving\n"
-            << "skill beserk rate=5\n"
+            << "skill BERSERK rate=5\n"
             << "[Other]\ntype 3\nhp 5\nmoving 2\n"
             << "skill BULLET rate=10 tile=TILES_FIREBALL speed=2 damage=3 cooldown=7\n"
             << "[Case]\ntype 4\nhp 5\nmoving 2\n"
-            << "skill BESERK rate=5\n"; // unknown token: skipped (case-sensitive)
+            << "skill beserk rate=5\n"; // unknown token: skipped (case-sensitive)
     }
 
     freeBossData();
@@ -828,10 +828,10 @@ bool test_bossdata_charge_ini()
     bool ok = true;
     // registry row: the charge is its own damage channel (direct addHealth),
     // so the row carries no fx payload (plan §1)
-    const int idxCharge = idxOf("beserk");
+    const int idxCharge = idxOf("BERSERK");
     if (idxCharge < 0)
     {
-        LOGE("charge-ini: registry row 'beserk' missing");
+        LOGE("charge-ini: registry row 'BERSERK' missing");
         ok = false;
     }
     else if (g_skillDefs[static_cast<size_t>(idxCharge)].kind != SKILL_CHARGE ||
@@ -892,12 +892,13 @@ bool test_bossdata_charge_ini()
         ok = false;
     }
 
-    // [Case]: resolveSkill is case-sensitive -- `BESERK` is an unknown
-    // token (LOGE + skipped), only the lowercase Q1 ruling resolves
+    // [Case]: resolveSkill is case-sensitive -- lowercase `beserk` is an
+    // unknown token (LOGE + skipped); only the uppercase 2026-12-28
+    // ruling resolves
     const bossData_t *k = getBossData(4);
     if (!k || k->skillCount != 0)
     {
-        LOGE("charge-ini: [Case] BESERK must not resolve (count %d)",
+        LOGE("charge-ini: [Case] beserk must not resolve (count %d)",
              k ? k->skillCount : -1);
         ok = false;
     }

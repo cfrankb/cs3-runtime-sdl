@@ -222,7 +222,7 @@ ticks, color, glowCaster)` pending machinery — a pattern skill is just
   gate, the boss walks a step **past its landing tile inside the same
   `manageBosses` call** and position asserts miss (pick a speed whose
   gate misses the jump tick).
-- **Charge** (`SKILL_CHARGE`, token `beserk`, plan boss_skill_beserk): the
+- **Charge** (`SKILL_CHARGE`, token `BERSERK`, plan boss_skill_beserk): the
   one kind that does **not** ride the pending-strike machinery. The cast
   tick only arms: a YELLOW boss tell (`scheduleTell`) + the `attack_sound`
   roar, with a **runtime-only** record (`BossChargeRec` in CGame — not a
@@ -239,7 +239,7 @@ ticks, color, glowCaster)` pending machinery — a pattern skill is just
   (also against an i-framed player — never pin), an obstacle or the
   24-step cap stops it back to Chase. A tell drops on any state away from
   Chase; leaving Charge mid-run clears only the run record. Slot payload:
-  `speed=`/`damage=`/`cooldown=` keys on the `beserk` line (warn + ignored
+  `speed=`/`damage=`/`cooldown=` keys on the `BERSERK` line (warn + ignored
   on other kinds); registry row carries `damage` but no fx payload — the
   charge is its own damage channel.
 

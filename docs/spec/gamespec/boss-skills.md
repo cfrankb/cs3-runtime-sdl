@@ -25,7 +25,7 @@ damage/boxes/freeze: a clone is volume, not weight).
 
 | field | meaning |
 |-------|---------|
-| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE`, `METEOR_SHOWER`, `ICE_STORM`, `LIGHTNING_STORM`, `TELEPORT`, `FIREWALL`, `beserk` (lowercase only — the registry match is case-sensitive, plan boss_skill_beserk Q1) |
+| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE`, `METEOR_SHOWER`, `ICE_STORM`, `LIGHTNING_STORM`, `TELEPORT`, `FIREWALL`, `BERSERK` (uppercase only — the registry match is case-sensitive; maintainer ruling 2026-12-28 renamed the plan's Q1 lowercase `beserk` token) |
 | `kind` | `SKILL_BULLET` / `SKILL_SPECIAL1` / `SKILL_FX` / `SKILL_FX_MULTI` / `SKILL_TELEPORT` / `SKILL_FIREWALL` / `SKILL_CHARGE` |
 | `effectId` | damaging Fx id (index into `g_fxData`) for the `SKILL_FX`-family kinds; may be shared by several rows (§1 first-match rule) |
 | `telegraphFx` / `telegraphTtl` | warning Fx id, `-1` = none; warning lead (ticks) before the strike spawns, `0` = cast is instant |
@@ -52,7 +52,7 @@ bulletSpec_t bullet; uint32_t phaseMask; uint8_t chargeSpeed; int16_t
 damageOvr; uint16_t cooldown; uint8_t count; }`, filled from repeated ini lines
 `skill NAME rate=N [phase=P[,P…]]`
 (BULLET additionally `skill BULLET rate=N tile=T [algo=A] [sound=S]
-[ttl=T]`; CHARGE additionally `skill beserk rate=N [speed=S] [damage=D]
+[ttl=T]`; CHARGE additionally `skill BERSERK rate=N [speed=S] [damage=D]
 [cooldown=C]` — plan boss_skill_beserk §4: the three charge keys land on
 CHARGE slots only, on other kinds they `LOGW` + are ignored; `speed=` 0
 clamps to 1, `damage=` clamps to 0..32767 (`-1` sentinel = fall back to
@@ -66,7 +66,7 @@ mandatory and non-blank and `rate > 0`, else `LOGE` + entry skipped.
 `rate` is the rng gate bound (`rng.range(0, rate) == 0` casts; `rate = 0` =
 declared, never fires — `rng.range` degenerates at 0; for BULLET, rate 0 is
 rejected at load instead). Bosses without `skill` lines keep
-`skillCount = 0` and cast nothing. A boss declaring `beserk` may also carry
+`skillCount = 0` and cast nothing. A boss declaring `BERSERK` may also carry
 the optional `run N` / `run @moving` sequence line (`bossData_t::run`):
 the Charge state animates it, falling back to `moving` when absent or
 zero-length (never the `Hidden` trap while `moving` lives).

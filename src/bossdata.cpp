@@ -1512,9 +1512,10 @@ std::vector<bossSkillDef_t> g_skillDefs = {
     // boss_skill_beserk plan §1: the charge is its own damage channel (a
     // direct addHealth in the game_ai stepper), not an fx hitbox strike —
     // no effectId/hitboxFile/baseFrame. The row damage is the default; a
-    // slot may override it with `damage=`. Token stays the plan's literal
-    // lowercase `beserk` (Q1 default; resolveSkill is case-sensitive).
-    {.name = "beserk",
+    // slot may override it with `damage=`. Token `BERSERK` (maintainer
+    // ruling 2026-12-28: uppercase like every other skill, overriding the
+    // plan's Q1 lowercase default; resolveSkill is case-sensitive).
+    {.name = "BERSERK",
      .kind = SKILL_CHARGE,
      .damage = 10,
      .frames = {},

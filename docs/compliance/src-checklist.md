@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-28 |
-| Git HEAD | 5611a2e |
+| Git HEAD | 9ae963a |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -26,7 +26,7 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/attr.h` `62080950112d0a69`
 - [x] `src/boss.cpp` `e7f0184150fcd413` — covered by t_boss
 - [x] `src/boss.h` `403bce2d7a5148d8` — covered by t_boss
-- [x] `src/bossdata.cpp` `b59bdf0ea06ded52` — covered by t_bossdata
+- [x] `src/bossdata.cpp` `de9e7bb8d767edda` — covered by t_bossdata
 - [x] `src/bossdata.h` `b9a4efd9a5c34b8d` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
