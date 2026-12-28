@@ -165,6 +165,8 @@ public:
     void drawViewPortDynamic(CFrame &bitmap);
     void drawFx(CFrame &bitmap, const bool front, const int viewLeft, const int viewTop);
     void drawBossses(CFrame &bitmap, const int mx, const int my, const int sx, const int sy);
+    // generic ambient particule fx front pass (particle-fx-plan.md)
+    void drawParticuleFx(CFrame &bitmap, const int sx, const int sy);
     void drawLevelIntro(CFrame &bitmap);
     void drawFont(CFrame &frame, int x, int y, const char *text, Color color = WHITE, Color bgcolor = BLACK, const int scaleX = 1, const int scaleY = 1, const bool italic = false);
     void drawFont6x6(CFrame &bitmap, int x, int y, const char *text, const Color color = WHITE, const Color bgcolor = BLACK);

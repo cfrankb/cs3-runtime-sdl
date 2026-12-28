@@ -54,10 +54,30 @@ const std::list<KeyOption> g_keyOptions = {
     DEF(MUSIC),
     DEF(NEXT_LEVEL_UUID),
     DEF(CHUTE_LEVEL_UUID),
+    DEF(PARTICLE_FX),
     DEF(PRIVATE),
 };
 
 const std::list<KeyOption> &getKeyOptions()
 {
     return g_keyOptions;
+}
+
+// Generic ambient particule fx rows (particle-fx-plan.md): tuning knobs --
+// calibrate on a real map, not on paper.
+static const ParticuleFxDef g_snowDef = {96, 0, 1, 2, 2, 6, 96, 0xff, 0xff, 0xff};
+static const ParticuleFxDef g_rainDef = {128, 1, 5, 1, 3, 0, 0, 0xb0, 0xc4, 0xde};
+
+const ParticuleFxDef *getParticuleFxDef(ParticuleFx fx)
+{
+    switch (fx)
+    {
+    case ParticuleFx_Snow:
+        return &g_snowDef;
+    case ParticuleFx_Rain:
+        return &g_rainDef;
+    case ParticuleFx_None:
+    default:
+        return nullptr;
+    }
 }

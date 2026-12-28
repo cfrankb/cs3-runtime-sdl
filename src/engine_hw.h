@@ -71,6 +71,8 @@ private:
     void drawGlowBlit(const Tile *tile, const int x, const int y, const uint8_t color,
                       const int ttl, const SDL_FlipMode flip = SDL_FLIP_NONE);
     void drawBossses(const int mx, const int my, const int sx, const int sy);
+    // generic ambient particule fx front pass (particle-fx-plan.md)
+    void drawParticuleFx(const int sx, const int sy);
     void drawScroll();
     void drawEventText();
     void drawTimeout();

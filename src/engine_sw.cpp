@@ -1148,6 +1148,9 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
 
     // draw Bosses
     drawBossses(bitmap, m_cx, m_cy, g.maxCols * CBoss::BOSS_GRANULAR_FACTOR, g.maxRows * CBoss::BOSS_GRANULAR_FACTOR);
+    // generic ambient particule fx (particle-fx-plan.md): frontmost, glued
+    // to the shaking viewport
+    drawParticuleFx(bitmap, shakeX, shakeY);
     m_viewShakeX = 0;
     m_viewShakeY = 0;
 
@@ -1165,6 +1168,26 @@ void EngineSW::drawViewPortDynamic(CFrame &bitmap)
             const int py = (by - g.my) * TILE_SIZE + (g.oy ? -g.halfOffset : 0) + shakeY;
             blendTint(bitmap, px, py, TILE_SIZE, TILE_SIZE, 0x0000ff, 120, 255); // hw RED_BUMP
         }
+    }
+}
+
+// Generic ambient particule fx (particle-fx-plan.md): mirrors EngineHW --
+// stateless tick-derived positions in screen space, frontmost, glued to the
+// shaking viewport; filled rects only.
+void EngineSW::drawParticuleFx(CFrame &bitmap, const int sx, const int sy)
+{
+    const ParticuleFxDef *def = getParticuleFxDef(m_game->particuleFx());
+    if (!def)
+        return;
+    const int viewW = getWidth();
+    const int viewH = getHeight();
+    const Color color = static_cast<Color>(RGB(def->r, def->g, def->b));
+    for (uint16_t i = 0; i < def->count; ++i)
+    {
+        int px, py;
+        particuleFxPos(*def, i, m_ticks, viewW, viewH, px, py);
+        const rect_t rect{px + sx, py + sy, def->w, def->h};
+        drawRect(bitmap, rect, color, true);
     }
 }
 
@@ -1516,7 +1539,7 @@ void EngineSW::drawPreScreen(CFrame &bitmap)
     bitmap.fill(BLACK);
     // Blinking start prompt (digest §3), mirrored from Engine::drawPreScreen;
     // m_ticks is the served mixin's counter (shadow reference).
-    if ((m_ticks >> 3) & 1)
+    if ((m_ticks >> 3) & 3)
         drawFont(bitmap, x, y, t, WHITE);
 }
 

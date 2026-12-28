@@ -276,7 +276,7 @@ void Engine::drawPreScreen()
     const int y = (getHeight() - FONT_SIZE) / 2;
     // Blinking start prompt (digest §3), same >>3 cadence as the title
     // screen's "PRESS SPACE TO START"; the Space parity lives in doInput().
-    if ((m_ticks >> 3) & 1)
+    if ((m_ticks >> 3) & 3)
         drawFont(x, y, t, WHITE, 1, 1);
 }
 

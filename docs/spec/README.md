@@ -10,6 +10,15 @@
 - [ipath-algorithm-candidates.md](ipath-algorithm-candidates.md) —
   evaluation of proposed `IPath` additions (verdicts + adoption order;
   not state-of-the-world).
+- [tiledef-data-format.md](tiledef-data-format.md) —
+  evaluation: hardcoded `tileDefs` table vs runtime JSON (verdict: keep
+  the constexpr table; revisit triggers + adoption checklist;
+  not state-of-the-world).
+- [gamespec/particle-fx.md](gamespec/particle-fx.md) —
+  ambient particule FX (snow/rain), state-of-the-world: `PARTICLE_FX`
+  map-state carrier, descriptor table, stateless tick-derived position
+  math, HW/SW front passes; future-effect backlog in the shipped plan §2
+  (archive).
 
 ## tests
 

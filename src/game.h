@@ -30,6 +30,8 @@
 #include "game_auto.h"
 #include "gamesfx.h"
 #include "bossdata.h"
+#include "states.h"
+#include "statedata.h"
 
 class CGameStats;
 class CMapArch;
@@ -150,6 +152,16 @@ public:
     void addKey(const uint8_t c);
     int goalCount() const;
     static CMap &getMap();
+    // ambient particule fx gate (particle-fx-plan.md): the map state
+    // PARTICLE_FX selects the effect; absent/0 = None (default for every
+    // existing map), out-of-range clamps to None. Read per draw call, never
+    // cached, so savegame restores and map swaps are automatically correct.
+    ParticuleFx particuleFx() const
+    {
+        const uint16_t v = getMap().statesConst().getU(PARTICLE_FX);
+        return v <= ParticuleFx_Rain ? static_cast<ParticuleFx>(v)
+                                     : ParticuleFx_None;
+    }
     bool nextLevel();
     void restartLevel();
     void restartGame();

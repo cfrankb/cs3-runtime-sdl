@@ -2832,3 +2832,62 @@ bool test_gamemixin_esc_back()
     game.setMode(modeBefore);
     return ok;
 }
+
+// --- particule fx SW oracle (particle-fx-plan.md §5) ------------------------
+bool test_gamemixin_particulefx()
+{
+    TestRuntime rt;
+    installFixture(rt);
+    CGame &game = *CGame::getGame();
+    CMap &map = game.getMap();
+    rt.animator_()->reloadTileData();
+    rt.setWidth(64);
+    rt.setHeight(64); // 4x4 tiles
+    map.clear();
+    map.resize(10, 10, TILES_BLANK, true);
+    game.getMonsters().clear();
+    game.getFx().clear();
+    game.getBosses().clear();
+    // the player always draws at their position (P0): park them in a cell
+    // outside the viewport this test renders
+    game.player().setPos(Pos{0, 9});
+    rt.camX() = 0;
+    rt.camY() = 0;
+    rt.ticks() = 100; // even: the bump-flash parity blink stays off
+
+    const uint16_t fxBefore = map.statesConst().getU(PARTICLE_FX);
+
+    // off (key absent -- setU(k, 0) erases): two draws at the same tick are
+    // pixel-identical, the pass touches nothing
+    CFrame bmpA(64, 64);
+    CFrame bmpB(64, 64);
+    map.states().setU(PARTICLE_FX, 0);
+    rt.sw().drawViewPortDynamic(bmpA);
+    rt.sw().drawViewPortDynamic(bmpB);
+    for (int i = 0; i < 64 * 64; ++i)
+        if (bmpA.getPixelsConst()[i] != bmpB.getPixelsConst()[i])
+            return fail("particule fx off: pass is not inert");
+
+    // snow on: only white flakes appear, bounded by count * w * h (flake
+    // overlap and edge clipping only lower the count)
+    map.states().setU(PARTICLE_FX, ParticuleFx_Snow);
+    CFrame bmpC(64, 64);
+    rt.sw().drawViewPortDynamic(bmpC);
+    const ParticuleFxDef *def = getParticuleFxDef(ParticuleFx_Snow);
+    int changed = 0;
+    for (int i = 0; i < 64 * 64; ++i)
+    {
+        const uint32_t a = bmpA.getPixelsConst()[i];
+        const uint32_t c = bmpC.getPixelsConst()[i];
+        if (a == c)
+            continue;
+        if (c != WHITE)
+            return fail("particule fx snow: non-white pixel changed");
+        ++changed;
+    }
+    if (changed == 0 || changed > (int)def->count * def->w * def->h)
+        return fail("particule fx snow: changed-pixel count out of bounds");
+
+    map.states().setU(PARTICLE_FX, fxBefore);
+    return true;
+}

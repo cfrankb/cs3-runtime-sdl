@@ -34,3 +34,4 @@ bool test_gamemixin_camera();
 bool test_gamemixin_fx_draw();
 bool test_gamemixin_you_win();
 bool test_gamemixin_esc_back();
+bool test_gamemixin_particulefx();

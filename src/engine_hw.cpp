@@ -1275,6 +1275,9 @@ void EngineHW::drawViewPortDynamic()
 
     // draw Bosses
     drawBossses(m_state.m_cx, m_state.m_cy, g.maxCols * CBoss::BOSS_GRANULAR_FACTOR, g.maxRows * CBoss::BOSS_GRANULAR_FACTOR);
+    // generic ambient particule fx (particle-fx-plan.md): frontmost, glued
+    // to the shaking viewport
+    drawParticuleFx(sx, sy);
     m_viewShakeX = 0;
     m_viewShakeY = 0;
 
@@ -1297,6 +1300,27 @@ void EngineHW::drawViewPortDynamic()
             drawRect(m_renderer, cell, SColor::RED_BUMP, true);
             SDL_SetRenderDrawBlendMode(m_renderer, oldMode);
         }
+    }
+}
+
+// Generic ambient particule fx (particle-fx-plan.md): stateless tick-derived
+// positions in screen space, frontmost, glued to the shaking viewport.
+// Filled rects only -- no art asset.
+void EngineHW::drawParticuleFx(const int sx, const int sy)
+{
+    const ParticuleFxDef *def = getParticuleFxDef(m_game->particuleFx());
+    if (!def)
+        return;
+    const int viewW = getWidth();
+    const int viewH = getHeight();
+    const SDL_Color color = SColor::toSColor(RGB(def->r, def->g, def->b));
+    for (uint16_t i = 0; i < def->count; ++i)
+    {
+        int px, py;
+        particuleFxPos(*def, i, m_ticks, viewW, viewH, px, py);
+        const SDL_FRect rect{(px + sx) * SCALEF, (py + sy) * SCALEF,
+                             SCALEF * def->w, SCALEF * def->h};
+        drawRect(m_renderer, rect, color, true);
     }
 }
 
