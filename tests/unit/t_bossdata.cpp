@@ -632,7 +632,11 @@ bool test_bossdata_skill_ini()
             << "skill SPECIAL1 rate=5\n"                      // absent phase= = all
             << "skill LIGHTNING_STRIKE rate=4 phase=9\n"      // out of range: clamped to 3
             << "[PhaseCap]\ntype 7\nhp 5\nmoving 2\n"
-            << "phase switch at 25%, 150%, 75%, 50%\n";       // 150 dropped, cap 3, sorted desc
+            << "phase switch at 25%, 150%, 75%, 50%\n"      // 150 dropped, cap 3, sorted desc
+            << "[Storm]\ntype 8\nhp 5\nmoving 2\n"
+            << "phase switch at 50%\n"
+            << "skill LIGHTNING_STORM rate=60 phase=2 count=10\n"
+            << "skill METEOR rate=45 count=7\n"; // count on non-MULTI: warn+ignore
     }
 
     freeBossData();
@@ -757,6 +761,24 @@ bool test_bossdata_skill_ini()
     {
         LOGE("skill-ini: [PhaseCap] thresholds %d/%d/%d want 75/50/25",
              c ? c->phasePct[0] : -1, c ? c->phasePct[1] : -1, c ? c->phasePct[2] : -1);
+        ok = false;
+    }
+
+    // skill_lightning_storm: count= binds FX_MULTI slots only (warn+ignore
+    // elsewhere); absent count = 0 = kind default at cast time
+    const bossData_t *st = getBossData(8);
+    if (!st || st->skillCount != 2 || st->skills[0].skill != idxOf("LIGHTNING_STORM") ||
+        st->skills[0].rate != 60 || st->skills[0].phaseMask != 0x2u ||
+        st->skills[0].count != 10)
+    {
+        LOGE("skill-ini: [Storm] slot0 wrong (count %d, mask 0x%x)",
+             st ? st->skillCount : -1, st ? st->skills[0].phaseMask : 0u);
+        ok = false;
+    }
+    else if (st->skills[1].count != 0)
+    {
+        LOGE("skill-ini: [Storm] count=%d applied to non-MULTI skill",
+             st->skills[1].count);
         ok = false;
     }
 

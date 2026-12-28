@@ -4,8 +4,8 @@
 
 | Checkpoint | Value |
 |---|---|
-| Date | 2026-12-27 |
-| Git HEAD | 056121f |
+| Date | 2026-12-28 |
+| Git HEAD | 5611a2e |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -26,8 +26,8 @@ See [README](README.md) for the verification procedure.
 - [ ] `src/attr.h` `62080950112d0a69`
 - [x] `src/boss.cpp` `e7f0184150fcd413` — covered by t_boss
 - [x] `src/boss.h` `403bce2d7a5148d8` — covered by t_boss
-- [x] `src/bossdata.cpp` `d45be0437ce260e0` — covered by t_bossdata
-- [x] `src/bossdata.h` `1fbc3cc077a459a5` — covered by t_bossdata
+- [x] `src/bossdata.cpp` `b59bdf0ea06ded52` — covered by t_bossdata
+- [x] `src/bossdata.h` `b9a4efd9a5c34b8d` — covered by t_bossdata
 - [ ] `src/build.h` `76583a503a9cada0`
 - [ ] `src/chars.h` `0982da541f3fc76e`
 - [x] `src/color.h` `7c73f3a60b02d4cd` — covered by t_sdl_smoke (test_sdl_dualcolor_font pixel oracle: dualColorTop + DUAL_COLOR_CUT)
@@ -47,7 +47,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/font8x8.h` `4f1aad043fb7238a` — covered by t_sdl_smoke (test_sdl_dualcolor_font: synthetic 0xFF font with 'C' row 3 punched, no `data/bitfont.bin` needed; `loadRawFont` degrades to `false` without it — finding 3 fixed 2026-12-15)
 - [x] `src/game.cpp` `a1fac03af0905143` — covered by t_runtime, t_game, t_fx
 - [x] `src/game.h` `ddcc6524b0d565cd` — covered by t_runtime, t_game, t_fx, t_particulefx
-- [x] `src/game_ai.cpp` `e772f750c3d827b4` — covered by t_game_ai
+- [x] `src/game_ai.cpp` `10d69a0593127716` — covered by t_game_ai
 - [x] `src/game_auto.cpp` `df75367c443cfb1e` — covered by t_ifile
 - [x] `src/game_auto.h` `8964511c15d0f6a9` — covered by t_ifile
 - [x] `src/gamemixin.cpp` `56c654187f1863bb` — covered by t_runtime, t_gamemixin (Phase E: draw/viewports/input/screens/bosses/savegame; mainLoop terminal/victory branch by test_gamemixin_you_win; MODE_PLAY gameplay/manageGamePlay deferred, headless-unsafe)

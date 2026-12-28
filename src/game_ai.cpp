@@ -692,8 +692,14 @@ void CGame::manageBosses(const uint32_t ticks)
                     // telegraphTtl 0 = legacy immediate spawn, no warning
                     // boss-phases plan M3: MULTI scatters N rng-offset tiles
                     // around the player with staggered leads (a pattern the
-                    // player walks out of, not one tile to flee)
-                    const int casts = sk.kind == SKILL_FX_MULTI ? MULTI_TARGETS : 1;
+                    // player walks out of, not one tile to flee).
+                    // skill_lightning_storm: the slot's count= overrides N;
+                    // the row's stagger knob spaces the leads (0 = the
+                    // LIGHTNING_STORM simultaneous burst)
+                    const int casts = sk.kind == SKILL_FX_MULTI
+                                          ? (slot.count != 0 ? static_cast<int>(slot.count)
+                                                             : MULTI_TARGETS)
+                                          : 1;
                     const int color = sk.telegraphColor ? sk.telegraphColor
                                                         : telegraphColorFor(sk.damage);
                     for (int c = 0; c < casts; ++c)
@@ -709,7 +715,7 @@ void CGame::manageBosses(const uint32_t ticks)
                         }
                         if (sk.telegraphTtl > 0)
                             scheduleFx(sk.effectId, tx, ty,
-                                       sk.telegraphTtl + c * MULTI_STAGGER,
+                                       sk.telegraphTtl + c * sk.stagger,
                                        color, static_cast<int>(bi));
                         else
                             spawnFx(sk.effectId, tx, ty);

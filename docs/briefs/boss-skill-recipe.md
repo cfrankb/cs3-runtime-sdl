@@ -13,7 +13,7 @@ lines. Seven kinds:
 | `SKILL_BULLET` | boss projectile attack; slot is self-contained (`tile=` mandatory + optional `algo=`/`sound=`/`ttl=`) |
 | `SKILL_SPECIAL1` | rate-gating boss contact damage only |
 | `SKILL_FX` | new tile-targeted animated attack (this recipe) |
-| `SKILL_FX_MULTI` | the `SKILL_FX` cast scattered over N rng-offset tiles around the player (§6) |
+| `SKILL_FX_MULTI` | the `SKILL_FX` cast scattered over N rng-offset tiles around the player (§6; slot `count=` scales N, row `stagger` spaces the leads, 0 = simultaneous) |
 | `SKILL_FIREWALL` | a cardinal line of staggered strikes from boss toward player (§6) |
 | `SKILL_TELEPORT` | moves the boss itself (tell sentinel + jump), no tile strike (§6) |
 | `SKILL_CHARGE` | boss charges the player down a locked row/column: tell + roar, then a stepped run landing one contact hit (§6) |
@@ -189,12 +189,15 @@ ticks, color, glowCaster)` pending machinery — a pattern skill is just
 `manageBosses` is the only per-kind code (`src/game_ai.cpp`, literals in
 `GamePrivate`):
 
-- **Scatter** (`SKILL_FX_MULTI`, `METEOR_SHOWER` / `ICE_STORM`): one
-  `scheduleFx` per rng-offset tile around the player, lead += `c *
-  MULTI_STAGGER`. Clone rows carry **no hitboxes and no unique fx id** —
-  landings resolve through `skillForFx(effectId)` to the base row, so the
-  clone is volume, not weight. Give clones a row `damage` only to steer the
-  telegraph color.
+- **Scatter** (`SKILL_FX_MULTI`, `METEOR_SHOWER` / `ICE_STORM` /
+  `LIGHTNING_STORM`): one `scheduleFx` per rng-offset tile around the
+  player, lead += `c * sk.stagger` (row knob, default 3 = legacy
+  `MULTI_STAGGER`; `LIGHTNING_STORM` sets 0 — a simultaneous burst). The
+  slot's `count=` ini key overrides the target count (FX_MULTI slots only,
+  warn+ignore elsewhere; absent/0 = `MULTI_TARGETS`). Clone rows carry
+  **no hitboxes and no unique fx id** — landings resolve through
+  `skillForFx(effectId)` to the base row, so the clone is volume, not
+  weight. Give clones a row `damage` only to steer the telegraph color.
 - **Line** (`SKILL_FIREWALL`): step `CGame::translate(t, aim)` from the
   boss's `worldPos()` toward the player along the dominant cardinal axis,
   one staggered pending entry per tile, break when `!m_map.isValid`. The
@@ -249,6 +252,7 @@ whole cast loop) and a target within `distance_pursuit`.
 - [ ] `g_skillDefs` row appended (`src/bossdata.cpp`)
 - [ ] `<assets>/fx/<NAME>.json` authored (or `default_box = true`)
 - [ ] `telegraphTtl` / `telegraphFx` / `attack_sound` / `freeze_on_hit` set
+  (`stagger` on FX_MULTI rows only: 0 = simultaneous burst, else 3)
 - [ ] `skill NAME rate=N` line(s) in `bosses.ini`
 - [ ] `SKILL_CHARGE` only: `speed=`/`damage=`/`cooldown=` on the slot line
   + optional `run` seq (no fx json / telegraph rows — the charge is its

@@ -6,6 +6,8 @@ steps 1-6; telegraph art deferred to
 [`docs/plans/telegraph-art-task.md`](../plans/telegraph-art-task.md)).
 Phases and the four pattern skills shipped 2026-12-14
 (`docs/plans/archive/boss-phases-implementation-plan.md`).
+`LIGHTNING_STORM` shipped 2026-12-28
+(`docs/plans/archive/skill_lightning_storm.md`).
 
 Extract: a named skill is a registry row; a boss declares up to four
 `skill NAME rate=N [phase=…]` slots; the Chase-branch cast trigger rolls
@@ -23,10 +25,11 @@ damage/boxes/freeze: a clone is volume, not weight).
 
 | field | meaning |
 |-------|---------|
-| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE`, `METEOR_SHOWER`, `ICE_STORM`, `TELEPORT`, `FIREWALL`, `beserk` (lowercase only — the registry match is case-sensitive, plan boss_skill_beserk Q1) |
+| `name` | ini token: `BULLET`, `SPECIAL1`, `LIGHTNING_STRIKE`, `METEOR`, `ICE_SPIKE`, `METEOR_SHOWER`, `ICE_STORM`, `LIGHTNING_STORM`, `TELEPORT`, `FIREWALL`, `beserk` (lowercase only — the registry match is case-sensitive, plan boss_skill_beserk Q1) |
 | `kind` | `SKILL_BULLET` / `SKILL_SPECIAL1` / `SKILL_FX` / `SKILL_FX_MULTI` / `SKILL_TELEPORT` / `SKILL_FIREWALL` / `SKILL_CHARGE` |
 | `effectId` | damaging Fx id (index into `g_fxData`) for the `SKILL_FX`-family kinds; may be shared by several rows (§1 first-match rule) |
 | `telegraphFx` / `telegraphTtl` | warning Fx id, `-1` = none; warning lead (ticks) before the strike spawns, `0` = cast is instant |
+| `stagger` | extra lead ticks per extra scatter target (`SKILL_FX_MULTI` cast); `0` = all strikes land on the same tick (simultaneous burst — `LIGHTNING_STORM`); default 3 mirrors `MULTI_STAGGER` (plan skill_lightning_storm) |
 | `damage` | hp dealt to player per collision registration; `0` = status-only strike (never hurts) |
 | `freeze_on_hit` | `true`: a landing hit also runs the freeze mechanic (`CGame::freezePlayer`: `S_FREEZE_TIMER` + `SOUND_FREEZE_SHATTER`), silently — no `EVENT_FREEZE` banner, that is the `ATTR_FREEZE_TRAP` trigger's own dialect (`docs/bugs/resolved/bug_ice_spike.md`); a dodged strike never freezes. `isFrozen()` throttles the repeat while the boxes keep overlapping |
 | `telegraphColor` | declared tell severity (`TelegraphColor`); `TELEGRAPH_NONE` = derive from `damage` via `telegraphColorFor()` — a damage-free strike must declare `TELEGRAPH_RED` to keep the tile marker |
@@ -46,14 +49,17 @@ table, **not** serialized state: no `ENGINE_VERSION` coupling.
 
 `bossSkill_t { uint8_t skill /* g_skillDefs index */; uint8_t rate;
 bulletSpec_t bullet; uint32_t phaseMask; uint8_t chargeSpeed; int16_t
-damageOvr; uint16_t cooldown; }`, filled from repeated ini lines
+damageOvr; uint16_t cooldown; uint8_t count; }`, filled from repeated ini lines
 `skill NAME rate=N [phase=P[,P…]]`
 (BULLET additionally `skill BULLET rate=N tile=T [algo=A] [sound=S]
 [ttl=T]`; CHARGE additionally `skill beserk rate=N [speed=S] [damage=D]
 [cooldown=C]` — plan boss_skill_beserk §4: the three charge keys land on
 CHARGE slots only, on other kinds they `LOGW` + are ignored; `speed=` 0
 clamps to 1, `damage=` clamps to 0..32767 (`-1` sentinel = fall back to
-the registry row), `cooldown=` clamps to 0..65535) into `skills[0..skillCount)` in file order. Cap 4: a 5th line
+the registry row), `cooldown=` clamps to 0..65535; FX_MULTI additionally
+`skill NAME rate=N [count=C]` — plan skill_lightning_storm: `count=`
+scales the scatter, lands on FX_MULTI slots only (on other kinds `LOGW` +
+ignored), absent/0 = the `MULTI_TARGETS` default) into `skills[0..skillCount)` in file order. Cap 4: a 5th line
 `LOGW` + ignored. Unknown token: `LOGE` + entry skipped, counter not
 advanced. BULLET validity (maintainer ruling 2026-11-25): `tile=` is
 mandatory and non-blank and `rate > 0`, else `LOGE` + entry skipped.
@@ -115,9 +121,12 @@ tick; `distance_pursuit` already holds in Chase).
   warning, immediate `spawnFx` (legacy behavior). `telegraphFx >= 0`
   additionally spawns the marker fx immediately (same tile, same tick);
   `playSound(attack_sound)` fires with the hint.
-- `SKILL_FX_MULTI` -> same warn-first cast, scattered: 5 tiles at rng
-  offsets within +-3 tiles of the player, each lead staggered +3 ticks
-  (literals `MULTI_TARGETS/MULTI_SPREAD/MULTI_STAGGER`, `GamePrivate`).
+- `SKILL_FX_MULTI` -> same warn-first cast, scattered: N tiles at rng
+  offsets within +-3 tiles of the player (`MULTI_SPREAD`, `GamePrivate`),
+  each lead staggered +`stagger` ticks per target (row knob, default 3 =
+  `MULTI_STAGGER`). N = the slot's `count=` override, else `MULTI_TARGETS`
+  (5); `LIGHTNING_STORM` declares `stagger` 0 — a simultaneous burst of
+  `count` lightning bolts landing on one tick (plan skill_lightning_storm).
   A pattern the player walks out of, not one tile to flee.
 - `SKILL_FIREWALL` -> a line of `FIREWALL_TILES` (7) tiles stepping from
   the boss toward the player along the dominant **cardinal** axis

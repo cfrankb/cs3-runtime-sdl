@@ -215,6 +215,11 @@ struct bossSkillDef_t
     int16_t telegraphFx = -1;   // warning Fx id, -1 = none
     uint8_t telegraphTtl = 0;   // warning lead (ticks) before the strike spawns;
                                 // 0 = no warning, cast spawns immediately
+    // skill_lightning_storm plan: extra lead ticks per extra scatter target
+    // (SKILL_FX_MULTI cast); 0 = every strike lands on the same tick
+    // (simultaneous burst). Default mirrors GamePrivate MULTI_STAGGER.
+    // Static table, never serialized.
+    uint8_t stagger = 3;
     int16_t damage = 0;         // hp dealt to player per collision registration; 0 = status-only strike
     // true: a landing hit also runs the freeze trap mechanic (CGame::freezePlayer)
     bool freeze_on_hit = false;
@@ -274,6 +279,11 @@ struct bossSkill_t
     uint8_t chargeSpeed = 1; // speed=: ticks per half-tile step (0 clamps to 1)
     int16_t damageOvr = -1;  // damage=: overrides the registry row; -1 = row
     uint16_t cooldown = 0;   // cooldown=: ticks between activations (fire edge)
+    // skill_lightning_storm plan: scatter-size override of a SKILL_FX_MULTI
+    // slot (ini `count=`); 0 = kind default (MULTI_TARGETS). The key on
+    // other kinds warns + is ignored. Static-loaded ini data, never
+    // serialized.
+    uint8_t count = 0;
 };
 
 struct bossData_t

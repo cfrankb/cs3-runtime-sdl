@@ -900,6 +900,9 @@ namespace
                 uint8_t chargeSpeed = 1;
                 int16_t damageOvr = -1;
                 uint16_t cooldown = 0;
+                // skill_lightning_storm: scatter-size override (FX_MULTI
+                // slots only; other kinds warn + ignore the key)
+                uint8_t count = 0;
                 std::string kv;
                 while (is >> kv)
                 {
@@ -975,6 +978,18 @@ namespace
                             cooldown = static_cast<uint16_t>(std::clamp(cd, 0, 65535));
                         }
                     }
+                    else if (kv.rfind("count=", 0) == 0)
+                    {
+                        // skill_lightning_storm: count= scales the scatter of
+                        // FX_MULTI slots only — symmetric with the
+                        // bullet/charge key warnings
+                        if (g_skillDefs[static_cast<size_t>(idx)].kind != SKILL_FX_MULTI)
+                            LOGW("Warning: boss '%s' scatter key '%s' on non-MULTI skill "
+                                 "'%s'; ignored\n",
+                                 name.c_str(), kv.c_str(), token.c_str());
+                        else
+                            count = toU8(kv.substr(6), "skill count");
+                    }
                     else
                         LOGW("Warning: boss '%s' unknown key '%s' on skill '%s'; ignored\n",
                              name.c_str(), kv.c_str(), token.c_str());
@@ -998,6 +1013,7 @@ namespace
                 d.skills[d.skillCount].chargeSpeed = chargeSpeed;
                 d.skills[d.skillCount].damageOvr = damageOvr;
                 d.skills[d.skillCount].cooldown = cooldown;
+                d.skills[d.skillCount].count = count;
                 if (isBullet)
                     d.skills[d.skillCount].bullet = spec;
                 ++d.skillCount;
@@ -1452,6 +1468,24 @@ std::vector<bossSkillDef_t> g_skillDefs = {
      .freeze_on_hit = true,
      .telegraphColor = TELEGRAPH_RED,
      .baseFrame = FX_ICE_SPIKES_BASEID,
+     .frames = {},
+     .firstHitFrame = -1,
+     .lastHitFrame = -1},
+    // skill_lightning_storm plan: simultaneous burst variant of
+    // LIGHTNING_STRIKE — the slot's `count=` ini key scales the scatter
+    // (Harpy declares rate=60 phase=2 count=10); stagger 0 = every bolt
+    // lands on the same tick. No hitboxFile: landings resolve through
+    // skillForFx(FX_BLUE_LIGHTNING) to the LIGHTNING_STRIKE row above
+    // (clone-row convention), so each bolt damages exactly like a single
+    // strike -- the skill is the volume, not the weight.
+    {.name = "LIGHTNING_STORM",
+     .kind = SKILL_FX_MULTI,
+     .effectId = FX_BLUE_LIGHTNING,
+     .telegraphFx = -1,
+     .telegraphTtl = 24,
+     .stagger = 0,
+     .damage = 16,
+     .baseFrame = FX_BLUE_LIGHTNING_BASEID,
      .frames = {},
      .firstHitFrame = -1,
      .lastHitFrame = -1},

@@ -2373,15 +2373,18 @@ namespace
 
         // --- boss-phases plan M3: SKILL_FX_MULTI scatters N staggered
         // pending strikes around the player (N/spread mirror the
-        // GamePrivate literals in game_ai.cpp: 5 targets, +-3 tiles) ---
+        // GamePrivate literals in game_ai.cpp: 5 targets, +-3 tiles).
+        // Pinned to ICE_STORM by name: LIGHTNING_STORM shares the kind
+        // but declares stagger 0 (simultaneous, checked below) ---
         {
             int idxMulti = -1;
             for (size_t i = 0; i < g_skillDefs.size(); ++i)
-                if (g_skillDefs[i].kind == SKILL_FX_MULTI && g_skillDefs[i].name)
+                if (g_skillDefs[i].name &&
+                    std::string(g_skillDefs[i].name) == "ICE_STORM")
                     idxMulti = static_cast<int>(i);
             if (idxMulti < 0)
             {
-                LOGE("skill cast: no SKILL_FX_MULTI registry row");
+                LOGE("skill cast: no ICE_STORM registry row");
                 return false;
             }
             bossData_t mdata = *base;
@@ -2402,6 +2405,7 @@ namespace
                 LOGE("skill cast: multi scheduled %zu, want 5", pending.size());
                 return false;
             }
+            int prevTicks = -1;
             for (const CGame::pendingFx_t &p : pending)
             {
                 if (p.effectId != g_skillDefs[idxMulti].effectId ||
@@ -2411,6 +2415,15 @@ namespace
                          p.tileX, p.tileY);
                     return false;
                 }
+                // skill_lightning_storm regression pin: the row stagger knob
+                // defaults to MULTI_STAGGER — shower leads stay staggered
+                if (p.ticks <= prevTicks)
+                {
+                    LOGE("skill cast: multi lead %d not after %d (stagger lost)",
+                         p.ticks, prevTicks);
+                    return false;
+                }
+                prevTicks = p.ticks;
             }
             for (int i = 0; i < 64 && !g_game->pendingFx().empty(); ++i)
                 g_game->tickFx(); // all staggered leads elapse
@@ -2421,6 +2434,63 @@ namespace
             if (fxCount != 5)
             {
                 LOGE("skill cast: multi spawned %d fx, want 5", fxCount);
+                return false;
+            }
+        }
+
+        // --- skill_lightning_storm: the slot's count= overrides the
+        // scatter size; the row's stagger 0 lands every bolt on the same
+        // tick (simultaneous burst) ---
+        {
+            int idxStorm = -1;
+            for (size_t i = 0; i < g_skillDefs.size(); ++i)
+                if (g_skillDefs[i].name &&
+                    std::string(g_skillDefs[i].name) == "LIGHTNING_STORM")
+                    idxStorm = static_cast<int>(i);
+            if (idxStorm < 0)
+            {
+                LOGE("skill cast: no LIGHTNING_STORM registry row");
+                return false;
+            }
+            bossData_t sdata = *base;
+            sdata.skillCount = 1;
+            sdata.skills[0] = bossSkill_t{};
+            sdata.skills[0].skill = static_cast<uint8_t>(idxStorm);
+            sdata.skills[0].rate = 1;
+            sdata.skills[0].count = 3; // override: 3 bolts, not the kind default
+            resetWorld();
+            bosses.emplace_back(8, 8, &sdata);
+            bosses.back().setSpeed(1);
+            bosses.back().setState(CBoss::BossState::Chase);
+            g_game->player().move(4, 7);
+            g_game->getFx().clear();
+            g_game->manageBosses(1);
+            const auto &pending = g_game->pendingFx();
+            if (pending.size() != 3)
+            {
+                LOGE("skill cast: storm scheduled %zu, want 3", pending.size());
+                return false;
+            }
+            for (const CGame::pendingFx_t &p : pending)
+            {
+                if (p.effectId != g_skillDefs[idxStorm].effectId ||
+                    p.ticks != g_skillDefs[idxStorm].telegraphTtl ||
+                    std::abs(p.tileX - 4) > 3 || std::abs(p.tileY - 7) > 3)
+                {
+                    LOGE("skill cast: storm bolt off-pattern at %d,%d lead %d",
+                         p.tileX, p.tileY, p.ticks);
+                    return false;
+                }
+            }
+            for (int i = 0; i < 64 && !g_game->pendingFx().empty(); ++i)
+                g_game->tickFx(); // simultaneous: one lead elapses for all
+            int fxCount = 0;
+            for (const fx_t &fx : g_game->getFx())
+                fxCount += fx.effectID == g_skillDefs[idxStorm].effectId;
+            g_game->getFx().clear();
+            if (fxCount != 3)
+            {
+                LOGE("skill cast: storm spawned %d fx, want 3", fxCount);
                 return false;
             }
         }
