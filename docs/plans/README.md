@@ -643,6 +643,20 @@ highlight preserved via `m_skillCursorSaved`, `test_gamemixin_esc_back`
 (10 pins) green, full suite 160/160. Raw brief `esc_back_ui..md` kept
 in place.
 
+## 38. `teleport _tile.md`
+- blob `3660dbba471c` @ HEAD `c32d788` (2026-12-29 snapshot, draft)
+DRAFT created 2026-12-29 — teleport tiles: find a 16×16 teleport-tile
+candidate (public/CC0 and paid), wire `TYPE_TELEPORT` to a teleport
+operation, pair source↔destination via a common attribute (reserved
+range TBA), and find a teleport sound (same candidate split). Not
+implemented: no `TYPE_TELEPORT` in `tilesdefs.h`/`tilesdata.h`, no
+teleport brief. The plan's own instruction section gates the work:
+ingest → gather asset links → record findings in-plan → discuss with
+maintainer → **no code until the go-ahead**.
+- **Action:** gather + record asset candidates in the plan file;
+  maintainer rulings on asset picks and the reserved attribute range
+  (queue 19), then code go-ahead.
+
 ## Decision queue (everything blocked on maintainer)
 
 1. ~~Arachine **D1**~~ ruled + landed 2026-12-15 (cap 8). ~~Residue: D3
@@ -713,6 +727,12 @@ in place.
     `max(S_BOMB, 3)`; D4 delta lives + D5 hardcoded table adopted
     unopposed; Alana CLOSED (revive seed, not cap) — #36 unblocked,
     ready to implement.
+
+19. Teleport plan (#38) — (a) asset candidates: 16×16 teleport tile +
+    teleport sound (public/CC0 vs paid) to be gathered and recorded
+    in-plan, then maintainer picks; (b) reserved attribute range for
+    source↔destination pairing (plan says "TBA"). Plan instruction:
+    no code until the go-ahead.
 
 ## Immediate archive candidates (no pending mandatory work)
 
