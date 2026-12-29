@@ -154,7 +154,7 @@ constexpr const TileDef tileDefs[] = {
     // 40 TILES_WATERMELON
     {.flags=0x1000, .type=TYPE_PICKUP, .score=16, .health=0, .speed=0, .ai=0, .hidden=false, .basename="watermelon.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 41 TILES_BOULDER
-    {.flags=0x00, .type=TYPE_BOULDER, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="boulder.obl", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x00, .type=TYPE_BOULDER, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="pn-boulder.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 42 TILES_BOULDER2
     {.flags=0x00, .type=TYPE_BOULDER, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="boulder.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 43 TILES_STARS_TR
