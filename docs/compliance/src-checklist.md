@@ -5,7 +5,7 @@
 | Checkpoint | Value |
 |---|---|
 | Date | 2026-12-28 |
-| Git HEAD | 9ae963a |
+| Git HEAD | c32d788 |
 | Files tracked | 125 |
 | Covered by cs3-tests | 73 |
 | Verified items | 91 / 125 |
@@ -88,8 +88,8 @@ See [README](README.md) for the verification procedure.
 - [x] `src/recorder.cpp` `20524b66bd9af58f` — covered by t_recorder
 - [x] `src/recorder.h` `16513a70886eb992` — covered by t_recorder
 - [ ] `src/rect.h` `1c32d3c3241f2ede`
-- [x] `src/runtime.cpp` `28be11ea997ce687` — covered by t_runtime, t_gamemixin (esc-back navigation); SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F); fullscreen operator path by test_sdl_fullscreen_operator
-- [x] `src/runtime.h` `30e13e3dcec3b4cd` — covered by t_runtime, t_gamemixin (esc-back UI state)
+- [x] `src/runtime.cpp` `f26b7d381c579c5a` — covered by t_runtime, t_gamemixin (esc-back navigation); SDL window/input/paint/screenshot paths by t_sdl_smoke (Phase F); fullscreen operator path by test_sdl_fullscreen_operator
+- [x] `src/runtime.h` `12d3e744a547c8ab` — covered by t_runtime, t_gamemixin (esc-back UI state)
 - [ ] `src/scopeguard.h` `e63e098021991a44`
 - [x] `src/sfx_private.h` `5bf2814a0d2d4e09` — covered by t_combatcues
 - [x] `src/sfx_public.h` `cf8b8c37e672bdd1` — covered by t_combatcues
@@ -106,7 +106,7 @@ See [README](README.md) for the verification procedure.
 - [x] `src/strhelper.h` `0d78453b625ad414` — covered by t_strhelper
 - [ ] `src/summary.h` `1ffe8d997dfe07f3`
 - [ ] `src/theme.h` `259092f9ce4e9e93`
-- [x] `src/tilesdata.cpp` `0f8b2fe9acd5ffcf` — covered by t_tables
+- [x] `src/tilesdata.cpp` `6f6c7a698b912c72` — covered by t_tables
 - [x] `src/tilesdata.h` `8028d705bf4df5bb` — covered by t_tables
 - [ ] `src/tilesdebug.cpp` `df99eb3f960a0de1` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)
 - [ ] `src/tilesdebug.h` `3c82e45296d77958` — deferred, SDL/audio/SDK glue (Tier 6 note 2026-12-15)

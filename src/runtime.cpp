@@ -67,6 +67,7 @@
 #include "engine_hw.h"
 #include "engine_sw.h"
 #include "menumanager.h"
+#include "maparch.h"
 #include "scopeguard.h"
 
 #define _f(x) static_cast<float>(x)
@@ -1623,8 +1624,14 @@ void CRuntime::initSounds()
 
 void CRuntime::openMusicForLevel(int i)
 {
-    const CMap &map = m_game->getMap();
-    const std::string metaMusic = map.statesConst().getS(StateValue::MUSIC);
+    // Resolve the requested level's map from the archive, not the currently
+    // loaded one: callers may start a new run *before* beginLevelIntro()
+    // loads that level's map (e.g. ESC-menu New Game), so getMap() would
+    // still carry the track of the level just left.
+    const CMap *map = m_maparch != nullptr ? m_maparch->at(i) : nullptr;
+    if (map == nullptr)
+        map = &m_game->getMap(); // no archive or index out of range: legacy behaviour
+    const std::string metaMusic = map->statesConst().getS(StateValue::MUSIC);
     if (metaMusic.empty() && m_musicFiles.empty())
     {
         LOGW("no music files available; skipping level music (was modulo by zero)");

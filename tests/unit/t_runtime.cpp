@@ -25,6 +25,8 @@
 #include "../../src/skills.h"
 #include "../../src/runtime.h"
 #include "../../src/game.h"
+#include "../../src/maparch.h"
+#include "../../src/shared/interfaces/IMusic.h"
 #include "thelper.h"
 #include "t_runtime.h"
 
@@ -115,6 +117,81 @@ bool test_runtime()
             return false;
         }
         std::filesystem::remove(HISCORE_DAT);
+    }
+
+    // Music selection regression (2026-12-28): openMusicForLevel(i) must
+    // play the MUSIC meta of the map at archive index i, not the map
+    // currently loaded. The ESC-menu New Game path calls it *before*
+    // beginLevelIntro() loads the new run's map, so the loaded map still
+    // carried the track of the level just left.
+    {
+        struct FakeMusic : IMusic
+        {
+            std::string lastOpened;
+            bool open(const char *file) override
+            {
+                lastOpened = file;
+                m_valid = true;
+                return true;
+            }
+            bool play(int) override { return true; }
+            void stop() override {}
+            void close() override { m_valid = false; }
+            bool isValid() override { return m_valid; }
+            int getVolume() override { return 0; }
+            void setVolume(int) override {}
+            const char *signature() const override { return "fake"; }
+        };
+        struct MusicRT : CRuntime
+        {
+            // openMusicForLevel is private in CRuntime but protected in
+            // CGameMixin; the using-decl lifts the base access (ScoreRT
+            // pattern above).
+            using CGameMixin::openMusicForLevel;
+            void setArch(CMapArch *a) { m_maparch = a; }
+            std::unique_ptr<IMusic> &musicSlot() { return CRuntime::musicSlot(); }
+            bool &musicEnabled() { return CRuntime::musicEnabledFlag(); }
+        };
+        CMapArch arch;
+        auto level0 = std::make_unique<CMap>(16, 16, 0);
+        level0->states().setS(StateValue::MUSIC, "track0.xm");
+        auto level1 = std::make_unique<CMap>(16, 16, 0);
+        level1->states().setS(StateValue::MUSIC, "track1.xm");
+        arch.add(std::move(level0));
+        arch.add(std::move(level1));
+
+        MusicRT rt;
+        rt.setQuiet(true);
+        rt.musicEnabled() = true;
+        auto fake = std::make_unique<FakeMusic>();
+        FakeMusic *fakePtr = fake.get();
+        rt.musicSlot() = std::move(fake);
+        rt.setArch(&arch);
+
+        // the "level just left": the loaded map still carries its own track
+        CGame::getMap().states().setS(StateValue::MUSIC, "stale.xm");
+
+        // level 0 must resolve through the archive, not through the loaded map
+        rt.openMusicForLevel(0);
+        if (fakePtr->lastOpened.find("track0.xm") == std::string::npos ||
+            fakePtr->lastOpened.find("stale.xm") != std::string::npos)
+        {
+            LOGE("music: level 0 opened %s", fakePtr->lastOpened.c_str());
+            return false;
+        }
+        rt.openMusicForLevel(1);
+        if (fakePtr->lastOpened.find("track1.xm") == std::string::npos)
+        {
+            LOGE("music: level 1 opened %s", fakePtr->lastOpened.c_str());
+            return false;
+        }
+        // out-of-range index falls back to the loaded map (legacy behaviour)
+        rt.openMusicForLevel(7);
+        if (fakePtr->lastOpened.find("stale.xm") == std::string::npos)
+        {
+            LOGE("music: out-of-range fallback opened %s", fakePtr->lastOpened.c_str());
+            return false;
+        }
     }
     return true;
 }

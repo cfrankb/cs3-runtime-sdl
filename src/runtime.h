@@ -201,6 +201,10 @@ protected:
     // ENGINE_VERSION bump.
     std::unique_ptr<MenuManager> m_menus;
     int m_skillCursorSaved = -1;
+    // Music regression (2026-12-28): the headless test injects a fake
+    // IMusic and flips the enable flag to observe openMusicForLevel().
+    std::unique_ptr<IMusic> &musicSlot() { return m_music; }
+    bool &musicEnabledFlag() { return m_musicEnabled; }
 
 private:
     // Vector to hold pointers to opened game controllers
