@@ -31,7 +31,10 @@
 #define _U(_v) static_cast<uint32_t>(_v)
 
 constexpr uint8_t NO_SPECIAL_ID = 0;
-constexpr const size_t SEQ_COUNT = 29; // 36 - 7 sfx rows retired with sfx_t (C6/P4)
+// each row rewrites m_tileMainLayer[srcTile] every tick and CGame::write
+// serializes that array: a row for a tile no map carries flips a dead
+// slot and moves the trace golden (docs/briefs/trace-golden.md)
+constexpr const size_t SEQ_COUNT = 30; // 36 - 7 sfx rows retired with sfx_t (C6/P4) + TILES_TELEPORT pad row
 
 constexpr const std::array<CAnimator::animzSeq_t, SEQ_COUNT> g_animzSeq = {{
     {TILES_DIAMOND, ANIMZ_DIAMOND, ANIMZ_DIAMOND_LEN, NO_SPECIAL_ID},
@@ -66,6 +69,7 @@ constexpr const std::array<CAnimator::animzSeq_t, SEQ_COUNT> g_animzSeq = {{
     {TILES_BABYDRAGON, ANIMZ_BABYDRAGON, ANIMZ_BABYDRAGON_LEN, ANIMZ_BABYDRAGON}, // baby dragon animator
     {TILES_STARS_TR, ANIMZ_STARS, ANIMZ_STARS_LEN, NO_SPECIAL_ID},                // spinning star
     {TILES_HEART, ANIMZ_HEART, ANIMZ_HEART_LEN, NO_SPECIAL_ID},                   // pulsing heart
+    {TILES_TELEPORT, ANIMZ_TELEPORT, ANIMZ_TELEPORT_LEN, NO_SPECIAL_ID},          // teleport pad vortex
 }};
 
 CAnimator::CAnimator() : m_seqIndex(g_animzSeq.size(), 0)

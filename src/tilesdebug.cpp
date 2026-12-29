@@ -192,6 +192,7 @@ static const std::unordered_map<uint16_t, std::string> g_tileNames = {
     _S(TILES_BARRELW),
     _S(TILES_BARRELW_DOWN),
     _S(TILES_BARRELW_WATER),
+    _S(TILES_TELEPORT),
 };
 
 static const std::unordered_map<uint16_t, std::string> g_aiNames = {
@@ -204,6 +205,7 @@ static const std::unordered_map<uint16_t, std::string> g_aiNames = {
     _S(AI_PATROL),
     _S(AI_POISON),
     _S(AI_GHOST),
+    _S(AI_TELEPORT),
 };
 
 static const std::unordered_map<uint16_t, std::string> g_speedsNames = {
@@ -275,6 +277,7 @@ static const std::unordered_map<uint16_t, std::string> g_typesNames = {
     _S(TYPE_PUSHOVER),
     _S(TYPE_GHOST),
     _S(TYPE_BOMB),
+    _S(TYPE_TELEPORT),
 };
 
 std::string get_tileNames(const uint16_t i)

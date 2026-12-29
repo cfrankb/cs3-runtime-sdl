@@ -56,3 +56,16 @@ When a stored constant feeds a savegame/recorder value, the wire format
 itself is unchanged (only the number differs), so no `ENGINE_VERSION`
 bump is needed — the data-structure rule in AGENTS.md is not triggered by
 retuning.
+
+## Warning: `data/` is a symlink to the live data repo
+
+`data/` -> `/home/cfrankb/toolkit/gcc/cs3-data-private` — a **separate
+git repo** where assets and configs are committed independently. Edits
+to `data/valstore.json` start uncommitted there. Every file operation
+follows the symlink: on 2026-12-29 an `rm` of a "scratch copy" inside a
+copied tree (whose `data/` was still the symlink) deleted the **live**
+`valstore.json`; it was restored from data-repo commit `e3e17be` and the
+pending `ID_TELEPORT_TIMER` entry re-appended by hand. Check
+`readlink data` before any destructive operation touching `data/`, and
+re-point or dereference the symlink first when copying the tree for
+scratch experiments.

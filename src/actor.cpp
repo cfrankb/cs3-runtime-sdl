@@ -256,7 +256,11 @@ bool CActor::canMove(const JoyAim aim) const
             def.type == TYPE_CHUTE ||
             def.type == TYPE_KEY ||
             def.type == TYPE_FIRE ||
-            def.type == TYPE_BOMB)
+            def.type == TYPE_BOMB ||
+            // teleporter (ruling 2026-12-29): steppable like the chute;
+            // move() denies the step when the pair destination is occupied
+            // and consume() arms the transit when the pair resolves
+            def.type == TYPE_TELEPORT)
         {
             return true;
         }
@@ -278,6 +282,12 @@ bool CActor::canMove(const JoyAim aim) const
         // shadowActorMove guards the same cell; the contact damage in
         // handleMonsterV3 is what halts the monster at the player.
         if (playerThere)
+            return true;
+        // Teleporter gate (ruling 2026-12-29): only a monster whose OWN
+        // tile def carries AI_TELEPORT may step onto a TILES_TELEPORT
+        // ground; shadowActorMove jumps it to the pair cell after the
+        // commit (occupied pair -> it stays on the teleporter cell).
+        if (def.type == TYPE_TELEPORT && (getTileDef(tileID()).ai & AI_TELEPORT))
             return true;
     }
     else if (CGame::isMoveableType(m_type) || CGame::isBulletType(m_type))

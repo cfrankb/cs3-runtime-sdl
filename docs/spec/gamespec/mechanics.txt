@@ -6,6 +6,11 @@ any consumable              01-1F and 40-4F
 
 diamonds                    must be collected to complete the level
 chute                       drops to the next level (same X,Y coordonates)
+teleport pads               paired by a shared attr (0x80-0x8f); stepping
+                            on one teleports the player to its partner on
+                            the same level (delay, iframe, camera snap);
+                            only AI_TELEPORT monsters may use them
+                            (spec: gamespec/teleport-tile.md)
 ice cubes                   can be pushed onto monster
 exploding barrels           can damage up nearby enemies and player
 water / swamp               health damage to player

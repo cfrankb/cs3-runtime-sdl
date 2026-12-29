@@ -83,6 +83,7 @@ namespace
         {ID_TITLE_SCROLL_DUALCOLOR, "ID_TITLE_SCROLL_DUALCOLOR", 0},
         {ID_EVENT_TEXT_DUALCOLOR, "ID_EVENT_TEXT_DUALCOLOR", 0},
         {ID_FULLSCREEN_OPERATOR, "ID_FULLSCREEN_OPERATOR", 0},
+        {ID_TELEPORT_TIMER, "ID_TELEPORT_TIMER", 24},
     };
 
     std::unordered_map<uint16_t, uint16_t> g_valStore = [] {

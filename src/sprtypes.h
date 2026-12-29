@@ -33,6 +33,7 @@ enum TileAI:uint16_t
     AI_PATROL                 = 0x10,
     AI_POISON                 = 0x20,
     AI_GHOST                  = 0x40,
+    AI_TELEPORT               = 0x80,
 };
 
 
@@ -116,5 +117,6 @@ enum TileType:uint8_t
     TYPE_PUSHOVER             = 0x17,
     TYPE_GHOST                = 0x18,
     TYPE_BOMB                 = 0x19,
+    TYPE_TELEPORT             = 0x1a,
 };
 

@@ -238,3 +238,20 @@
   straight from `effects/status/target-mark/lit/grid/sprite-sheet.png`;
   YELLOW row from `pvfx_gathering/target_mark_yellow.png`, our
   hue-rotate derivative of the same CC0 clip (derivative also CC0)
+
+## Glitchedtones "teleportation-02" (Freesound 375972) — sound, ledger backfill 2026-12-29
+- License: CC0 1.0 ("Creative Commons 0" badge on the sound page,
+  re-verified on-page 2026-12-29)
+- Source: https://freesound.org/people/Glitchedtones/sounds/375972/
+- Attribution: none required (CC0)
+- Files used: `boss_teleport.ogg` — `SOUND_BOSS_TELEPORT` (boss teleport
+  cast cue, `src/game_ai.cpp`; cfg line `data/game.cfg` uid 60). Ledger
+  backfill: the file predates this ledger; the gap was flagged during the
+  teleport-tile asset hunt (docs/plans/teleport _tile.md) 2026-12-29.
+- Ruled 2026-12-29 (maintainer): this cue doubles as the **player
+  teleport-tile placeholder** (no new sound pulled; a real teleport cue
+  can be swapped in later, append-only).
+- Housekeeping note: a byte-identical unreferenced duplicate
+  `375972__glitchedtones__teleportation-02.ogg` sits beside it in
+  `data/sounds/` (same md5 `93881215eabd68496e66d1d6d57b5d93`); kept
+  pending maintainer word on deletion.

@@ -25,6 +25,7 @@
 #include <algorithm>
 #include <memory>
 #include <array>
+#include <optional>
 #include "game.h"
 #include "map.h"
 #include "actor.h"
@@ -115,6 +116,34 @@ namespace
         {"TRAIT: STARTS WITH 3 BOMBS", 0, 0, 3, 0},   // Paul (D3: level-start top-up floor)
     };
     const CGame::HunterTrait HUNTER_TRAIT_NONE = {"", 0, 0, 0, 0};
+
+    // Teleport pair resolution (ruling 2026-12-29, docs/plans/
+    // teleport _tile.md): the pair id is the cell attr (the
+    // ATTR_TELEPORT_MIN..MAX band); the partner is the other
+    // TYPE_TELEPORT cell carrying the same attr value. Fixed scan
+    // order, no RNG (the attr layer is an unordered_map and not
+    // deterministically iterable -- the cell scan is): recorder-
+    // replayable. nullopt when the cell carries no teleport attr or
+    // no partner exists. Callers gate the source cell on
+    // TYPE_TELEPORT themselves.
+    std::optional<Pos> findTeleportPair(const CMap &map, const int x, const int y)
+    {
+        const uint8_t attr = map.getAttr(static_cast<uint8_t>(x), static_cast<uint8_t>(y));
+        if (!RANGE(attr, ATTR_TELEPORT_MIN, ATTR_TELEPORT_MAX))
+            return std::nullopt;
+        for (int yy = 0; yy < map.height(); ++yy)
+        {
+            for (int xx = 0; xx < map.width(); ++xx)
+            {
+                if ((xx != x || yy != y) && map.at(xx, yy) == TILES_TELEPORT &&
+                    map.getAttr(static_cast<uint8_t>(xx), static_cast<uint8_t>(yy)) == attr)
+                {
+                    return Pos{static_cast<int16_t>(xx), static_cast<int16_t>(yy)};
+                }
+            }
+        }
+        return std::nullopt;
+    }
 } // namespace
 
 /**
@@ -201,6 +230,15 @@ bool CGame::fuseBarrel(const Pos &pos)
  */
 bool CGame::move(const JoyAim aim)
 {
+    // Teleport transit lock (ruling 2026-12-29): while S_TELEPORT_TIMER
+    // counts down the player stands still on the source cell -- no
+    // input, no second teleport. The countdown, the iframe re-pin and
+    // the materialize all live in decTimers(). at() not get(): get()
+    // would INSERT the key into the stats map and shift the kv wire
+    // order the trace golden pins (see resetStats).
+    if (m_gameStats->at(S_TELEPORT_TIMER) > 0)
+        return false;
+
     if (m_player.canMove(aim))
     {
         // feedback cues (docs/plans/feedback-cues-phase2-plan.md): player-only
@@ -219,6 +257,26 @@ bool CGame::move(const JoyAim aim)
             m_gameStats->set(S_BUMP_TIMER, 6);
             playSound(SOUND_DOOR_BUMP);
             return false;
+        }
+        // Teleport pair deny (ruling 2026-12-29): stepping onto a
+        // TILES_TELEPORT cell whose pair destination is monster-occupied
+        // is refused like a locked door (the bump pattern above). The
+        // player never counts as occupying the destination (they may
+        // stand there after a previous materialize -- counting them
+        // would deadlock one side of the pair). Unpaired cells stay
+        // plain floor: findTeleportPair -> nullopt, the step commits.
+        if (getTileDef(m_player.tileAt(aim)).type == TYPE_TELEPORT)
+        {
+            const auto pair = findTeleportPair(m_map, dest.x, dest.y);
+            if (pair && findMonsterAt(pair->x, pair->y) != INVALID)
+            {
+                m_gameStats->set(S_BUMP_X, dest.x);
+                m_gameStats->set(S_BUMP_Y, dest.y);
+                // 6 ticks = ~3 visible paints, same budget as the door bump
+                m_gameStats->set(S_BUMP_TIMER, 6);
+                playSound(SOUND_DOOR_BUMP);
+                return false;
+            }
         }
         if (getTileDef(m_player.tileAt(aim)).type == TYPE_DOOR)
         {
@@ -440,6 +498,27 @@ void CGame::consume()
         m_gameStats->set(S_CHUTE, 1);
         checkClosure();
     }
+    else if (def.type == TYPE_TELEPORT)
+    {
+        // Teleport activation (ruling 2026-12-29): the pair was validated
+        // by move()'s deny check in this same tick (nothing mutates the
+        // map in between). Arm the transit timer, raise the iframe flag
+        // (decTimers re-pins it every tick until materialize) and fire
+        // the placeholder vortex cue -- FX_WHIRLPOOL at both ends, chute
+        // precedent; dedicated frames come with the sheet pass. Unpaired
+        // cell: plain floor, the timer never arms. The player stays on
+        // the source cell until the timer expires (decTimers materializes);
+        // consume() is NOT re-run at the pair cell, so the teleporter is
+        // reusable by stepping off and back on.
+        const auto pair = findTeleportPair(m_map, m_player.x(), m_player.y());
+        if (pair)
+        {
+            m_gameStats->set(S_TELEPORT_TIMER, static_cast<int>(getValStore(ID_TELEPORT_TIMER)));
+            m_gameStats->set(S_PLAYER_HURT, HurtStart);
+            playSound(SOUND_BOSS_TELEPORT);
+            spawnFx(FX_WHIRLPOOL, m_player.x(), m_player.y());
+        }
+    }
     else if (def.type == TYPE_FIRE)
     {
         // C5: flame pop on each burn step (the ouch comes from addHealth)
@@ -540,7 +619,12 @@ void CGame::freezePlayer()
 
 void CGame::manageTrigger(const int x, const int y, const uint8_t attr)
 {
-    m_map.setAttr(x, y, 0);
+    // Teleport band survives (ruling 2026-12-29): the pair links are
+    // standing map data -- clearing the attr would break the partner leg
+    // and make every teleporter one-shot. Everything else keeps the
+    // one-shot clear.
+    if (!RANGE(attr, ATTR_TELEPORT_MIN, ATTR_TELEPORT_MAX))
+        m_map.setAttr(x, y, 0);
     if (attr == ATTR_FREEZE_TRAP)
     {
         // C2: freeze-shatter (sound rides freezePlayer) + spikes (fx stays
@@ -939,6 +1023,37 @@ void CGame::decTimers()
         addHealth(-1, /*silent=*/true, /*hitRing=*/false, /*ignoreShield=*/true);
         m_gameStats->set(S_DEATH_CURSE, getValStore(ID_DEATH_CURSE_INTERVAL));
     }
+
+    // Teleport transit (ruling 2026-12-29): countdown; while it runs the
+    // player is locked out of move() and invulnerable -- re-pin the hurt
+    // flag every tick so advancePlayerPhase's 3-tick decay cannot shave
+    // the iframes mid-transit (the natural decay after the landing gives
+    // the short post-materialize grace). At zero, re-resolve the pair
+    // (the attr band survives manageTrigger) and materialize: the player
+    // still stands on the source cell, setPos wins over any pending
+    // slide, and the mixin's moveCamera snaps to the landing (dead-zone
+    // crawling across a map would take minutes). Pair gone or destination
+    // monster-occupied at expiry: cancel -- the player stays on the source
+    // cell and can step off and back on to retry.
+    if (m_gameStats->at(S_TELEPORT_TIMER) > 0)
+    {
+        if (!m_gameStats->dec(S_TELEPORT_TIMER))
+        {
+            const Pos src = m_player.pos();
+            const auto pair = findTeleportPair(m_map, src.x, src.y);
+            if (pair && findMonsterAt(pair->x, pair->y) == INVALID)
+            {
+                m_player.setPos(*pair);
+                m_cameraSnap = true;
+                playSound(SOUND_BOSS_TELEPORT);
+                spawnFx(FX_WHIRLPOOL, pair->x, pair->y);
+            }
+        }
+        else
+        {
+            m_gameStats->set(S_PLAYER_HURT, HurtStart);
+        }
+    }
 }
 
 /**
@@ -972,6 +1087,16 @@ void CGame::resetStats()
     for (const auto &stat : stats)
     {
         m_gameStats->set(stat, 0);
+    }
+    // Teleport timer (ruling 2026-12-29): cleared WITHOUT inserting the
+    // key when absent. CGameStats::writeCommon serializes the kv map in
+    // unordered_map iteration order -- a blind set() here would shift the
+    // layout (and thus the savegame byte order of every other key) versus
+    // a session that never teleported; the trace golden pins those bytes.
+    // at() != 0 means the key exists and a transit was in flight.
+    if (m_gameStats->at(S_TELEPORT_TIMER) != 0)
+    {
+        m_gameStats->set(S_TELEPORT_TIMER, 0);
     }
     m_player.freeze(0); // actor freeze M2: level load thaws the player
 }
@@ -3081,6 +3206,26 @@ bool CGame::shadowActorMove(CActor &actor, const JoyAim aim)
         actor.beginTransit(n,
                            static_cast<int8_t>(newPos.x - oldPos.x),
                            static_cast<int8_t>(newPos.y - oldPos.y));
+
+    // Teleporter jump (ruling 2026-12-29): a monster whose OWN tile def
+    // carries AI_TELEPORT that commits onto a TILES_TELEPORT ground jumps
+    // to the pair cell instantly -- the S_TELEPORT_TIMER transit flow is
+    // player-only. The grid entry moves with the actor (the bucket pushed
+    // above is stale now; a stranded entry would fail the oldBucket
+    // registration check on the next move). setPos cancels the slide
+    // started above. Destination occupied (monster or the player) or no
+    // pair: the monster stays on the teleporter cell.
+    if ((getTileDef(actor.tileID()).ai & AI_TELEPORT) &&
+        getTileDef(m_map.at(newPos.x, newPos.y)).type == TYPE_TELEPORT)
+    {
+        const auto pair = findTeleportPair(m_map, newPos.x, newPos.y);
+        if (pair && findMonsterAt(pair->x, pair->y) == INVALID && *pair != m_player.pos())
+        {
+            removeFromGrid(newPos.x, newPos.y, monsterIndex);
+            m_monsterGrid[CMap::toKey(pair->x, pair->y)].push_back(monsterIndex);
+            actor.setPos(*pair);
+        }
+    }
     return true;
 }
 

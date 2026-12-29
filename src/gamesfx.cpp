@@ -28,24 +28,15 @@
 // EffectBack/EffectFront suffix are front-layer.
 // ponytail: speed/ttl are design placeholders until per-effect tuning.
 std::vector<fxData_t> g_fxData = {
-    {.id = FX_BLUE_LIGHTNING, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48,
-     .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_BLUE_LIGHTNING_BASEID, FX_BLUE_LIGHTNING_FRAMES}, .onEnd = nullptr},
-    {.id = FX_FIRE_COLUMN, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48,
-     .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_FIRE_COLUMN_BASEID, FX_FIRE_COLUMN_FRAMES}, .onEnd = nullptr},
-    {.id = FX_MUSHROOM_EXPLOSION, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48,
-     .back = {0, 0}, .front = {FX_MUSHROOM_EXPLOSION_BASEID, FX_MUSHROOM_EXPLOSION_FRAMES}, .onEnd = nullptr},
-    {.id = FX_ICE_SPIKES, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48,
-     .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_ICE_SPIKES_BASEID, FX_ICE_SPIKES_FRAMES}, .onEnd = nullptr},
-    {.id = FX_SMOKE_BOMB, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 32,
-     .back = {0, 0}, .front = {FX_SMOKE_BOMB_BASEID, FX_SMOKE_BOMB_FRAMES}, .onEnd = nullptr},
-    {.id = FX_EXPLOSION, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48,
-     .back = {FX_EXPLOSION_BACK_BASEID, FX_EXPLOSION_BACK_FRAMES}, .front = {FX_EXPLOSION_FRONT_BASEID, FX_EXPLOSION_FRONT_FRAMES}, .onEnd = nullptr},
-    {.id = FX_BOMB_FUSE_LIT, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48,
-     .back = {0, 0}, .front = {FX_BOMB_FUSE_LIT_BASEID, FX_BOMB_FUSE_LIT_FRAMES}, .onEnd = nullptr},
-    {.id = FX_BOMB_EXPLOSION, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48,
-     .back = {0, 0}, .front = {FX_BOMB_EXPLOSION_BASEID, FX_BOMB_EXPLOSION_FRAMES}, .onEnd = nullptr},
-    {.id = FX_POISON_AURA, .sheet = 0, .speed = 6, .flags = 0, .ttl = 0, .w = 32, .h = 32,
-     .back = {FX_POISON_AURA_BACK_BASEID, FX_POISON_AURA_BACK_FRAMES}, .front = {FX_POISON_AURA_FRONT_BASEID, FX_POISON_AURA_FRONT_FRAMES}, .onEnd = nullptr},
+    {.id = FX_BLUE_LIGHTNING, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48, .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_BLUE_LIGHTNING_BASEID, FX_BLUE_LIGHTNING_FRAMES}, .onEnd = nullptr},
+    {.id = FX_FIRE_COLUMN, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48, .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_FIRE_COLUMN_BASEID, FX_FIRE_COLUMN_FRAMES}, .onEnd = nullptr},
+    {.id = FX_MUSHROOM_EXPLOSION, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48, .back = {0, 0}, .front = {FX_MUSHROOM_EXPLOSION_BASEID, FX_MUSHROOM_EXPLOSION_FRAMES}, .onEnd = nullptr},
+    {.id = FX_ICE_SPIKES, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 48, .align = FX_ALIGN_BOTTOM, .back = {0, 0}, .front = {FX_ICE_SPIKES_BASEID, FX_ICE_SPIKES_FRAMES}, .onEnd = nullptr},
+    {.id = FX_SMOKE_BOMB, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 32, .h = 32, .back = {0, 0}, .front = {FX_SMOKE_BOMB_BASEID, FX_SMOKE_BOMB_FRAMES}, .onEnd = nullptr},
+    {.id = FX_EXPLOSION, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48, .back = {FX_EXPLOSION_BACK_BASEID, FX_EXPLOSION_BACK_FRAMES}, .front = {FX_EXPLOSION_FRONT_BASEID, FX_EXPLOSION_FRONT_FRAMES}, .onEnd = nullptr},
+    {.id = FX_BOMB_FUSE_LIT, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48, .back = {0, 0}, .front = {FX_BOMB_FUSE_LIT_BASEID, FX_BOMB_FUSE_LIT_FRAMES}, .onEnd = nullptr},
+    {.id = FX_BOMB_EXPLOSION, .sheet = 0, .speed = 6, .flags = FX_ONESHOT, .ttl = 0, .w = 48, .h = 48, .back = {0, 0}, .front = {FX_BOMB_EXPLOSION_BASEID, FX_BOMB_EXPLOSION_FRAMES}, .onEnd = nullptr},
+    {.id = FX_POISON_AURA, .sheet = 0, .speed = 6, .flags = 0, .ttl = 0, .w = 32, .h = 32, .back = {FX_POISON_AURA_BACK_BASEID, FX_POISON_AURA_BACK_FRAMES}, .front = {FX_POISON_AURA_FRONT_BASEID, FX_POISON_AURA_FRONT_FRAMES}, .onEnd = nullptr},
     // environmental feedback cues sheet pass (2026-12-06). These sheet ids
     // land ahead of the FX_SFX_* block, shifting every FX_SFX_* id by 7;
     // the fx save block persists effectID, so ENGINE_VERSION bumps too.
@@ -76,20 +67,13 @@ std::vector<fxData_t> g_fxData = {
     // classic sfx dialect hosts (C6/P4): 16px animz sequences at animator
     // global speed (animate() every 3 ticks), lockstep phase (D19), and the
     // retired SfxTimeout constants as ttl; pixel-identical to sfx_t.
-    {.id = FX_SFX_SPARKLE, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 200, .w = 16, .h = 16,
-     .back = {0, 0}, .front = {ANIMZ_SPARKLE, ANIMZ_SPARKLE_LEN}, .onEnd = nullptr},
-    {.id = FX_SFX_EXPLOSION1, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16,
-     .back = {0, 0}, .front = {ANIMZ_EXPLOSION1, ANIMZ_EXPLOSION1_LEN}, .onEnd = nullptr},
-    {.id = FX_SFX_EXPLOSION5, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16,
-     .back = {0, 0}, .front = {ANIMZ_EXPLOSION5, ANIMZ_EXPLOSION5_LEN}, .onEnd = nullptr},
-    {.id = FX_SFX_EXPLOSION6, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16,
-     .back = {0, 0}, .front = {ANIMZ_EXPLOSION6, ANIMZ_EXPLOSION6_LEN}, .onEnd = nullptr},
-    {.id = FX_SFX_EXPLOSION7, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16,
-     .back = {0, 0}, .front = {ANIMZ_EXPLOSION7, ANIMZ_EXPLOSION7_LEN}, .onEnd = nullptr},
-    {.id = FX_SFX_EXPLOSION0, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16,
-     .back = {0, 0}, .front = {ANIMZ_EXPLOSION0, ANIMZ_EXPLOSION0_LEN}, .onEnd = nullptr},
-    {.id = FX_SFX_FLAME, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 20, .w = 16, .h = 16,
-     .back = {0, 0}, .front = {ANIMZ_FLAME, ANIMZ_FLAME_LEN}, .onEnd = nullptr},
+    {.id = FX_SFX_SPARKLE, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 200, .w = 16, .h = 16, .back = {0, 0}, .front = {ANIMZ_SPARKLE, ANIMZ_SPARKLE_LEN}, .onEnd = nullptr},
+    {.id = FX_SFX_EXPLOSION1, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16, .back = {0, 0}, .front = {ANIMZ_EXPLOSION1, ANIMZ_EXPLOSION1_LEN}, .onEnd = nullptr},
+    {.id = FX_SFX_EXPLOSION5, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16, .back = {0, 0}, .front = {ANIMZ_EXPLOSION5, ANIMZ_EXPLOSION5_LEN}, .onEnd = nullptr},
+    {.id = FX_SFX_EXPLOSION6, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16, .back = {0, 0}, .front = {ANIMZ_EXPLOSION6, ANIMZ_EXPLOSION6_LEN}, .onEnd = nullptr},
+    {.id = FX_SFX_EXPLOSION7, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16, .back = {0, 0}, .front = {ANIMZ_EXPLOSION7, ANIMZ_EXPLOSION7_LEN}, .onEnd = nullptr},
+    {.id = FX_SFX_EXPLOSION0, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 10, .w = 16, .h = 16, .back = {0, 0}, .front = {ANIMZ_EXPLOSION0, ANIMZ_EXPLOSION0_LEN}, .onEnd = nullptr},
+    {.id = FX_SFX_FLAME, .sheet = FX_SHEET_ANIMZ, .speed = 3, .flags = FX_REPEATABLE | FX_GLOBAL_PHASE, .ttl = 20, .w = 16, .h = 16, .back = {0, 0}, .front = {ANIMZ_FLAME, ANIMZ_FLAME_LEN}, .onEnd = nullptr},
 };
 
 // filled by the sheet loader from the sfx.png obLT metadata (imageID order)
@@ -121,10 +105,8 @@ uint16_t fxFrameIndex(const fx_t &fx, const fxData_t &def, const fx_layer_t &lay
 
 bool parseFxSheetMeta(const uint8_t *data, const size_t size, std::vector<tileinfo_t> &out)
 {
-    auto rd16 = [](const uint8_t *p)
-    { return static_cast<uint16_t>(p[0] | (p[1] << 8)); };
-    auto rd32 = [](const uint8_t *p)
-    {
+    auto rd16 = [](const uint8_t *p) { return static_cast<uint16_t>(p[0] | (p[1] << 8)); };
+    auto rd32 = [](const uint8_t *p) {
         return static_cast<uint32_t>(p[0]) | (static_cast<uint32_t>(p[1]) << 8) |
                (static_cast<uint32_t>(p[2]) << 16) | (static_cast<uint32_t>(p[3]) << 24);
     };

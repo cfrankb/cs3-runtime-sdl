@@ -51,6 +51,12 @@ Consult this directory's entries before re-deriving a process.
   branch, paint dispatch, theme config key, and the test pins (including
   the `hiscores-cs3.dat` cwd trap).
 
+- [trace-golden.md](trace-golden.md) — the byte-pinned `t_trace` golden:
+  what the wire hash covers (animator dead slots, `unordered_map`
+  insertion order, tile-ID clamping), the "identical hash =
+  byte-neutral fix" diagnostic tell, and the scratch-tree bisect
+  recipe.
+
 More briefs to be added as recurring tasks show up.
 
 Agents should ALWAYS update this README.md file when adding new briefs.

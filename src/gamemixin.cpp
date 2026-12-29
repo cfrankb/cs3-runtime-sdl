@@ -251,6 +251,15 @@ void CGameMixin::mainLoop()
 
 void CGameMixin::moveCamera()
 {
+    // Teleport materialize (ruling 2026-12-29): CGame::decTimers raises
+    // the snap flag when the player lands on a pair cell; snap instead of
+    // dead-zone stepping -- a cross-map jump would crawl for minutes.
+    if (m_game->takeCameraSnap())
+    {
+        centerCamera();
+        return;
+    }
+
     const CMap &map = CGame::getMap();
     const viewGeometry_t g = viewGeometry();
 

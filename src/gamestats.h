@@ -58,6 +58,11 @@ enum GameStat : uint16_t
     // ticks until the next -1 HP drain; re-armed in the same tick it fires,
     // so a nonzero value always means "cursed" (see death-curse.md)
     S_DEATH_CURSE,
+    // teleport transit countdown (TILES_TELEPORT pair, ruling 2026-12-29):
+    // 0 = not transiting, otherwise ticks until materialize at the pair
+    // cell; S_PLAYER_HURT is re-pinned each tick while it runs (iframes
+    // during transit)
+    S_TELEPORT_TIMER,
 };
 
 class CGameStats

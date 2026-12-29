@@ -354,6 +354,18 @@ public:
     bool isGranularSolidFromPos(const Pos &pos, const uint8_t aim) const;
     CAnimator *getAnimator() { return m_animator.get(); }
     CGameStats &stats(); // public so tests can observe stats (see t_game)
+    // teleport materialize camera snap (ruling 2026-12-29, docs/plans/
+    // teleport _tile.md): decTimers() raises the flag when the player
+    // lands on a pair cell; the mixin's moveCamera() consumes it and
+    // centerCamera()s instead of dead-zone stepping (a cross-map jump
+    // would crawl for minutes). Transient: never serialized -- the
+    // CGame wire is an explicit field list.
+    bool takeCameraSnap()
+    {
+        const bool snap = m_cameraSnap;
+        m_cameraSnap = false;
+        return snap;
+    }
     std::vector<automator_t> &automators() { return m_automators; }
 
     enum
@@ -375,6 +387,7 @@ private:
     GameMode m_mode = MODE_TITLE;
     int m_introHint = 0;
     bool m_exitAnnounced = false; // EVENT_EXIT_OPENED fires once per level
+    bool m_cameraSnap = false;    // teleport materialize snap request (transient)
     std::vector<Event> m_events;
     std::vector<CActor> m_monsters;
     std::vector<CBoss> m_bosses;

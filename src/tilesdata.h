@@ -188,5 +188,6 @@ enum Tiles
     TILES_BARRELW             = 0xa2,
     TILES_BARRELW_DOWN        = 0xa3,
     TILES_BARRELW_WATER       = 0xa4,
-    TILES_TOTAL_COUNT         = 0xa5,
+    TILES_TELEPORT            = 0xa5,
+    TILES_TOTAL_COUNT         = 0xa6,
 };

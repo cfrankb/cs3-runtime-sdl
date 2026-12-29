@@ -162,11 +162,11 @@ constexpr const TileDef tileDefs[] = {
     // 44 TILES_POTIONS
     {.flags=0x2000, .type=TYPE_PICKUP, .score=25, .health=50, .speed=0, .ai=0, .hidden=false, .basename="potions.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 45 TILES_SCROLL4
-    {.flags=0x2000, .type=TYPE_PICKUP, .score=22, .health=0, .speed=0, .ai=0, .hidden=false, .basename="scroll4.png", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x400, .type=TYPE_PICKUP, .score=22, .health=0, .speed=0, .ai=0, .hidden=false, .basename="scroll4.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 46 TILES_HEART
     {.flags=0x2000, .type=TYPE_PICKUP, .score=9, .health=100, .speed=0, .ai=0, .hidden=false, .basename="heart.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 47 TILES_SCROLL
-    {.flags=0x2000, .type=TYPE_PICKUP, .score=27, .health=0, .speed=0, .ai=0, .hidden=false, .basename="scroll.png", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x400, .type=TYPE_PICKUP, .score=27, .health=0, .speed=0, .ai=0, .hidden=false, .basename="scroll.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 48 TILES_SHIELD
     {.flags=0x6000, .type=TYPE_PICKUP, .score=37, .health=0, .speed=0, .ai=0, .hidden=false, .basename="shields.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 49 TILES_POTION1
@@ -218,7 +218,7 @@ constexpr const TileDef tileDefs[] = {
     // 60 TILES_SKELETON
     {.flags=0x00, .type=TYPE_MONSTER, .score=0, .health=-20, .speed=4, .ai=3, .hidden=false, .basename="skeletondn.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 61 TILES_BABYDRAGON
-    {.flags=0x00, .type=TYPE_MONSTERV3, .score=0, .health=-9, .speed=4, .ai=3, .hidden=false, .basename="bbdragondn.png", .bullet=TILES_FIREBALL_SM, .rate=16, .path=PATH_ASTAR, .range=7},
+    {.flags=0x00, .type=TYPE_MONSTERV3, .score=0, .health=-9, .speed=4, .ai=16, .hidden=false, .basename="bbdragondn.png", .bullet=TILES_FIREBALL_SM, .rate=16, .path=PATH_ASTAR, .range=7},
     // 62 TILES_DEICO
     {.flags=0x00, .type=TYPE_MONSTER, .score=0, .health=-4, .speed=4, .ai=7, .hidden=false, .basename="deico.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 63 TILES_FORCEF94
@@ -248,13 +248,13 @@ constexpr const TileDef tileDefs[] = {
     // 6f TILES_YIGA
     {.flags=0x00, .type=TYPE_MONSTER, .score=0, .health=-6, .speed=4, .ai=3, .hidden=false, .basename="yiga.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 70 TILES_GHOST
-    {.flags=0x00, .type=TYPE_GHOST, .score=0, .health=-9, .speed=6, .ai=0, .hidden=false, .basename="ghost.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=12},
+    {.flags=0x00, .type=TYPE_GHOST, .score=0, .health=-9, .speed=6, .ai=16, .hidden=false, .basename="ghost.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=12},
     // 71 TILES_WHTEWORM
     {.flags=0x8000, .type=TYPE_DRONE, .score=0, .health=-5, .speed=4, .ai=0, .hidden=false, .basename="whteworm.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 72 TILES_ETURTLE
     {.flags=0x8000, .type=TYPE_DRONE, .score=0, .health=-8, .speed=4, .ai=0, .hidden=false, .basename="eturtle.obl", .bullet=0, .rate=0, .path=0, .range=0},
     // 73 TILES_ZOMBIE
-    {.flags=0x00, .type=TYPE_MONSTERV3, .score=0, .health=-9, .speed=6, .ai=0, .hidden=false, .basename="zombie.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=7},
+    {.flags=0x00, .type=TYPE_MONSTERV3, .score=0, .health=-9, .speed=6, .ai=16, .hidden=false, .basename="zombie.png", .bullet=0, .rate=0, .path=PATH_ASTAR, .range=7},
     // 74 TILES_DOORS_LEAF
     {.flags=0x8000, .type=TYPE_BACKGROUND, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="doors_leaf.zip", .bullet=0, .rate=0, .path=0, .range=0},
     // 75 TILES_ICECUBE
@@ -328,7 +328,7 @@ constexpr const TileDef tileDefs[] = {
     // 97 TILES_FIRE
     {.flags=0x00, .type=TYPE_FIRE, .score=0, .health=-1, .speed=0, .ai=0, .hidden=false, .basename="fire.zip", .bullet=0, .rate=0, .path=0, .range=0},
     // 98 TILES_BULLETY1
-    {.flags=0x00, .type=TYPE_LIGHTNING_BOLT, .score=0, .health=-10, .speed=3, .ai=0, .hidden=false, .basename="bullety1.zip", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x00, .type=TYPE_LIGHTNING_BOLT, .score=0, .health=-10, .speed=5, .ai=0, .hidden=false, .basename="bullety1.zip", .bullet=0, .rate=0, .path=0, .range=0},
     // 99 TILES_BOAT
     {.flags=0x2000, .type=TYPE_PICKUP, .score=125, .health=0, .speed=0, .ai=0, .hidden=false, .basename="boat.png", .bullet=0, .rate=0, .path=0, .range=0},
     // 9a TILES_BARREL2EX
@@ -344,7 +344,7 @@ constexpr const TileDef tileDefs[] = {
     // 9f TILES_EGG_CRACKED
     {.flags=0x00, .type=TYPE_BACKGROUND, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="egg_cracked", .bullet=0, .rate=0, .path=0, .range=0},
     // a0 TILES_FIREBALL_SM
-    {.flags=0x00, .type=TYPE_FIREBALL, .score=0, .health=-10, .speed=4, .ai=0, .hidden=false, .basename="fireball_sm.png", .bullet=0, .rate=0, .path=0, .range=0},
+    {.flags=0x00, .type=TYPE_FIREBALL, .score=0, .health=-10, .speed=5, .ai=0, .hidden=false, .basename="fireball_sm.png", .bullet=0, .rate=0, .path=0, .range=0},
     // a1 TILES_BELL
     {.flags=0x00, .type=TYPE_BELL, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="bell.png", .bullet=0, .rate=0, .path=0, .range=0},
     // a2 TILES_BARRELW
@@ -352,7 +352,9 @@ constexpr const TileDef tileDefs[] = {
     // a3 TILES_BARRELW_DOWN
     {.flags=0x00, .type=TYPE_WALLS, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="barrelw.png", .bullet=0, .rate=0, .path=0, .range=0},
     // a4 TILES_BARRELW_WATER
-    {.flags=0x00, .type=TYPE_SWAMP, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="barrelw.png", .bullet=0, .rate=0, .path=0, .range=0}
+    {.flags=0x00, .type=TYPE_SWAMP, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="barrelw.png", .bullet=0, .rate=0, .path=0, .range=0},
+    // a5 TILES_TELEPORT
+    {.flags=0x00, .type=TYPE_TELEPORT, .score=0, .health=0, .speed=0, .ai=0, .hidden=false, .basename="portalrings2-16.png", .bullet=0, .rate=0, .path=0, .range=0}
 };
 
 const uint8_t chMap[] = {

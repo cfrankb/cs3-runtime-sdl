@@ -22,6 +22,7 @@ COVERED = {
     "src/bossdata": "t_bossdata",
     "src/actor": "t_actor, t_game_ai",
     "src/ai_path": "t_ai_path, t_actor",
+    "src/attr": "t_teleport",
     "src/assetman": "t_assetman",
     "src/names": "t_tables",
     "src/sounds": "t_combatcues",
